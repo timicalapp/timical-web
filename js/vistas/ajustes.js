@@ -66,6 +66,12 @@ export async function mostrar(contenedor) {
         <button class="boton principal ancho" type="submit">Guardar y actualizar</button>
       </form>
 
+      <h2 class="titulo-grupo">Turnos</h2>
+      <div class="grupo">
+        <a class="fila enlace-fila" href="#/revisar"><span>Revisar turnos<small class="secundario">Descansos, turnos cortos, días libres y horas de tu jornada</small></span><span class="valor">›</span></a>
+        <a class="fila enlace-fila" href="#/jornada"><span>Jornada y normas</span><span class="valor">›</span></a>
+      </div>
+
       <h2 class="titulo-grupo">Objetivos de ${anio}</h2>
       <form id="form-objetivos">
         <div class="grupo formulario">

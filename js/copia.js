@@ -8,10 +8,28 @@ const TIPOS_LIBRE = ['vacaciones', 'finDeSemana', 'festivo', 'cierreEspecial'];
 
 // Campos de la copia que la web todavía no usa: se guardan tal cual para
 // devolverlos al exportar y no perder nada.
-const EXTRAS = [
-  'planificador', 'planificadorCalendarios', 'cambiosHorario', 'jornadaTramos',
-  'descansoMinimoHoras', 'turnoMinimoHoras', 'revisionesTurnos', 'avisosRevisados'
-];
+const EXTRAS = ['planificador', 'planificadorCalendarios', 'cambiosHorario'];
+
+// La app guarda algunos datos como JSON dentro de la copia, en base64.
+export function deBase64Json(texto) {
+  if (!texto) return null;
+  try {
+    const binario = atob(texto);
+    const bytes = Uint8Array.from(binario, (c) => c.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    return null;
+  }
+}
+
+export function aBase64Json(valor) {
+  const bytes = new TextEncoder().encode(JSON.stringify(valor));
+  let binario = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binario += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binario);
+}
 
 /** Fecha ISO de la app ("2026-03-04T23:00:00Z") → día local 'AAAA-MM-DD'. */
 function diaDe(texto) {
@@ -111,7 +129,10 @@ export function filasDeCopia(copia) {
     registros_horas: (copia.registrosUKG ?? []).map((r) => ({
       anio: r.anio, mes: r.mes, codigo: r.codigo,
       horas_decimales: r.horasDecimales, importado_en: r.importadoEn ?? null
-    }))
+    })),
+    revisiones_turnos: (deBase64Json(copia.revisionesTurnos) ?? [])
+      .filter((r) => r && r.hecha)
+      .map((r) => ({ hecha: r.hecha, clave: r.clave ?? null, datos: r }))
   };
 }
 
@@ -123,6 +144,12 @@ function ajustesDeCopia(copia) {
   if (a['trabajo.ignorarTodoElDia'] != null) cambios.ignorarTodoElDia = a['trabajo.ignorarTodoElDia'] !== 'false';
   const formato = a['formato.resumen'] || a['formato.listado'];
   if (formato) cambios.formato = formato;
+  if (a['periodos.inicioAnioFiscal'] != null) cambios.mesInicioFiscal = Number(a['periodos.inicioAnioFiscal']) || 0;
+  const tramos = deBase64Json(copia.jornadaTramos);
+  if (Array.isArray(tramos)) cambios.jornadaTramos = tramos;
+  if (copia.descansoMinimoHoras != null) cambios.descansoMinimoHoras = copia.descansoMinimoHoras;
+  if (copia.turnoMinimoHoras != null) cambios.turnoMinimoHoras = copia.turnoMinimoHoras;
+  if (copia.avisosRevisados != null) cambios.avisosRevisados = copia.avisosRevisados;
   const extras = {};
   for (const clave of EXTRAS) if (copia[clave] != null) extras[clave] = copia[clave];
   cambios.copiaExtra = extras;
@@ -132,14 +159,23 @@ function ajustesDeCopia(copia) {
 /** Sustituye TODOS los datos por los de la copia. */
 export async function restaurar(copia, alAvanzar = () => {}) {
   const filas = filasDeCopia(copia);
+  const nombre = (t) => t.replaceAll('_', ' ');
   for (const tabla of api.TABLAS) {
-    alAvanzar(`Borrando ${tabla.replace('_', ' ')}…`);
-    await api.vaciarTabla(tabla);
+    alAvanzar(`Borrando ${nombre(tabla)}…`);
+    try {
+      await api.vaciarTabla(tabla);
+    } catch (error) {
+      if (tabla !== 'revisiones_turnos') throw error;
+    }
   }
   for (const tabla of api.TABLAS) {
     if (!filas[tabla].length) continue;
-    alAvanzar(`Guardando ${filas[tabla].length} ${tabla.replace('_', ' ')}…`);
-    await api.insertarFilas(tabla, filas[tabla]);
+    alAvanzar(`Guardando ${filas[tabla].length} ${nombre(tabla)}…`);
+    try {
+      await api.insertarFilas(tabla, filas[tabla]);
+    } catch (error) {
+      if (tabla !== 'revisiones_turnos') throw error;
+    }
   }
   await api.guardarAjustes(ajustesDeCopia(copia));
   return filas;
@@ -147,15 +183,18 @@ export async function restaurar(copia, alAvanzar = () => {}) {
 
 /** Crea una copia con el mismo formato que la app de iPhone. */
 export async function crearCopia() {
-  const [fichajes, jornadas, libres, festivos, objetivos, horas, ajustes] = await Promise.all([
+  const [fichajes, jornadas, libres, festivos, objetivos, horas, ajustes, revisiones] = await Promise.all([
     api.leerTabla('fichajes'), api.leerTabla('jornadas_previstas'), api.leerTabla('dias_libres'),
     api.leerTabla('festivos_personalizados'), api.leerTabla('objetivos'), api.leerTabla('registros_horas'),
-    api.leerAjustes({ forzar: true })
+    api.leerAjustes({ forzar: true }),
+    api.leerTabla('revisiones_turnos').catch(() => [])
   ]);
 
   const ajustesApp = { ...(ajustes.ajustesApp ?? {}) };
   if (ajustes.filtroTexto != null) ajustesApp['trabajo.filtroTexto'] = ajustes.filtroTexto;
   if (ajustes.ignorarTodoElDia != null) ajustesApp['trabajo.ignorarTodoElDia'] = String(ajustes.ignorarTodoElDia);
+  if (ajustes.mesInicioFiscal != null) ajustesApp['periodos.inicioAnioFiscal'] = String(ajustes.mesInicioFiscal);
+  const listaRevisiones = revisiones.map((r) => r.datos).sort((a, b) => String(b.hecha).localeCompare(String(a.hecha)));
 
   const limpio = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null));
 
@@ -197,7 +236,14 @@ export async function crearCopia() {
       fin: j.fin ? isoApp(j.fin) : undefined
     })),
     ajustes: ajustesApp,
-    ...(ajustes.copiaExtra ?? {})
+    ...Object.fromEntries(Object.entries(ajustes.copiaExtra ?? {}).filter(([k]) => EXTRAS.includes(k))),
+    ...limpio({
+      jornadaTramos: ajustes.jornadaTramos?.length ? aBase64Json(ajustes.jornadaTramos) : undefined,
+      descansoMinimoHoras: ajustes.descansoMinimoHoras,
+      turnoMinimoHoras: ajustes.turnoMinimoHoras,
+      revisionesTurnos: listaRevisiones.length ? aBase64Json(listaRevisiones) : undefined,
+      avisosRevisados: ajustes.avisosRevisados || undefined
+    })
   };
 }
 

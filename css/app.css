@@ -363,3 +363,35 @@ input[type=date], input[type=time] { color: var(--acento) !important; }
 }
 .aviso.visible { transform: translate(-50%, 0); }
 .aviso.error { color: var(--rojo); }
+
+/* ---------- Revisar turnos y jornada ---------- */
+.volver { padding: 4px 0; font-size: 17px; text-decoration: none; display: inline-block; }
+.segmentos.cinco { grid-template-columns: repeat(5, 1fr); }
+.naranja { color: var(--naranja); }
+.enlace-bloque { display: block; text-decoration: none; color: inherit; }
+.fila small { display: block; }
+.fila .valor small { display: inline; }
+.paso { display: flex; align-items: center; gap: 10px; }
+.paso button {
+  width: 34px; height: 30px; border-radius: 8px; border: 0;
+  background: var(--fondo); color: var(--acento); font-size: 18px; cursor: pointer;
+}
+.paso strong { min-width: 74px; text-align: center; font-weight: 500; }
+.resultado { display: flex; gap: 14px; align-items: center; }
+.resultado strong { display: block; font-size: 20px; }
+.resultado small { display: block; }
+.icono-grande { font-size: 36px; }
+.aviso-fila span:first-child { font-size: 15px; }
+.aviso-fila.revisado span:first-child { color: var(--secundario); }
+.desplegable summary { list-style: none; cursor: pointer; color: var(--acento); }
+.desplegable summary::-webkit-details-marker { display: none; }
+.selector-mes .centrado { line-height: 1.2; }
+
+@media print {
+  #pestanas, .no-imprimir, .aviso, .hoja-fondo { display: none !important; }
+  html, body { background: #fff; color: #000; }
+  main { padding: 0; }
+  .grupo, .tarjeta { border: 0.5px solid #ccc; break-inside: avoid; }
+  .desplegable { display: block; }
+  .desplegable:not([open]) > :not(summary) { display: flex; }
+}

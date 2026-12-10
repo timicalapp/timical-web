@@ -191,7 +191,7 @@ export async function borrarClaveAtajo() {
 
 export const TABLAS = [
   'fichajes', 'jornadas_previstas', 'dias_libres', 'festivos_personalizados',
-  'objetivos', 'registros_horas'
+  'objetivos', 'registros_horas', 'revisiones_turnos'
 ];
 
 export async function leerTabla(tabla) {
@@ -208,4 +208,44 @@ export async function insertarFilas(tabla, filas, { upsert = false } = {}) {
 export async function vaciarTabla(tabla) {
   const usuario = await usuarioActual();
   comprobar(await supabase.from(tabla).delete().eq('user_id', usuario.id));
+}
+
+// ---------------------------------------------------------------------
+// Revisiones de turnos
+// ---------------------------------------------------------------------
+
+function avisarSiFaltaTabla(error) {
+  if (error && /revisiones_turnos/.test(error.message || '') && /does not exist|schema cache|not find/i.test(error.message || '')) {
+    throw new Error('Falta actualizar la base de datos: vuelve a ejecutar supabase/schema.sql en el SQL Editor de Supabase.');
+  }
+  if (error) throw error;
+}
+
+/** Las revisiones guardadas (forma de la app), de más reciente a más antigua. */
+export async function revisiones() {
+  const { data, error } = await supabase.from('revisiones_turnos')
+    .select('id, hecha, clave, datos').order('hecha', { ascending: false }).limit(60);
+  avisarSiFaltaTabla(error);
+  return data.map((f) => ({ ...f.datos, _fila: f.id }));
+}
+
+export async function revision(idFila) {
+  const { data, error } = await supabase.from('revisiones_turnos').select('id, datos').eq('id', idFila).maybeSingle();
+  avisarSiFaltaTabla(error);
+  return data ? { ...data.datos, _fila: data.id } : null;
+}
+
+/** Guarda una revisión y deja como mucho 30, como la app. */
+export async function guardarRevision(datos) {
+  const { data, error } = await supabase.from('revisiones_turnos')
+    .insert({ hecha: datos.hecha, clave: datos.clave ?? null, datos }).select('id').single();
+  avisarSiFaltaTabla(error);
+  const { data: todas } = await supabase.from('revisiones_turnos').select('id').order('hecha', { ascending: false });
+  const sobran = (todas ?? []).slice(30).map((f) => f.id);
+  if (sobran.length) await supabase.from('revisiones_turnos').delete().in('id', sobran);
+  return data.id;
+}
+
+export async function borrarRevision(idFila) {
+  comprobar(await supabase.from('revisiones_turnos').delete().eq('id', idFila));
 }

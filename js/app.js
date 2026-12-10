@@ -8,8 +8,12 @@ import * as fichar from './vistas/fichar.js';
 import * as listado from './vistas/listado.js';
 import * as resumen from './vistas/resumen.js';
 import * as ajustes from './vistas/ajustes.js';
+import * as revisarVista from './vistas/revisar.js';
+import * as jornada from './vistas/jornada.js';
 
-const VISTAS = { fichar, listado, resumen, ajustes };
+const VISTAS = { fichar, listado, resumen, ajustes, revisar: revisarVista, jornada };
+// Pantallas que cuelgan de otra pestaña.
+const PESTANA = { revisar: 'ajustes', jornada: 'ajustes' };
 const contenido = $('#contenido');
 const barra = $('#pestanas');
 
@@ -38,7 +42,7 @@ async function mostrar() {
 
   const nombre = vistaActual();
   for (const boton of barra.querySelectorAll('a')) {
-    boton.classList.toggle('activa', boton.dataset.vista === nombre);
+    boton.classList.toggle('activa', boton.dataset.vista === (PESTANA[nombre] ?? nombre));
   }
   contenido.scrollTop = 0;
   window.scrollTo(0, 0);

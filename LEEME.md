@@ -60,13 +60,19 @@ Que haga un *fork* (copia) de este repositorio y siga los mismos pasos con **su 
 
 | Ya funciona | Pendiente |
 |---|---|
-| Fichar entrada y salida (Mañana, Tarde, Noche o Turno, y festivo) | Planificador de vacaciones |
-| Calendario del trabajo por URL (.ics), jornada prevista y Overtime | Revisar turnos |
-| Listado por meses, con edición y fichajes a mano | Horas oficiales (códigos de pago) |
-| Resumen de mes y año: horas, Overtime, objetivos y días libres | Importar vacaciones desde PDF (y desde foto) |
-| Días libres y festivos a mano | Festivos de tu localidad descargados solos |
-| Importar y exportar la copia de la app de iPhone | Informe PDF |
-| Fichar desde Atajos con clave personal | Avisos (recordatorio de salida, descansos) |
+| Fichar entrada y salida (Mañana, Tarde, Noche o Turno, y festivo) | Importar vacaciones desde PDF (y desde foto) |
+| Calendario del trabajo por URL (.ics), jornada prevista y Overtime | Festivos de tu localidad descargados solos |
+| Listado por meses, con edición y fichajes a mano | Planificador de vacaciones |
+| Resumen de mes y año: horas, Overtime, objetivos y días libres | Horas oficiales (códigos de pago) |
+| Días libres y festivos a mano | Informe PDF del Resumen |
+| Importar y exportar la copia de la app de iPhone | Avisos (recordatorio de salida, descansos) |
+| Fichar desde Atajos con clave personal | |
+| Revisar turnos (desde 0.2.0): descansos, turnos cortos, días libres fijos, semanas, cambios entre revisiones, avisos revisados y PDF | |
+| Jornada y normas, y trimestres fiscales por semanas | |
+
+## Actualizar la base de datos
+
+Cuando una versión nueva necesita tablas nuevas (por ejemplo, la 0.2.0 para guardar las revisiones de turnos), vuelve a ejecutar `supabase/schema.sql` entero en el SQL Editor. No borra nada: solo añade lo que falte.
 
 ## Archivos
 

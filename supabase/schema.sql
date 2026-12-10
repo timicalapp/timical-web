@@ -95,6 +95,16 @@ create table if not exists public.ajustes (
   actualizado timestamptz not null default now()
 );
 
+-- Revisiones de turnos guardadas (misma forma que en la app de iPhone).
+create table if not exists public.revisiones_turnos (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  hecha timestamptz not null default now(),
+  clave text,
+  datos jsonb not null
+);
+create index if not exists revisiones_usuario_hecha on public.revisiones_turnos (user_id, hecha desc);
+
 -- Clave para fichar desde Atajos. Solo se guarda su huella (hash), nunca
 -- la clave en sí.
 create table if not exists public.tokens_atajo (
@@ -112,7 +122,7 @@ declare
 begin
   foreach t in array array[
     'fichajes', 'jornadas_previstas', 'dias_libres', 'festivos_personalizados',
-    'objetivos', 'registros_horas', 'ajustes', 'tokens_atajo'
+    'objetivos', 'registros_horas', 'ajustes', 'tokens_atajo', 'revisiones_turnos'
   ] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('grant select, insert, update, delete on public.%I to authenticated', t);
