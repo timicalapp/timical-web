@@ -76,6 +76,12 @@ jobs:
                       candidatos.append(
                           f"postgresql://postgres.{ref}:{clave}@{prefijo}-{region}.pooler.supabase.com:5432/{base}")
 
+          if "[YOUR-PASSWORD]" in url or "YOUR-PASSWORD" in url:
+              print("::error::En SUPABASE_DB_URL sigue puesto [YOUR-PASSWORD]: cámbialo por tu contraseña (sin los corchetes).")
+              sys.exit(1)
+          if m and re.search(r"[@:/?#\[\]]", m.group(2)):
+              print("::warning::La contraseña tiene símbolos especiales (@ : / ? #): si falla, crea una nueva solo con letras y números.")
+
           elegido = None
           for u in candidatos:
               ok, error = conecta(u)
@@ -83,8 +89,9 @@ jobs:
                   elegido = u
                   print(f"Conectado a {host(u)}")
                   break
-              if u is url:
-                  print(f"No se pudo con {host(u)}: {error}")
+              texto = " ".join(error) if isinstance(error, list) else str(error)
+              if u is url or "Tenant or user not found" not in texto:
+                  print(f"No se pudo con {host(u)}: {texto}")
 
           if not elegido:
               print("::error::No se pudo conectar con la base de datos. Revisa la contraseña dentro de SUPABASE_DB_URL "
