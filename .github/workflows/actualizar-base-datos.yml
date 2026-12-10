@@ -90,7 +90,12 @@ jobs:
                   print(f"Conectado a {host(u)}")
                   break
               texto = " ".join(error) if isinstance(error, list) else str(error)
-              if u is url or "Tenant or user not found" not in texto:
+              if "password authentication failed" in texto:
+                  print(f"::error::El servidor de tu base de datos ({host(u)}) dice que la CONTRASEÑA no es correcta. "
+                        "Pon la buena en SUPABASE_DB_URL (o crea una nueva en Supabase > Project Settings > Database > "
+                        "Reset database password, mejor solo con letras y números).")
+                  sys.exit(1)
+              if u is url:
                   print(f"No se pudo con {host(u)}: {texto}")
 
           if not elegido:
