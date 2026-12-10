@@ -3,8 +3,9 @@
 # que falta y actualiza las funciones, sin borrar datos.
 #
 # Necesita el secreto SUPABASE_DB_URL (Settings > Secrets and variables >
-# Actions): la cadena de conexión "Session pooler" de Supabase, con tu
-# contraseña de la base de datos puesta en lugar de [YOUR-PASSWORD].
+# Actions) con la cadena de conexión de Supabase y tu contraseña de la base
+# de datos. Vale la "Session pooler" o la "Direct": si es la directa (que
+# GitHub no puede usar porque es solo IPv6), se prueba sola la del pooler.
 name: Actualizar base de datos
 
 on:
@@ -12,6 +13,7 @@ on:
     branches: [main]
     paths:
       - "supabase/schema.sql"
+      - ".github/workflows/actualizar-base-datos.yml"
   workflow_dispatch:
 
 permissions:
@@ -32,16 +34,69 @@ jobs:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           if [ -z "$SUPABASE_DB_URL" ]; then
-            echo "::warning::Falta el secreto SUPABASE_DB_URL: no se ha actualizado la base de datos (mira el LEEME, apartado «Base de datos automática»)."
-            echo "SIN_SECRETO=1" >> "$GITHUB_ENV"
+            echo "::error::Falta el secreto SUPABASE_DB_URL: la base de datos NO se ha actualizado (mira el LEEME, apartado «Base de datos automática»)."
+            exit 1
           fi
 
       - name: Instalar psql
-        if: env.SIN_SECRETO != '1'
         run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client > /dev/null
 
       - name: Aplicar schema.sql
-        if: env.SIN_SECRETO != '1'
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-        run: psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q -f supabase/schema.sql
+        run: |
+          python3 - <<'PY'
+          import os, re, subprocess, sys
+
+          url = os.environ["SUPABASE_DB_URL"].strip()
+
+          def conecta(u):
+              try:
+                  r = subprocess.run(["psql", u, "-q", "-t", "-c", "select 1"],
+                                     capture_output=True, text=True, timeout=25)
+              except subprocess.TimeoutExpired:
+                  return False, "tiempo agotado"
+              return r.returncode == 0, r.stderr.strip().splitlines()[-1:] if r.stderr else ""
+
+          def host(u):
+              m = re.search(r"@([^:/]+)", u)
+              return m.group(1) if m else "?"
+
+          candidatos = [url]
+          # Cadena "Direct" (db.REF.supabase.co): se prueba la del pooler.
+          m = re.match(r"postgres(?:ql)?://([^:]+):(.+)@db\.([a-z0-9]+)\.supabase\.co(?::\d+)?/([^?\s]+)", url)
+          if m:
+              _, clave, ref, base = m.groups()
+              regiones = ["eu-central-1", "eu-west-1", "eu-west-2", "eu-west-3", "eu-north-1",
+                          "eu-south-1", "eu-central-2", "us-east-1", "us-east-2", "us-west-1",
+                          "us-west-2", "ca-central-1", "sa-east-1", "ap-south-1",
+                          "ap-southeast-1", "ap-southeast-2", "ap-northeast-1", "ap-northeast-2"]
+              for prefijo in ("aws-0", "aws-1"):
+                  for region in regiones:
+                      candidatos.append(
+                          f"postgresql://postgres.{ref}:{clave}@{prefijo}-{region}.pooler.supabase.com:5432/{base}")
+
+          elegido = None
+          for u in candidatos:
+              ok, error = conecta(u)
+              if ok:
+                  elegido = u
+                  print(f"Conectado a {host(u)}")
+                  break
+              if u is url:
+                  print(f"No se pudo con {host(u)}: {error}")
+
+          if not elegido:
+              print("::error::No se pudo conectar con la base de datos. Revisa la contraseña dentro de SUPABASE_DB_URL "
+                    "o pon la cadena «Session pooler» (Supabase > Connect).")
+              sys.exit(1)
+          if elegido is not url:
+              print(f"::notice::Funciona con el pooler ({host(elegido)}). Puedes dejarlo así; "
+                    "si quieres, cambia el secreto por la cadena «Session pooler» de Supabase > Connect.")
+
+          r = subprocess.run(["psql", elegido, "-v", "ON_ERROR_STOP=1", "-q", "-f", "supabase/schema.sql"])
+          if r.returncode != 0:
+              print("::error::El SQL dio un error (mira las líneas de arriba).")
+              sys.exit(r.returncode)
+          print("Base de datos actualizada.")
+          PY

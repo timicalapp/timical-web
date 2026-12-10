@@ -1,10 +1,10 @@
 // Guarda la app en el dispositivo para que abra rápido y sin conexión.
 // Los datos (Supabase) siempre se piden a internet.
-const VERSION = 'timical-web-0.3.0';
+const VERSION = 'timical-web-0.3.1';
 const ARCHIVOS = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/api.js', './js/config.js', './js/util.js', './js/ics.js',
-  './js/calendario.js', './js/calculos.js', './js/copia.js', './js/periodo.js', './js/revision.js', './js/iconos.js', './js/exportar.js', './js/pdf.js',
+  './js/calendario.js', './js/calculos.js', './js/copia.js', './js/periodo.js', './js/revision.js', './js/iconos.js', './js/pantalla.js', './js/exportar.js', './js/pdf.js',
   './js/vistas/login.js', './js/vistas/fichar.js', './js/vistas/listado.js',
   './js/vistas/resumen.js', './js/vistas/ajustes.js', './js/vistas/revisar.js', './js/vistas/jornada.js', './js/vistas/calendarios.js',
   './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png', './icons/favicon-32.png'

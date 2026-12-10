@@ -47,8 +47,14 @@
  */
 html { height: 100%; background: var(--fondo); }
 body {
+  /* El alto lo pone js/pantalla.js con el de la pantalla real (--alto-app):
+     en la app de la pantalla de inicio el iPhone da un alto que no cuenta
+     la barra de estado y dejaría un hueco debajo de las pestañas. */
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--alto-app, 100vh);
   margin: 0;
   display: flex;
   flex-direction: column;
