@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>TimiCal</title>
+  <meta name="description" content="Tus fichajes, tus turnos y tus horas.">
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+  <!-- Para que se abra como una app al añadirla a la pantalla de inicio o al Dock -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="TimiCal">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <main id="contenido">
+    <div class="pantalla centrada"><img src="icons/icon-192.png" alt="" class="logo"><p class="secundario">Cargando…</p></div>
+  </main>
+
+  <nav id="pestanas" hidden>
+    <a href="#/fichar" data-vista="fichar"><span class="icono">⏱</span><span>Fichar</span></a>
+    <a href="#/listado" data-vista="listado"><span class="icono">☰</span><span>Listado</span></a>
+    <a href="#/resumen" data-vista="resumen"><span class="icono">▤</span><span>Resumen</span></a>
+    <a href="#/ajustes" data-vista="ajustes"><span class="icono">⚙</span><span>Ajustes</span></a>
+  </nav>
+  <noscript>TimiCal necesita JavaScript.</noscript>
+</body>
+</html>
