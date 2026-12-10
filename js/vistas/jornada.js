@@ -2,6 +2,7 @@
 // semanal con su historial, tus días libres fijos y las normas que comprueba
 // «Revisar turnos». También cómo son los trimestres.
 import * as api from '../api.js';
+import { icono } from '../iconos.js';
 import { tramosDe, nombresDias, DIAS_SEMANA, nombreDia, textoHorasAviso, isoApp } from '../revision.js';
 import { CALENDARIO_SEMANAS } from '../periodo.js';
 import { $, $$, esc, aviso, abrirHoja, confirmar, hoyIso, deIsoDia, mensajeError } from '../util.js';
@@ -24,10 +25,8 @@ export async function mostrar(contenedor) {
 
   contenedor.innerHTML = `
     <div class="pantalla">
-      <header class="cabecera">
-        <a class="enlace volver" href="#/revisar">‹ Revisar turnos</a>
-        <h1>Jornada y normas</h1>
-      </header>
+      <div class="barra-nav"><a class="volver" href="javascript:history.back()">${icono('izquierda', { tam: 22, grosor: 2.4 })}Atrás</a></div>
+      <h1>Jornada y normas</h1>
 
       <h2 class="titulo-grupo">Tu jornada</h2>
       <div class="grupo">
@@ -36,22 +35,22 @@ export async function mostrar(contenedor) {
             <span><strong>${horasTexto(t.horasSemanales)} a la semana</strong>
               <small class="secundario">Desde el ${esc(fechaLarga(t.dia))}</small>
               <small class="secundario">Libre fijo: ${esc(nombresDias(t.diasFijos ?? []))} · ${t.diasLibresSemana} días libres por semana</small></span>
-            <span class="valor">›</span>
+            <span class="valor">${icono('derecha', { tam: 15, grosor: 2.4, clase: 'chevron' })}</span>
           </button>`).join('') : '<div class="fila"><span class="secundario">Todavía no has puesto tu jornada.</span></div>'}
       </div>
-      <button class="boton ancho" id="nuevo-tramo">＋ ${tramos.length ? 'Mi jornada cambia desde…' : 'Poner mi jornada'}</button>
+      <button class="boton ancho" id="nuevo-tramo">${icono('mas')}${tramos.length ? 'Mi jornada cambia desde…' : 'Poner mi jornada'}</button>
       <p class="pie">Si te cambian la jornada o te dan horas, añade una nueva desde ese día: las semanas anteriores se siguen revisando con la que tenías.</p>
 
       <h2 class="titulo-grupo">Normas que se comprueban</h2>
       <div class="grupo formulario">
-        <label class="fila"><span>Descanso entre turnos</span>
-          <span class="paso"><button type="button" data-paso="descanso" data-delta="-0.5">−</button>
+        <div class="fila"><span>Descanso entre turnos</span>
+          <span class="paso"><button type="button" data-paso="descanso" data-delta="-0.5" aria-label="Menos">${icono('menos')}</button>
           <strong id="v-descanso">${horasTexto(descanso)}</strong>
-          <button type="button" data-paso="descanso" data-delta="0.5">＋</button></span></label>
-        <label class="fila"><span>Turno mínimo</span>
-          <span class="paso"><button type="button" data-paso="turno" data-delta="-0.5">−</button>
+          <button type="button" data-paso="descanso" data-delta="0.5" aria-label="Más">${icono('mas')}</button></span></div>
+        <div class="fila"><span>Turno mínimo</span>
+          <span class="paso"><button type="button" data-paso="turno" data-delta="-0.5" aria-label="Menos">${icono('menos')}</button>
           <strong id="v-turno">${horasTexto(turnoMinimo)}</strong>
-          <button type="button" data-paso="turno" data-delta="0.5">＋</button></span></label>
+          <button type="button" data-paso="turno" data-delta="0.5" aria-label="Más">${icono('mas')}</button></span></div>
       </div>
       <p class="pie">Descanso: horas mínimas desde que acaba un turno hasta que empieza el siguiente. Turno mínimo: los turnos más cortos se avisan (por ejemplo, porque no dan derecho a ticket restaurant).</p>
 

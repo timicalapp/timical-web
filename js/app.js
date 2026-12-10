@@ -10,10 +10,11 @@ import * as resumen from './vistas/resumen.js';
 import * as ajustes from './vistas/ajustes.js';
 import * as revisarVista from './vistas/revisar.js';
 import * as jornada from './vistas/jornada.js';
+import * as calendarios from './vistas/calendarios.js';
 
-const VISTAS = { fichar, listado, resumen, ajustes, revisar: revisarVista, jornada };
+const VISTAS = { fichar, listado, resumen, ajustes, revisar: revisarVista, jornada, calendarios };
 // Pantallas que cuelgan de otra pestaña.
-const PESTANA = { revisar: 'ajustes', jornada: 'ajustes' };
+const PESTANA = { revisar: 'ajustes', jornada: 'ajustes', calendarios: 'ajustes' };
 const contenido = $('#contenido');
 const barra = $('#pestanas');
 
@@ -40,6 +41,9 @@ async function mostrar() {
     await prepararSesion();
   }
 
+  // Al cambiar de pantalla se cierra cualquier ventana que siga abierta.
+  for (const hoja of document.querySelectorAll('.hoja-fondo')) hoja.remove();
+
   const nombre = vistaActual();
   for (const boton of barra.querySelectorAll('a')) {
     boton.classList.toggle('activa', boton.dataset.vista === (PESTANA[nombre] ?? nombre));
@@ -62,7 +66,9 @@ async function prepararSesion() {
     const zona = Intl.DateTimeFormat().resolvedOptions().timeZone;
     if (zona && datos.zona !== zona) await api.guardarAjustes({ zona });
     sincronizarSiToca().then((r) => {
-      if (r && !r.sinUrl && vistaActual() === 'fichar') fichar.mostrar(contenido);
+      if (!r) return;
+      if (r.errores?.trabajo) aviso('No se pudo leer el calendario del trabajo. Revisa la URL en Ajustes › Calendarios.', 'error');
+      if (vistaActual() === 'fichar') fichar.mostrar(contenido);
     }).catch((error) => aviso(error.message, 'error'));
   } catch (error) {
     console.error(error);
@@ -111,8 +117,21 @@ async function arrancar() {
   await mostrar();
 }
 
+// Actualizaciones: cuando hay una versión nueva de la web, se instala sola
+// y la app se recarga una vez para usarla (sin borrar nada).
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('Sin modo sin conexión', e));
+  const habiaControlador = !!navigator.serviceWorker.controller;
+  let recargada = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!habiaControlador || recargada) return;
+    recargada = true;
+    location.reload();
+  });
+  navigator.serviceWorker.register('./sw.js').then((registro) => {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') registro.update().catch(() => {});
+    });
+  }).catch((e) => console.warn('Sin modo sin conexión', e));
 }
 
 arrancar();

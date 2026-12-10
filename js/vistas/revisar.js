@@ -1,6 +1,9 @@
 // Revisar turnos: elegir periodo, revisar, historial y detalle de cada revisión.
 import * as api from '../api.js';
-import { sincronizar } from '../calendario.js';
+import { sincronizar, mapaFestivos } from '../calendario.js';
+import { icono, iconoCirculo } from '../iconos.js';
+import { pdfRevision } from '../pdf.js';
+import { compartirArchivo } from '../exportar.js';
 import { periodoQueContiene, desplazar, periodoPersonalizado, CALENDARIO_SEMANAS } from '../periodo.js';
 import {
   revisar, CATEGORIAS, esDeSemana, idAviso, claveFechas, tramosDe, diaDe, textoDia, textoTramo,
@@ -10,6 +13,9 @@ import {
   $, $$, esc, aviso as avisar, abrirHoja, confirmar, isoDia, deIsoDia, sumarDias, hoyIso,
   textoHoras, mensajeError
 } from '../util.js';
+
+const ICONO_CAT = ['cama', 'cubiertos', 'chincheta', 'sol', 'calendarioX', 'reloj'];
+const flecha = () => icono('derecha', { tam: 15, grosor: 2.4, clase: 'chevron' });
 
 const MODOS = [
   ['desdeHoy', 'Desde hoy'], ['mes', 'Mes'], ['trimestre', 'Trim.'], ['anio', 'Año'], ['fechas', 'Fechas']
@@ -57,10 +63,11 @@ async function mostrarInicio(contenedor) {
 
   contenedor.innerHTML = `
     <div class="pantalla">
-      <header class="cabecera fila-cabecera">
-        <div><a class="enlace volver" href="#/ajustes">‹ Ajustes</a><h1>Revisar turnos</h1></div>
-        <a class="boton-redondo" href="#/jornada" aria-label="Jornada y normas">⚙︎</a>
-      </header>
+      <div class="barra-nav">
+        <a class="volver" href="#/ajustes">${icono('izquierda', { tam: 22, grosor: 2.4 })}Ajustes</a>
+        <a class="boton-redondo" href="#/jornada" aria-label="Jornada y normas">${icono('ajustes')}</a>
+      </div>
+      <h1>Revisar turnos</h1>
 
       <div class="segmentos cinco">
         ${MODOS.map(([k, t]) => `<button data-modo="${k}" class="${modo === k ? 'activo' : ''}">${t}</button>`).join('')}
@@ -74,13 +81,13 @@ async function mostrarInicio(contenedor) {
         </div>` : ''}
       ${periodoFijo && ['mes', 'trimestre', 'anio'].includes(modo) ? `
         <div class="selector-mes">
-          <button class="enlace" id="anterior" aria-label="Anterior">‹</button>
+          <button class="boton-redondo" id="anterior" aria-label="Anterior">${icono('izquierda', { grosor: 2.4 })}</button>
           <div class="centrado"><strong>${esc(periodoFijo.titulo)}</strong>
             ${periodoFijo.subtitulo ? `<br><small class="secundario">${esc(periodoFijo.subtitulo)}</small>` : ''}</div>
-          <button class="enlace" id="siguiente" aria-label="Siguiente">›</button>
+          <button class="boton-redondo" id="siguiente" aria-label="Siguiente">${icono('derecha', { grosor: 2.4 })}</button>
         </div>` : ''}
 
-      <button class="boton principal ancho" id="revisar">☑︎ Revisar turnos</button>
+      <button class="boton principal ancho" id="revisar">${icono('revisar')}Revisar turnos</button>
       <p class="pie">Se lee tu calendario del trabajo en este momento. Si los turnos cambian, vuelve a revisar el mismo periodo y verás qué ha cambiado desde la revisión anterior.</p>
 
       ${errorHistorial ? `<div class="tarjeta aviso-tarjeta">${esc(errorHistorial)}</div>` : ''}
@@ -92,7 +99,7 @@ async function mostrarInicio(contenedor) {
             return `
               <a class="fila enlace-fila" href="#/revisar?id=${r._fila}">
                 <span>${esc(r.titulo)}<small class="secundario">${esc(textoMomento(r.hecha))}</small></span>
-                <span class="valor"><strong class="${pendientes ? 'naranja' : 'positivo'}">${pendientes ? `${pendientes} aviso${pendientes === 1 ? '' : 's'}` : 'Todo correcto'}</strong> ›</span>
+                <span class="valor"><strong class="${pendientes ? 'naranja' : 'positivo'}">${pendientes ? `${pendientes} aviso${pendientes === 1 ? '' : 's'}` : 'Todo correcto'}</strong>${flecha()}</span>
               </a>`;
           }).join('')}
         </div>
@@ -117,14 +124,17 @@ async function mostrarInicio(contenedor) {
     } catch (error) {
       avisar(mensajeError(error), 'error');
       boton.disabled = false;
-      boton.textContent = '☑︎ Revisar turnos';
+      boton.innerHTML = `${icono('revisar')}Revisar turnos`;
     }
   };
 }
 
 async function hacerRevision(ajustesPrevios) {
   // Primero se lee el calendario tal como está ahora.
-  if (ajustesPrevios.icsUrl) await sincronizar();
+  if (ajustesPrevios.icsUrl || ajustesPrevios.icsUrlVacaciones) {
+    const { errores } = await sincronizar();
+    if (errores.trabajo) throw new Error(`No se pudo leer el calendario del trabajo: ${errores.trabajo}`);
+  }
   const ajustes = await api.leerAjustes({ forzar: true });
   const hoy = hoyIso();
 
@@ -155,15 +165,9 @@ async function hacerRevision(ajustesPrevios) {
     api.revisiones()
   ]);
 
-  // Festivos: los de tu localidad (si los hay) más los tuyos, menos los quitados.
-  const festivos = new Map();
-  for (const f of ajustes.festivosLocalidad ?? []) {
-    if (f.fecha >= desde && f.fecha < hasta) festivos.set(f.fecha, f.nombre || 'Festivo');
-  }
-  for (const f of personalizados) {
-    if (f.eliminado) festivos.delete(f.fecha);
-    else festivos.set(f.fecha, f.titulo || 'Festivo');
-  }
+  // Festivos: los de tu localidad y tu calendario de festivos, más los
+  // tuyos puestos a mano, menos los quitados.
+  const festivos = new Map([...mapaFestivos(ajustes, personalizados)].filter(([dia]) => dia >= desde && dia < hasta));
   const diasLibres = new Map(libres.map((d) => [d.fecha, d.tipo]));
 
   const nueva = revisar({
@@ -184,14 +188,14 @@ async function hacerRevision(ajustesPrevios) {
 async function mostrarDetalle(contenedor, idFila) {
   const [r, ajustes] = await Promise.all([api.revision(idFila), api.leerAjustes()]);
   if (!r) {
-    contenedor.innerHTML = `<div class="pantalla"><a class="enlace volver" href="#/revisar">‹ Revisar turnos</a>
+    contenedor.innerHTML = `<div class="pantalla"><div class="barra-nav"><a class="volver" href="#/revisar">${icono('izquierda', { tam: 22, grosor: 2.4 })}Revisar turnos</a></div>
       <p class="vacio">Esta revisión se ha borrado.</p></div>`;
     return;
   }
   const d = r.detalle;
   const revisados = revisadosDe(ajustes);
   if (!d) {
-    contenedor.innerHTML = `<div class="pantalla"><a class="enlace volver" href="#/revisar">‹ Revisar turnos</a>
+    contenedor.innerHTML = `<div class="pantalla"><div class="barra-nav"><a class="volver" href="#/revisar">${icono('izquierda', { tam: 22, grosor: 2.4 })}Revisar turnos</a></div>
       <h1>${esc(r.titulo)}</h1>
       <div class="tarjeta">Esta revisión es de antes de la 1.7.2 y solo guardó los turnos. Revisa otra vez el periodo para ver los avisos y los datos.</div>
       <div class="grupo">${(r.turnos ?? []).map((t) => `<div class="fila"><span>${esc(textoDia(t.dia))}</span><span class="valor">${esc(textoTramo(t.inicio, t.fin))}</span></div>`).join('')}</div></div>`;
@@ -204,28 +208,28 @@ async function mostrarDetalle(contenedor, idFila) {
   const fila = (t, v) => `<div class="fila"><span>${t}</span><span class="valor"><strong>${v}</strong></span></div>`;
   const listaAvisos = (lista, revisado) => lista.sort(porDia).map((a) => `
     <button class="fila enlace-fila aviso-fila ${revisado ? 'revisado' : ''}" data-aviso="${esc(idAviso(a))}">
-      <span>${esc(a.texto)}</span><span class="valor">›</span></button>`).join('');
+      <span>${esc(a.texto)}</span><span class="valor">${flecha()}</span></button>`).join('');
 
   contenedor.innerHTML = `
     <div class="pantalla revision">
-      <div class="no-imprimir fila-cabecera">
-        <a class="enlace volver" href="#/revisar">‹ Revisar turnos</a>
-        <span>
-          <button class="enlace" id="imprimir">PDF</button>
-          <button class="enlace peligro" id="borrar">Borrar</button>
-        </span>
+      <div class="barra-nav">
+        <a class="volver" href="#/revisar">${icono('izquierda', { tam: 22, grosor: 2.4 })}Revisar turnos</a>
+        <div class="acciones">
+          <button class="boton-redondo" id="pdf" aria-label="Compartir en PDF">${icono('compartir')}</button>
+          <button class="boton-redondo peligro" id="borrar" aria-label="Borrar revisión">${icono('papelera')}</button>
+        </div>
       </div>
       <h1>${esc(r.titulo)}</h1>
 
       <div class="tarjeta resultado ${pendientes.length ? 'con-avisos' : 'correcto'}">
-        <span class="icono-grande">${pendientes.length ? '⚠️' : '✅'}</span>
+        ${pendientes.length ? iconoCirculo('aviso', '#ff9500', 48) : iconoCirculo('check', '#34c759', 48)}
         <div>
           <strong>${pendientes.length ? `${pendientes.length} cosa${pendientes.length === 1 ? '' : 's'} que revisar` : 'Todo correcto'}</strong>
           ${r.subtitulo ? `<small class="secundario">${esc(r.subtitulo)}</small>` : ''}
           <small class="secundario">${(r.turnos ?? []).length} turnos · revisado el ${esc(textoMomento(r.hecha))}</small>
         </div>
       </div>
-      ${d.tieneJornada ? '' : '<a class="tarjeta aviso-tarjeta enlace-bloque no-imprimir" href="#/jornada">ℹ️ Pon tu jornada para revisar también las horas semanales y tu día libre fijo ›</a>'}
+      ${d.tieneJornada ? '' : `<a class="tarjeta aviso-tarjeta" href="#/jornada">${icono('info')}<span>Pon tu jornada para revisar también las horas semanales y tu día libre fijo.</span>${flecha()}</a>`}
 
       ${d.anterior ? `
         <h2 class="titulo-grupo">Cambios desde la revisión del ${esc(textoMomento(d.anterior))}</h2>
@@ -236,20 +240,20 @@ async function mostrarDetalle(contenedor, idFila) {
             const tipo = !c.antesInicio ? 'Turno nuevo' : (!c.despuesInicio ? 'Turno quitado' : 'Hora cambiada');
             return `<div class="fila"><span>${esc(textoDia(c.dia))}<small class="secundario">${tipo}</small></span>
               <span class="valor">${esc(antes)} → <strong>${esc(despues)}</strong></span></div>`;
-          }).join('') : '<div class="fila"><span class="positivo">＝ Ningún cambio en tus turnos</span></div>'}
+          }).join('') : `<div class="fila con-icono">${iconoCirculo('igual', '#34c759', 26)}<span class="positivo">Ningún cambio en tus turnos</span></div>`}
         </div>` : ''}
 
       ${CATEGORIAS.map((c) => {
         const lista = pendientes.filter((a) => a.categoria === c.id);
         if (!lista.length) return '';
-        return `<h2 class="titulo-grupo" style="color:${c.color}">${c.icono} ${esc(c.titulo)} (${lista.length})</h2>
+        return `<h2 class="titulo-grupo" style="color:${c.color}">${icono(ICONO_CAT[c.id])}${esc(c.titulo)} (${lista.length})</h2>
           <div class="grupo">${listaAvisos(lista, false)}</div>`;
       }).join('')}
       ${pendientes.length ? '<p class="pie no-imprimir">Toca un aviso para ver los turnos de alrededor y marcarlo como revisado.</p>' : ''}
 
       ${yaRevisados.length ? `
         <details class="grupo desplegable">
-          <summary class="fila"><span>✓ Revisados por ti (${yaRevisados.length})</span></summary>
+          <summary class="fila"><span>Revisados por ti (${yaRevisados.length})</span><span class="valor">${icono('check', { tam: 18 })}</span></summary>
           ${listaAvisos(yaRevisados, true)}
         </details>
         <p class="pie">No cuentan en el total. Si el turno cambia, el aviso vuelve a salir.</p>` : ''}
@@ -294,7 +298,7 @@ async function mostrarDetalle(contenedor, idFila) {
           if (!s.completa) partes.push('sin publicar entera');
           else if (s.minutosJornada != null && s.comparable) partes.push(`jornada ${textoHoras(s.minutosJornada)}`);
           const marca = s.comparable && s.minutosJornada != null
-            ? (s.minutosJornada === s.minutosTrabajo ? ' <span class="positivo">●</span>' : ' <span class="naranja">●</span>') : '';
+            ? (s.minutosJornada === s.minutosTrabajo ? `<span class="positivo">${icono('correcto', { tam: 16 })}</span>` : `<span class="naranja">${icono('aviso', { tam: 16 })}</span>`) : '';
           return `<div class="fila"><span>Semana del ${esc(textoDia(s.lunes).toLowerCase())}<small class="secundario">${esc(partes.join(' · '))}</small></span>
             <span class="valor"><strong>${textoHoras(s.minutosTrabajo)}</strong>${marca}</span></div>`;
         }).join('') || '<div class="fila"><span class="secundario">Sin semanas</span></div>'}
@@ -302,7 +306,18 @@ async function mostrarDetalle(contenedor, idFila) {
       <p class="pie">Horas de trabajo sin los descansos. Las semanas con vacaciones u otros días libres, o que aún no están publicadas enteras, no se comparan con tu jornada.</p>
     </div>`;
 
-  $('#imprimir', contenedor).onclick = () => window.print();
+  $('#pdf', contenedor).onclick = async (e) => {
+    const boton = e.currentTarget;
+    boton.disabled = true;
+    try {
+      const blob = await pdfRevision(r, revisados);
+      const nombre = `Revision turnos ${r.titulo.replace(/[^\p{L}\p{N} -]/gu, '')}.pdf`;
+      await compartirArchivo(blob, nombre, 'application/pdf');
+    } catch (error) {
+      avisar(mensajeError(error), 'error');
+    }
+    boton.disabled = false;
+  };
   $('#borrar', contenedor).onclick = async () => {
     if (!confirmar('¿Borrar esta revisión?')) return;
     await api.borrarRevision(idFila);
@@ -328,7 +343,7 @@ async function abrirAviso(a, d, alCambiar) {
   const dias = rango.map((n) => isoDia(sumarDias(deIsoDia(base), n)));
 
   const { hoja, cerrar } = abrirHoja(textoDia(base), `
-    <h2 class="titulo-grupo" style="color:${categoria.color}">${categoria.icono} ${esc(categoria.titulo)}</h2>
+    <h2 class="titulo-grupo" style="color:${categoria.color}">${icono(ICONO_CAT[categoria.id])}${esc(categoria.titulo)}</h2>
     <div class="grupo"><div class="fila"><span>${esc(a.texto)}</span></div></div>
     <h2 class="titulo-grupo">${esDeSemana(a.categoria) ? 'La semana' : 'Los turnos de alrededor'}</h2>
     <div class="grupo">
@@ -346,7 +361,7 @@ async function abrirAviso(a, d, alCambiar) {
         </div>`;
       }).join('')}
     </div>
-    <button class="boton ancho" id="marcar">${revisado ? '↩︎ Volver a marcarlo como pendiente' : '✓ Marcar como revisado'}</button>
+    <button class="boton ancho" id="marcar">${revisado ? `${icono('deshacer')}Volver a marcarlo como pendiente` : `${icono('check')}Marcar como revisado`}</button>
     <p class="pie">Márcalo como revisado si ya lo has hablado y se queda así: dejará de contar en esta y en las próximas revisiones. Si el turno cambia, volverá a salir.</p>`);
 
   $('#marcar', hoja).onclick = async () => {

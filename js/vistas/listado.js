@@ -1,5 +1,6 @@
 // Listado de fichajes por mes, con edición.
 import * as api from '../api.js';
+import { icono } from '../iconos.js';
 import {
   $, $$, esc, aviso, abrirHoja, confirmar, isoDia, hoyIso, diaCorto, horaTexto, horaInput,
   unirDiaHora, textoHoras, minutosDeHoras, minutosEntre, NOMBRES_MES, mensajeError
@@ -49,12 +50,12 @@ async function pintar(contenedor) {
     <div class="pantalla">
       <header class="cabecera fila-cabecera">
         <h1>Listado</h1>
-        <button class="boton-redondo" id="nuevo" aria-label="Añadir fichaje">＋</button>
+        <button class="boton-redondo" id="nuevo" aria-label="Añadir fichaje">${icono('mas', { grosor: 2.4 })}</button>
       </header>
       <div class="selector-mes">
-        <button class="enlace" id="mes-anterior" aria-label="Mes anterior">‹</button>
+        <button class="boton-redondo" id="mes-anterior" aria-label="Mes anterior">${icono('izquierda', { grosor: 2.4 })}</button>
         <strong>${NOMBRES_MES[mesVisto.getMonth()]} ${mesVisto.getFullYear()}</strong>
-        <button class="enlace" id="mes-siguiente" aria-label="Mes siguiente">›</button>
+        <button class="boton-redondo" id="mes-siguiente" aria-label="Mes siguiente">${icono('derecha', { grosor: 2.4 })}</button>
       </div>
       <div class="tarjeta resumen-mes">
         <span>${dias.length} ${dias.length === 1 ? 'día' : 'días'} con fichajes</span>
@@ -74,7 +75,7 @@ async function pintar(contenedor) {
             ${delDia.map((f) => `
               <button class="fila enlace-fila" data-id="${f.id}">
                 <span>${horaTexto(f.hora_inicio)} – ${f.hora_fin ? horaTexto(f.hora_fin) : '…'}
-                  <small class="secundario">${esc(f.periodo || '')}${f.tipo !== 'Turno' ? ` · ${esc(f.tipo)}` : ''}${f.notas ? ' · 📝' : ''}</small></span>
+                  <small class="secundario">${esc(f.periodo || '')}${f.tipo !== 'Turno' ? ` · ${esc(f.tipo)}` : ''}${f.notas ? ' · con nota' : ''}</small></span>
                 <span class="valor">${f.hora_fin ? textoHoras(minutosDeHoras(f.horas_trabajadas)) : 'abierto'}</span>
               </button>`).join('')}
           </div>`;

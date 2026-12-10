@@ -2,13 +2,20 @@
 import * as api from '../api.js';
 import { supabase } from '../api.js';
 import { SUPABASE_URL, SUPABASE_KEY, VERSION_WEB } from '../config.js';
-import { sincronizar } from '../calendario.js';
+import { icono, iconoCirculo } from '../iconos.js';
 import { TIPOS_DIA_LIBRE } from '../calculos.js';
 import { leerCopia, resumenCopia, restaurar, crearCopia, descargarJson } from '../copia.js';
 import {
   $, $$, esc, aviso, abrirHoja, confirmar, isoDia, deIsoDia, sumarDias, hoyIso,
   diaCorto, fijarEstiloHoras, mensajeError
 } from '../util.js';
+
+/** Fila con icono de color, título, detalle y flechita (como Ajustes de iOS). */
+function filaMenu(destino, nombreIcono, color, titulo, detalle) {
+  return `<a class="fila enlace-fila con-icono" href="${destino}">${iconoCirculo(nombreIcono, color)}
+    <span>${titulo}${detalle ? `<small class="secundario">${detalle}</small>` : ''}</span>
+    <span class="valor">${icono('derecha', { tam: 15, grosor: 2.4, clase: 'chevron' })}</span></a>`;
+}
 
 function fechaHora(iso) {
   if (!iso) return 'nunca';
@@ -45,31 +52,20 @@ export async function mostrar(contenedor) {
     api.festivosEntre(`${anio}-01-01`, `${anio + 1}-12-31`),
     api.hayClaveAtajo()
   ]);
-  const tramos = agruparTramos(libres);
+  // Solo los puestos a mano: los del calendario de vacaciones se gestionan allí.
+  const tramos = agruparTramos(libres.filter((d) => d.origen !== 'calendario'));
 
   contenedor.innerHTML = `
     <div class="pantalla">
       <header class="cabecera"><h1>Ajustes</h1></header>
 
-      <h2 class="titulo-grupo">Calendario del trabajo</h2>
-      <form id="form-calendario">
-        <div class="grupo formulario">
-          <label class="fila columna"><span>URL de suscripción (.ics o webcal://)</span>
-            <textarea name="url" rows="3" placeholder="webcal://…" autocapitalize="off" autocorrect="off" spellcheck="false">${esc(ajustes.icsUrl || '')}</textarea></label>
-          <label class="fila"><span>Ignorar eventos de todo el día</span>
-            <input type="checkbox" name="todoElDia" class="interruptor" ${ajustes.ignorarTodoElDia ?? true ? 'checked' : ''}></label>
-          <label class="fila columna"><span>Solo eventos que contengan (separado por comas, vacío = todos)</span>
-            <input type="text" name="filtro" value="${esc(ajustes.filtroTexto || '')}" autocapitalize="off"></label>
-        </div>
-        <p class="pie">Última actualización: ${fechaHora(ajustes.ultimaSincronizacion)}${ajustes.calendarioTurnos != null ? ` · ${ajustes.calendarioTurnos} turnos` : ''}
-          ${ajustes.calendarioError ? `<br><span class="negativo">Error: ${esc(ajustes.calendarioError)}</span>` : ''}</p>
-        <button class="boton principal ancho" type="submit">Guardar y actualizar</button>
-      </form>
-
-      <h2 class="titulo-grupo">Turnos</h2>
       <div class="grupo">
-        <a class="fila enlace-fila" href="#/revisar"><span>Revisar turnos<small class="secundario">Descansos, turnos cortos, días libres y horas de tu jornada</small></span><span class="valor">›</span></a>
-        <a class="fila enlace-fila" href="#/jornada"><span>Jornada y normas</span><span class="valor">›</span></a>
+        ${filaMenu('#/calendarios', 'calendario', '#ff3b30', 'Calendarios',
+          ajustes.calendarioError || ajustes.vacacionesError || ajustes.festivosError || ajustes.localidadError
+            ? '<span class="negativo">Hay un calendario que no se puede leer</span>'
+            : `Actualizados ${fechaHora(ajustes.ultimaSincronizacion)}`)}
+        ${filaMenu('#/revisar', 'revisar', '#34a853', 'Revisar turnos', 'Descansos, turnos cortos, días libres y horas')}
+        ${filaMenu('#/jornada', 'reloj', '#5856d6', 'Jornada y normas', '')}
       </div>
 
       <h2 class="titulo-grupo">Objetivos de ${anio}</h2>
@@ -97,7 +93,7 @@ export async function mostrar(contenedor) {
           : '<div class="fila"><span class="secundario">Ninguno este año ni el que viene</span></div>'}
       </div>
 
-      <h2 class="titulo-grupo fila-titulo"><span>Festivos</span><button class="enlace" id="anadir-festivo">Añadir</button></h2>
+      <h2 class="titulo-grupo fila-titulo"><span>Festivos puestos a mano</span><button class="enlace" id="anadir-festivo">Añadir</button></h2>
       <div class="grupo">
         ${festivos.length ? festivos.map((f) => `
           <div class="fila"><span>${esc(f.titulo || 'Festivo')}<small class="secundario">${esc(diaCorto(f.fecha))} ${deIsoDia(f.fecha).toLocaleDateString('es-ES', { month: 'short', year: 'numeric' })}${f.eliminado ? ' · no es festivo para mí' : ''}</small></span>
@@ -124,9 +120,9 @@ export async function mostrar(contenedor) {
 
       <h2 class="titulo-grupo">Copia de seguridad</h2>
       <div class="grupo">
-        <label class="fila enlace-fila"><span>Importar copia de la app de iPhone</span><span class="valor">›</span>
+        <label class="fila enlace-fila"><span>Importar copia de la app de iPhone</span><span class="valor">${icono('derecha', { tam: 15, grosor: 2.4, clase: 'chevron' })}</span>
           <input type="file" id="importar" accept=".json,application/json" hidden></label>
-        <button class="fila enlace-fila" id="exportar"><span>Exportar copia</span><span class="valor">›</span></button>
+        <button class="fila enlace-fila" id="exportar"><span>Exportar copia</span><span class="valor">${icono('derecha', { tam: 15, grosor: 2.4, clase: 'chevron' })}</span></button>
       </div>
       <p class="pie">La copia usa el mismo formato que la app de iPhone: se puede pasar de una a otra en los dos sentidos.</p>
 
@@ -137,28 +133,6 @@ export async function mostrar(contenedor) {
       </div>
       <p class="pie centrado">TimiCal Web ${VERSION_WEB}</p>
     </div>`;
-
-  // Calendario
-  $('#form-calendario', contenedor).onsubmit = async (e) => {
-    e.preventDefault();
-    const datos = new FormData(e.target);
-    const boton = e.target.querySelector('button');
-    boton.disabled = true;
-    boton.textContent = 'Actualizando…';
-    try {
-      await api.guardarAjustes({
-        icsUrl: String(datos.get('url') || '').trim(),
-        ignorarTodoElDia: datos.get('todoElDia') === 'on',
-        filtroTexto: String(datos.get('filtro') || '').trim()
-      });
-      const r = await sincronizar();
-      if (r?.sinUrl) aviso('Guardado');
-      else aviso(`Calendario actualizado: ${r.turnos} turnos${r.quitados ? `, ${r.quitados} quitados` : ''}`);
-    } catch (error) {
-      aviso(mensajeError(error), 'error');
-    }
-    mostrar(contenedor);
-  };
 
   // Objetivos
   $('#form-objetivos', contenedor).onsubmit = async (e) => {

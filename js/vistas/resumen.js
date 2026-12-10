@@ -1,5 +1,6 @@
 // Resumen del mes o del año: horas, Overtime, días libres y objetivos.
 import * as api from '../api.js';
+import { icono } from '../iconos.js';
 import { estadisticas, resumenAnual, TIPOS_DIA_LIBRE } from '../calculos.js';
 import { $, esc, isoDia, textoHoras, textoReloj, diaCorto, NOMBRES_MES } from '../util.js';
 
@@ -68,9 +69,9 @@ export async function mostrar(contenedor) {
         <button data-modo="anio" class="${esMes ? '' : 'activo'}">Año</button>
       </div>
       <div class="selector-mes">
-        <button class="enlace" id="anterior" aria-label="Anterior">‹</button>
+        <button class="boton-redondo" id="anterior" aria-label="Anterior">${icono('izquierda', { grosor: 2.4 })}</button>
         <strong>${titulo}</strong>
-        <button class="enlace" id="siguiente" aria-label="Siguiente">›</button>
+        <button class="boton-redondo" id="siguiente" aria-label="Siguiente">${icono('derecha', { grosor: 2.4 })}</button>
       </div>
 
       <div class="rejilla">

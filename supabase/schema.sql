@@ -53,6 +53,10 @@ create table if not exists public.dias_libres (
   primary key (user_id, fecha, tipo)
 );
 
+-- De dónde viene cada día libre: 'manual' (añadido en la app) o
+-- 'calendario' (leído del calendario de vacaciones por URL).
+alter table public.dias_libres add column if not exists origen text not null default 'manual';
+
 -- Festivos añadidos o quitados a mano (Models/DiaFestivoPersonalizado.swift)
 create table if not exists public.festivos_personalizados (
   id uuid primary key default gen_random_uuid(),
@@ -113,6 +117,13 @@ create table if not exists public.tokens_atajo (
   creado timestamptz not null default now()
 );
 
+-- Clave del calendario de suscripción (exportar a tu app de Calendario).
+create table if not exists public.tokens_calendario (
+  user_id uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  token_hash text not null unique,
+  creado timestamptz not null default now()
+);
+
 -- ---------------------------------------------------------------------
 -- Seguridad: cada persona solo ve lo suyo
 -- ---------------------------------------------------------------------
@@ -122,7 +133,8 @@ declare
 begin
   foreach t in array array[
     'fichajes', 'jornadas_previstas', 'dias_libres', 'festivos_personalizados',
-    'objetivos', 'registros_horas', 'ajustes', 'tokens_atajo', 'revisiones_turnos'
+    'objetivos', 'registros_horas', 'ajustes', 'tokens_atajo', 'revisiones_turnos',
+    'tokens_calendario'
   ] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('grant select, insert, update, delete on public.%I to authenticated', t);
@@ -182,7 +194,10 @@ as $$
     else exists (
       select 1
       from public.ajustes a,
-           jsonb_array_elements(coalesce(a.datos -> 'festivosLocalidad', '[]'::jsonb)) e
+           jsonb_array_elements(
+             coalesce(a.datos -> 'festivosLocalidad', '[]'::jsonb)
+             || coalesce(a.datos -> 'festivosCalendario', '[]'::jsonb)
+           ) e
       where a.user_id = p_user and e ->> 'fecha' = p_dia::text
     )
   end;
@@ -327,22 +342,32 @@ grant execute on function public.fichar_con_token(text) to anon, authenticated;
 -- El navegador no puede descargarlo directamente (CORS), así que lo hace
 -- la base de datos. Solo descarga la URL guardada en tus ajustes.
 -- ---------------------------------------------------------------------
-create or replace function public.descargar_ics()
+drop function if exists public.descargar_ics();
+create or replace function public.descargar_ics(p_tipo text default 'trabajo')
 returns text
 language plpgsql
 security definer
 set search_path = public, extensions
 as $$
 declare
+  clave text;
   url text;
   respuesta extensions.http_response;
 begin
   if auth.uid() is null then
     raise exception 'Sin sesión';
   end if;
-  select trim(datos ->> 'icsUrl') into url from public.ajustes where user_id = auth.uid();
+  clave := case p_tipo
+    when 'trabajo' then 'icsUrl'
+    when 'vacaciones' then 'icsUrlVacaciones'
+    when 'festivos' then 'icsUrlFestivos'
+  end;
+  if clave is null then
+    raise exception 'Calendario desconocido';
+  end if;
+  select trim(datos ->> clave) into url from public.ajustes where user_id = auth.uid();
   if url is null or url = '' then
-    raise exception 'No hay URL de calendario en Ajustes';
+    raise exception 'No hay URL para este calendario en Ajustes';
   end if;
   url := regexp_replace(url, '^webcals?://', 'https://', 'i');
   if url !~* '^https?://' then
@@ -357,8 +382,36 @@ begin
   return respuesta.content;
 end;
 $$;
-revoke all on function public.descargar_ics() from public, anon;
-grant execute on function public.descargar_ics() to authenticated;
+revoke all on function public.descargar_ics(text) from public, anon;
+grant execute on function public.descargar_ics(text) to authenticated;
+
+-- Festivos de una localidad (API pública de Calendarios Nacionales).
+-- Solo se puede pedir a ese servicio y con rutas de su API.
+create or replace function public.descargar_festivos(p_ruta text)
+returns text
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  respuesta extensions.http_response;
+begin
+  if auth.uid() is null then
+    raise exception 'Sin sesión';
+  end if;
+  if p_ruta !~ '^/[0-9]{4}/[a-z0-9/_-]+\.json$' then
+    raise exception 'Ruta no válida';
+  end if;
+  perform extensions.http_set_curlopt('CURLOPT_TIMEOUT', '20');
+  respuesta := extensions.http_get('https://calendariosnacionales.com/es/v1' || p_ruta);
+  if respuesta.status <> 200 then
+    raise exception 'El servicio de festivos respondió con el código %', respuesta.status;
+  end if;
+  return respuesta.content;
+end;
+$$;
+revoke all on function public.descargar_festivos(text) from public, anon;
+grant execute on function public.descargar_festivos(text) to authenticated;
 
 -- ---------------------------------------------------------------------
 -- Para que Supabase no pause el proyecto si pasas unos días sin usarlo
@@ -377,3 +430,164 @@ end;
 $$;
 revoke all on function public.mantener_activo() from public;
 grant execute on function public.mantener_activo() to anon, authenticated;
+
+-- ---------------------------------------------------------------------
+-- Calendario de suscripción: tus turnos, días libres, festivos y (si
+-- quieres) fichajes, para verlos en la app Calendario. Se lee con la
+-- clave personal creada en Ajustes > Calendarios; la app de Calendario
+-- lo vuelve a pedir sola cada cierto tiempo.
+-- ---------------------------------------------------------------------
+do $$
+begin
+  if not exists (select 1 from pg_type where typname = 'text/calendar') then
+    create domain "text/calendar" as text;
+  end if;
+end $$;
+
+create or replace function public.timical_ics_texto(t text)
+returns text
+language sql
+immutable
+as $$
+  select replace(replace(replace(replace(coalesce(t, ''), '\', '\\'), ';', '\;'), ',', '\,'), E'\n', '\n');
+$$;
+
+create or replace function public.calendario_ics(p_token text)
+returns "text/calendar"
+language plpgsql
+stable
+security definer
+set search_path = public, extensions
+as $$
+declare
+  usuario uuid;
+  ajustes_usuario jsonb;
+  opciones jsonb;
+  zona text;
+  desde date := (now() - interval '13 months')::date;
+  hasta date := (now() + interval '15 months')::date;
+  sello text := to_char(now() at time zone 'UTC', 'YYYYMMDD"T"HH24MISS"Z"');
+  lineas text[] := array[
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//TimiCal//Web//ES', 'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH', 'X-WR-CALNAME:TimiCal', 'X-PUBLISHED-TTL:PT1H',
+    'REFRESH-INTERVAL;VALUE=DURATION:PT1H'
+  ];
+  r record;
+  utc text := 'YYYYMMDD"T"HH24MISS"Z"';
+begin
+  if p_token is null or length(p_token) < 20 then
+    raise exception 'Clave no válida';
+  end if;
+  select user_id into usuario from public.tokens_calendario
+  where token_hash = encode(extensions.digest(p_token, 'sha256'), 'hex');
+  if usuario is null then
+    raise exception 'Clave no válida';
+  end if;
+
+  select datos into ajustes_usuario from public.ajustes where user_id = usuario;
+  ajustes_usuario := coalesce(ajustes_usuario, '{}'::jsonb);
+  opciones := coalesce(ajustes_usuario -> 'exportar', '{}'::jsonb);
+  zona := coalesce(nullif(ajustes_usuario ->> 'zona', ''), 'Europe/Madrid');
+
+  -- Turnos del calendario del trabajo
+  if coalesce((opciones ->> 'turnos')::boolean, true) then
+    for r in
+      select fecha, inicio, fin, minutos_trabajo from public.jornadas_previstas
+      where user_id = usuario and fecha between desde and hasta and inicio is not null and fin is not null
+    loop
+      lineas := lineas || array[
+        'BEGIN:VEVENT',
+        'UID:turno-' || r.fecha || '@timical',
+        'DTSTAMP:' || sello,
+        'DTSTART:' || to_char(r.inicio at time zone 'UTC', utc),
+        'DTEND:' || to_char(r.fin at time zone 'UTC', utc),
+        'SUMMARY:Turno',
+        'DESCRIPTION:' || timical_ics_texto((r.minutos_trabajo / 60) || ' h ' || lpad((r.minutos_trabajo % 60)::text, 2, '0') || ' min de trabajo'),
+        'TRANSP:OPAQUE',
+        'END:VEVENT'
+      ];
+    end loop;
+  end if;
+
+  -- Días libres (a mano y del calendario de vacaciones)
+  if coalesce((opciones ->> 'libres')::boolean, true) then
+    for r in
+      select fecha, tipo from public.dias_libres
+      where user_id = usuario and fecha between desde and hasta
+    loop
+      lineas := lineas || array[
+        'BEGIN:VEVENT',
+        'UID:libre-' || r.tipo || '-' || r.fecha || '@timical',
+        'DTSTAMP:' || sello,
+        'DTSTART;VALUE=DATE:' || to_char(r.fecha, 'YYYYMMDD'),
+        'DTEND;VALUE=DATE:' || to_char(r.fecha + 1, 'YYYYMMDD'),
+        'SUMMARY:' || case r.tipo
+          when 'vacaciones' then 'Vacaciones'
+          when 'finDeSemana' then 'Fin de semana libre'
+          when 'festivo' then 'Compensación de festivos'
+          else 'Cierre especial' end,
+        'TRANSP:TRANSPARENT',
+        'END:VEVENT'
+      ];
+    end loop;
+  end if;
+
+  -- Festivos (localidad, calendario de festivos y los puestos a mano)
+  if coalesce((opciones ->> 'festivos')::boolean, true) then
+    for r in
+      with todos as (
+        select (e ->> 'fecha')::date as fecha, e ->> 'nombre' as nombre, 2 as prioridad
+        from jsonb_array_elements(
+          coalesce(ajustes_usuario -> 'festivosLocalidad', '[]'::jsonb)
+          || coalesce(ajustes_usuario -> 'festivosCalendario', '[]'::jsonb)) e
+        union all
+        select fecha, nullif(titulo, ''), 1 from public.festivos_personalizados
+        where user_id = usuario and not eliminado
+      ), quitados as (
+        select fecha from public.festivos_personalizados where user_id = usuario and eliminado
+      )
+      select distinct on (fecha) fecha, coalesce(nombre, 'Festivo') as nombre from todos
+      where fecha between desde and hasta and fecha not in (select fecha from quitados)
+      order by fecha, prioridad
+    loop
+      lineas := lineas || array[
+        'BEGIN:VEVENT',
+        'UID:festivo-' || r.fecha || '@timical',
+        'DTSTAMP:' || sello,
+        'DTSTART;VALUE=DATE:' || to_char(r.fecha, 'YYYYMMDD'),
+        'DTEND;VALUE=DATE:' || to_char(r.fecha + 1, 'YYYYMMDD'),
+        'SUMMARY:' || timical_ics_texto(r.nombre),
+        'TRANSP:TRANSPARENT',
+        'END:VEVENT'
+      ];
+    end loop;
+  end if;
+
+  -- Fichajes (desactivado si no se elige)
+  if coalesce((opciones ->> 'fichajes')::boolean, false) then
+    for r in
+      select id, hora_inicio, hora_fin, tipo, periodo from public.fichajes
+      where user_id = usuario and fecha between desde and hasta and hora_inicio is not null and hora_fin is not null
+    loop
+      lineas := lineas || array[
+        'BEGIN:VEVENT',
+        'UID:fichaje-' || r.id || '@timical',
+        'DTSTAMP:' || sello,
+        'DTSTART:' || to_char(r.hora_inicio at time zone 'UTC', utc),
+        'DTEND:' || to_char(r.hora_fin at time zone 'UTC', utc),
+        'SUMMARY:' || timical_ics_texto('Fichado · ' || coalesce(r.periodo, r.tipo)),
+        'TRANSP:TRANSPARENT',
+        'END:VEVENT'
+      ];
+    end loop;
+  end if;
+
+  lineas := lineas || array['END:VCALENDAR'];
+  return array_to_string(lineas, E'\r\n') || E'\r\n';
+end;
+$$;
+revoke all on function public.calendario_ics(text) from public;
+grant execute on function public.calendario_ics(text) to anon, authenticated;
+
+-- Que la API vea al momento las tablas y funciones nuevas.
+notify pgrst, 'reload schema';

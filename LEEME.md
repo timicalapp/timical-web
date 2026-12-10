@@ -42,6 +42,27 @@ La app de iPhone sigue siendo independiente. Las dos usan el mismo formato de co
 
 ---
 
+## Base de datos automática
+
+Para que la base de datos se actualice sola cada vez que cambia `supabase/schema.sql` (sin pegar el SQL a mano):
+
+1. En Supabase, pulsa **Connect** (arriba) y elige **Session pooler**. Copia la cadena que empieza por `postgresql://postgres.…`.
+2. Cambia `[YOUR-PASSWORD]` por la contraseña de la base de datos que guardaste al crear el proyecto. Si no la tienes: **Project Settings → Database → Reset database password**.
+3. En GitHub, en el repositorio: **Settings → Secrets and variables → Actions → New repository secret**. Nombre: `SUPABASE_DB_URL`. Valor: la cadena completa. Guarda.
+4. Para probarlo: **Actions → Actualizar base de datos → Run workflow**. Tiene que salir en verde.
+
+A partir de ahí, cada cambio en la base de datos se aplica solo, y la web también se actualiza sola: al abrirla se recarga una vez con la versión nueva.
+
+## Calendarios
+
+En **Ajustes → Calendarios** puedes pegar la dirección de suscripción de:
+
+- **Trabajo**: tus turnos, para la jornada prevista, el Overtime y Revisar turnos.
+- **Vacaciones**: los eventos «Vacaciones», «Fin de semana», «Festivo» o «Compensación» y «Cierre especial» o «Permiso especial» pasan a ser días libres.
+- **Festivos**: un calendario de festivos y/o los festivos de tu localidad (Calendarios Nacionales), que se actualizan solos cada mes.
+
+Y al revés: **Ver en tu app Calendario** crea un calendario «TimiCal» al que te suscribes desde el iPhone y que se actualiza solo (turnos, días libres, festivos y, si quieres, fichajes). También puedes exportar un archivo `.ics`.
+
 ## Fichar con Atajos, Siri o el botón de Acción
 
 En **Ajustes → Fichar con Atajos**, crea tu clave personal. La web te muestra los datos y los pasos para montar el atajo: una acción «Obtener contenido de URL» con método POST. La clave solo se enseña una vez. Si la pierdes, crea otra y la anterior deja de funcionar.
@@ -61,7 +82,9 @@ Que haga un *fork* (copia) de este repositorio y siga los mismos pasos con **su 
 | Ya funciona | Pendiente |
 |---|---|
 | Fichar entrada y salida (Mañana, Tarde, Noche o Turno, y festivo) | Importar vacaciones desde PDF (y desde foto) |
-| Calendario del trabajo por URL (.ics), jornada prevista y Overtime | Festivos de tu localidad descargados solos |
+| Calendarios por URL: trabajo, vacaciones y festivos (0.3.0) | |
+| Festivos de tu localidad, actualizados solos cada mes (0.3.0) | |
+| Exportar a la app Calendario: suscripción y archivo .ics (0.3.0) | |
 | Listado por meses, con edición y fichajes a mano | Planificador de vacaciones |
 | Resumen de mes y año: horas, Overtime, objetivos y días libres | Horas oficiales (códigos de pago) |
 | Días libres y festivos a mano | Informe PDF del Resumen |

@@ -1,4 +1,8 @@
 // Utilidades comunes: fechas, formato de horas, HTML y avisos en pantalla.
+import { icono } from './iconos.js';
+
+/** La flechita gris del final de una fila que abre algo. */
+export const chevron = () => icono('derecha', { tam: 15, grosor: 2.4, clase: 'chevron' });
 
 // ---------------------------------------------------------------------
 // Fechas. En la base de datos los días son 'AAAA-MM-DD' (hora local).

@@ -110,8 +110,15 @@ export async function borrarJornadas(fechas) {
   }
 }
 
-export async function descargarCalendario() {
-  return comprobar(await supabase.rpc('descargar_ics'));
+/** Descarga un calendario por URL: 'trabajo', 'vacaciones' o 'festivos'. */
+export async function descargarCalendario(tipo = 'trabajo') {
+  return comprobar(await supabase.rpc('descargar_ics', { p_tipo: tipo }));
+}
+
+/** Pide una ruta de la API de Calendarios Nacionales (a través de la base de datos). */
+export async function descargarFestivosApi(ruta) {
+  const texto = comprobar(await supabase.rpc('descargar_festivos', { p_ruta: ruta }));
+  return JSON.parse(texto);
 }
 
 // ---------------------------------------------------------------------
@@ -129,6 +136,19 @@ export async function anadirDiasLibres(filas) {
 
 export async function borrarDiaLibre(fecha, tipo) {
   comprobar(await supabase.from('dias_libres').delete().eq('fecha', fecha).eq('tipo', tipo));
+}
+
+/**
+ * Sustituye los días libres que vienen del calendario de vacaciones. Los
+ * añadidos a mano no se tocan (si coinciden, se quedan como manuales).
+ */
+export async function reemplazarLibresCalendario(filas) {
+  const usuario = await usuarioActual();
+  comprobar(await supabase.from('dias_libres').delete().eq('user_id', usuario.id).eq('origen', 'calendario'));
+  for (let i = 0; i < filas.length; i += 500) {
+    comprobar(await supabase.from('dias_libres')
+      .upsert(filas.slice(i, i + 500), { onConflict: 'user_id,fecha,tipo', ignoreDuplicates: true }));
+  }
 }
 
 export async function festivosEntre(desde, hasta) {
@@ -178,6 +198,26 @@ export async function crearClaveAtajo() {
   const hex = [...new Uint8Array(huella)].map((b) => b.toString(16).padStart(2, '0')).join('');
   comprobar(await supabase.from('tokens_atajo').upsert({ token_hash: hex, creado: new Date().toISOString() }));
   return clave;
+}
+
+export async function hayClaveCalendario() {
+  const fila = comprobar(await supabase.from('tokens_calendario').select('creado').maybeSingle());
+  return fila?.creado ?? null;
+}
+
+/** Crea la clave del calendario de suscripción y devuelve su dirección. */
+export async function crearClaveCalendario() {
+  const bytes = crypto.getRandomValues(new Uint8Array(24));
+  const clave = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const huella = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(clave));
+  const hex = [...new Uint8Array(huella)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  comprobar(await supabase.from('tokens_calendario').upsert({ token_hash: hex, creado: new Date().toISOString() }));
+  return clave;
+}
+
+export async function borrarClaveCalendario() {
+  const usuario = await usuarioActual();
+  comprobar(await supabase.from('tokens_calendario').delete().eq('user_id', usuario.id));
 }
 
 export async function borrarClaveAtajo() {

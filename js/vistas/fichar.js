@@ -1,8 +1,9 @@
 // Pantalla principal: fichar entrada y salida.
 import * as api from '../api.js';
+import { icono } from '../iconos.js';
 import {
   $, esc, aviso, hoyIso, isoDia, sumarDias, diaLargo, horaTexto, textoHoras,
-  minutosEntre, minutosDeHoras, mensajeError
+  minutosEntre, minutosDeHoras, mensajeError, chevron
 } from '../util.js';
 
 let reloj;
@@ -38,7 +39,7 @@ export async function mostrar(contenedor) {
     : (ajustes.icsUrl ? 'Hoy no tienes turno en el calendario' : 'Añade tu calendario del trabajo en Ajustes');
 
   const errorCalendario = ajustes.calendarioError
-    ? `<div class="tarjeta aviso-tarjeta">⚠️ No se pudo actualizar el calendario. Si la URL ha caducado, <a href="#/ajustes">pega la nueva en Ajustes</a>.</div>`
+    ? `<a class="tarjeta aviso-tarjeta" href="#/calendarios">${icono('aviso')}<span>No se pudo actualizar el calendario. Si la URL ha caducado, pega la nueva en Ajustes › Calendarios.</span></a>`
     : '';
 
   contenedor.innerHTML = `
@@ -55,7 +56,7 @@ export async function mostrar(contenedor) {
 
       <div class="zona-fichar">
         <button class="boton-fichar ${abierto ? 'salida' : 'entrada'}" id="boton-fichar">
-          <span class="icono">${abierto ? '⏹' : '▶'}</span>
+          ${icono(abierto ? 'salir' : 'entrar', { grosor: 2.2 })}
           <span>${abierto ? 'Fichar salida' : 'Fichar entrada'}</span>
         </button>
         <p class="estado" id="estado">${abierto
@@ -70,7 +71,7 @@ export async function mostrar(contenedor) {
             <a class="fila enlace-fila" href="#/listado?dia=${f.fecha}">
               <span>${horaTexto(f.hora_inicio)} – ${f.hora_fin ? horaTexto(f.hora_fin) : '…'}
                 <small class="secundario">${esc(f.periodo || f.tipo)}</small></span>
-              <span class="valor">${f.hora_fin ? textoHoras(minutosDeHoras(f.horas_trabajadas)) : 'abierto'}</span>
+              <span class="valor">${f.hora_fin ? textoHoras(minutosDeHoras(f.horas_trabajadas)) : 'abierto'}${chevron()}</span>
             </a>`).join('')}
         </div>` : ''}
 
