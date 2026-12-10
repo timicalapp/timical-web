@@ -3,6 +3,7 @@ import * as api from '../api.js';
 import { supabase } from '../api.js';
 import { SUPABASE_URL, SUPABASE_KEY, VERSION_WEB } from '../config.js';
 import { icono, iconoCirculo } from '../iconos.js';
+import { medidas } from '../pantalla.js';
 import { TIPOS_DIA_LIBRE } from '../calculos.js';
 import { leerCopia, resumenCopia, restaurar, crearCopia, descargarJson } from '../copia.js';
 import {
@@ -131,6 +132,9 @@ export async function mostrar(contenedor) {
         <div class="fila"><span>Correo</span><span class="valor">${esc(usuario?.email || '')}</span></div>
         <button class="fila enlace-fila peligro" id="salir"><span>Cerrar sesión</span></button>
       </div>
+      <div class="grupo">
+        <button class="fila enlace-fila" id="diagnostico"><span>Diagnóstico de pantalla<small class="secundario">Medidas de este dispositivo, por si algo se ve mal</small></span><span class="valor">${icono('derecha', { tam: 15, grosor: 2.4, clase: 'chevron' })}</span></button>
+      </div>
       <p class="pie centrado">TimiCal Web ${VERSION_WEB}</p>
     </div>`;
 
@@ -211,10 +215,38 @@ export async function mostrar(contenedor) {
     }
   };
 
+  $('#diagnostico', contenedor).onclick = mostrarDiagnostico;
+
   $('#salir', contenedor).onclick = async () => {
     if (!confirmar('¿Cerrar sesión?')) return;
     await supabase.auth.signOut();
   };
+}
+
+function mostrarDiagnostico() {
+  const m = medidas();
+  const sonda = document.createElement('div');
+  sonda.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+  document.body.appendChild(sonda);
+  const cs = getComputedStyle(sonda);
+  const zonas = ['Top', 'Bottom', 'Left', 'Right'].map((l) => parseFloat(cs[`padding${l}`]) || 0);
+  sonda.remove();
+  const ios = (navigator.userAgent.match(/OS (\d+)_(\d+)/) || []).slice(1).join('.') || '—';
+  const filas = [
+    ['Abierta como app', m.independiente ? 'Sí' : 'No (navegador)'],
+    ['Ventana', `${m.anchoVentana} × ${m.ventana}`],
+    ['Zona visible', String(m.visible)],
+    ['Pantalla', `${m.anchoPantalla} × ${m.altoPantalla}`],
+    ['Diferencia', `${m.altoPantalla - m.ventana}`],
+    ['Márgenes seguros (arriba, abajo)', `${zonas[0]} · ${zonas[1]}`],
+    ['Franja de iOS detectada', document.documentElement.classList.contains('ventana-corta') ? 'Sí' : 'No'],
+    ['Escala', String(window.devicePixelRatio)],
+    ['iOS', ios],
+    ['Versión web', VERSION_WEB]
+  ];
+  abrirHoja('Diagnóstico', `
+    <div class="grupo">${filas.map(([k, v]) => `<div class="fila"><span>${k}</span><span class="valor">${esc(v)}</span></div>`).join('')}</div>
+    <p class="pie">Si algo se ve mal, haz una captura de esta pantalla y mándamela junto con la del fallo.</p>`);
 }
 
 function anadirLibres(contenedor) {

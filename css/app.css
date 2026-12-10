@@ -13,7 +13,7 @@
   --verde: #1f9e5a;
   --rojo: #e5372b;
   --naranja: #e08600;
-  --barra: rgba(249, 249, 249, 0.92);
+  --barra: #f7f7f8;
   --radio: 12px;
   --seguro-arriba: env(safe-area-inset-top, 0px);
   --seguro-abajo: env(safe-area-inset-bottom, 0px);
@@ -34,7 +34,7 @@
     --verde: #32d74b;
     --rojo: #ff453a;
     --naranja: #ff9f0a;
-    --barra: rgba(28, 28, 30, 0.94);
+    --barra: #161618;
   }
 }
 
@@ -45,29 +45,37 @@
  * el contenido. La barra de pestañas es la última fila, no un elemento
  * flotante: así no se queda a media pantalla al abrir la app en el iPhone.
  */
-html { height: 100%; background: var(--fondo); }
+/* El fondo de la página es el de la barra de pestañas: si el iPhone deja una
+   franja debajo de la ventana (js/pantalla.js), la pinta de ese color. */
+html { height: 100%; background: var(--barra); }
 body {
-  /* El alto lo pone js/pantalla.js con el de la pantalla real (--alto-app):
-     en la app de la pantalla de inicio el iPhone da un alto que no cuenta
-     la barra de estado y dejaría un hueco debajo de las pestañas. */
+  /* Alto: el de la ventana, medido por js/pantalla.js (--alto-app). */
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  height: var(--alto-app, 100vh);
+  height: var(--alto-app, 100%);
   margin: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding-top: var(--seguro-arriba);
-  background: var(--fondo);
+  background: var(--barra);
   color: var(--texto);
   font: 17px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
 }
 
+/* Zona de la barra de estado, del color del fondo de las pantallas. */
+body::before {
+  content: "";
+  flex: none;
+  height: var(--seguro-arriba);
+  background: var(--fondo);
+}
+
 main {
+  background: var(--fondo);
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -77,6 +85,7 @@ main {
   padding: 4px 0 28px;
 }
 body.sin-sesion main { padding-bottom: calc(var(--seguro-abajo) + 24px); }
+body.sin-sesion, body.sin-sesion::before { background: var(--fondo); }
 
 .pantalla { max-width: 680px; margin: 0 auto; padding: 0 16px 8px; }
 .pantalla.centrada {
@@ -146,9 +155,15 @@ small { font-size: 13px; }
 .fila > .ico-circulo { flex: none; }
 /* En filas con desplegable o campo, el nombre ocupa lo que necesita (hasta
    el 58 %) y el resto es para el valor. Con interruptor, el nombre usa todo. */
-.formulario .fila:has(> select) > span:first-child,
-.formulario .fila:has(> input:not([type=checkbox])) > span:first-child { flex: 0 0 auto; max-width: 58%; }
-.formulario .fila > select, .formulario .fila > input:not([type=checkbox]) { flex: 1 1 0; }
+.formulario .fila:not(.columna):has(> select) > span:first-child,
+.formulario .fila:not(.columna):has(> input:not([type=checkbox]):not(.numero)) > span:first-child { flex: 0 0 auto; max-width: 58%; }
+.formulario .fila:not(.columna) > select,
+.formulario .fila:not(.columna) > input:not([type=checkbox]):not(.numero) { flex: 1 1 0; }
+/* Números: el campo justo para la cifra y el nombre con todo el sitio. */
+.formulario .fila > input.numero { flex: 0 0 auto; width: 84px; }
+input[type=number] { -moz-appearance: textfield; }
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .fila > .ico-circulo + span { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
 .fila small { display: block; }
 .fila .valor { color: var(--secundario); text-align: right; white-space: nowrap; display: flex; align-items: center; gap: 6px; flex: none; }
@@ -182,7 +197,7 @@ small { font-size: 13px; }
   -webkit-appearance: none; appearance: none; color: var(--acento);
   text-align-last: right; flex: 1 1 auto; width: 100%; min-width: 0; padding: 0; text-overflow: ellipsis;
 }
-input.numero { max-width: 110px; }
+
 input[type=date], input[type=time] { color: var(--acento) !important; }
 
 .interruptor {
@@ -308,6 +323,8 @@ input[type=date], input[type=time] { color: var(--acento) !important; }
   border-top: 0.5px solid var(--separador);
 }
 #pestanas[hidden] { display: none; }
+/* Con la franja de iOS debajo, la raya de inicio ya queda en ella. */
+html.ventana-corta #pestanas { padding-bottom: 6px; }
 #pestanas a {
   display: flex; flex-direction: column; align-items: center; gap: 3px;
   min-height: 44px; justify-content: center;
