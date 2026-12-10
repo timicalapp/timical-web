@@ -151,6 +151,27 @@ export async function reemplazarLibresCalendario(filas) {
   }
 }
 
+/** Guarda días importados de un PDF; los que ya estén no se repiten. */
+export async function anadirDiasImportados(filas) {
+  for (let i = 0; i < filas.length; i += 500) {
+    comprobar(await supabase.from('dias_libres')
+      .upsert(filas.slice(i, i + 500), { onConflict: 'user_id,fecha,tipo', ignoreDuplicates: true }));
+  }
+}
+
+/** Borra los días importados de PDF: de una importación concreta o de unos años. */
+export async function borrarDiasImportados({ origen = null, anios = [] } = {}) {
+  const usuario = await usuarioActual();
+  if (origen) {
+    comprobar(await supabase.from('dias_libres').delete().eq('user_id', usuario.id).eq('origen', origen));
+    return;
+  }
+  for (const anio of anios) {
+    comprobar(await supabase.from('dias_libres').delete().eq('user_id', usuario.id)
+      .like('origen', 'pdf:%').gte('fecha', `${anio}-01-01`).lte('fecha', `${anio}-12-31`));
+  }
+}
+
 export async function festivosEntre(desde, hasta) {
   return todas(() => supabase.from('festivos_personalizados').select('*')
     .gte('fecha', desde).lte('fecha', hasta).order('fecha'));

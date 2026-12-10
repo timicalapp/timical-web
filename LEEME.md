@@ -46,8 +46,8 @@ La app de iPhone sigue siendo independiente. Las dos usan el mismo formato de co
 
 Para que la base de datos se actualice sola cada vez que cambia `supabase/schema.sql` (sin pegar el SQL a mano):
 
-1. En Supabase, pulsa **Connect** (arriba) y elige **Session pooler**. Copia la cadena que empieza por `postgresql://postgres.…`.
-2. Cambia `[YOUR-PASSWORD]` por la contraseña de la base de datos que guardaste al crear el proyecto. Si no la tienes: **Project Settings → Database → Reset database password**.
+1. En Supabase, pulsa **Connect** (arriba) y elige **Session pooler** (no «Direct»: GitHub no puede usarla). Copia la cadena que empieza por `postgresql://postgres.…`.
+2. Cambia `[YOUR-PASSWORD]` (corchetes incluidos) por la contraseña de la base de datos. Si no la tienes o no estás seguro: **Project Settings → Database → Reset database password**, mejor solo con letras y números.
 3. En GitHub, en el repositorio: **Settings → Secrets and variables → Actions → New repository secret**. Nombre: `SUPABASE_DB_URL`. Valor: la cadena completa. Guarda.
 4. Para probarlo: **Actions → Actualizar base de datos → Run workflow**. Tiene que salir en verde.
 
@@ -81,7 +81,8 @@ Que haga un *fork* (copia) de este repositorio y siga los mismos pasos con **su 
 
 | Ya funciona | Pendiente |
 |---|---|
-| Fichar entrada y salida (Mañana, Tarde, Noche o Turno, y festivo) | Importar vacaciones desde PDF (y desde foto) |
+| Fichar entrada y salida (Mañana, Tarde, Noche o Turno, y festivo) | Importar vacaciones desde foto o escaneo |
+| Importar vacaciones desde el PDF de la empresa, revisar y deshacer (0.4.0) | |
 | Calendarios por URL: trabajo, vacaciones y festivos (0.3.0) | |
 | Festivos de tu localidad, actualizados solos cada mes (0.3.0) | |
 | Exportar a la app Calendario: suscripción y archivo .ics (0.3.0) | |

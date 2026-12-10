@@ -11,10 +11,11 @@ import * as ajustes from './vistas/ajustes.js';
 import * as revisarVista from './vistas/revisar.js';
 import * as jornada from './vistas/jornada.js';
 import * as calendarios from './vistas/calendarios.js';
+import * as vacaciones from './vistas/vacaciones.js';
 
-const VISTAS = { fichar, listado, resumen, ajustes, revisar: revisarVista, jornada, calendarios };
+const VISTAS = { fichar, listado, resumen, ajustes, revisar: revisarVista, jornada, calendarios, vacaciones };
 // Pantallas que cuelgan de otra pestaña.
-const PESTANA = { revisar: 'ajustes', jornada: 'ajustes', calendarios: 'ajustes' };
+const PESTANA = { revisar: 'ajustes', jornada: 'ajustes', calendarios: 'ajustes', vacaciones: 'ajustes' };
 const contenido = $('#contenido');
 const barra = $('#pestanas');
 

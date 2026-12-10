@@ -85,7 +85,7 @@ export async function mostrar(contenedor) {
         <button class="boton ancho" type="submit">Guardar objetivos</button>
       </form>
 
-      <h2 class="titulo-grupo fila-titulo"><span>Días libres</span><button class="enlace" id="anadir-libres">Añadir</button></h2>
+      <h2 class="titulo-grupo fila-titulo"><span>Días libres</span><span class="acciones-titulo"><a class="enlace" href="#/vacaciones">Importar PDF</a><button class="enlace" id="anadir-libres">Añadir</button></span></h2>
       <div class="grupo">
         ${tramos.length ? tramos.map((t, i) => `
           <div class="fila"><span>${esc(TIPOS_DIA_LIBRE[t.tipo])}<small class="secundario">${esc(textoTramo(t))}</small></span>
