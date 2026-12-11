@@ -63,6 +63,7 @@ export async function mostrar(contenedor) {
       <header class="cabecera"><h1>Ajustes</h1></header>
 
       <div class="grupo">
+        ${filaMenu('#/bienvenida', 'info', '#8e8e93', 'Primeros pasos', 'Lo que conviene configurar al empezar')}
         ${filaMenu('#/calendarios', 'calendario', '#ff3b30', 'Calendarios',
           ajustes.calendarioError || ajustes.vacacionesError || ajustes.festivosError || ajustes.localidadError
             ? '<span class="negativo">Hay un calendario que no se puede leer</span>'
@@ -71,6 +72,7 @@ export async function mostrar(contenedor) {
         ${filaMenu('#/planificador', 'sol', '#007aff', 'Planificador de vacaciones', 'Elige tus semanas y lleva la cuenta')}
         ${filaMenu('#/revisar', 'revisar', '#34a853', 'Revisar turnos', 'Descansos, turnos cortos, días libres y horas')}
         ${filaMenu('#/jornada', 'reloj', '#5856d6', 'Jornada y normas', '')}
+        ${filaMenu('#/colores', 'sol', '#ff9500', 'Colores', 'Los del calendario del Listado')}
       </div>
 
       <h2 class="titulo-grupo">Objetivos de ${anio}</h2>
@@ -130,6 +132,7 @@ export async function mostrar(contenedor) {
         <label class="fila enlace-fila"><span>Importar copia de la app de iPhone</span><span class="valor">${icono('derecha', { tam: 15, grosor: 2.4, clase: 'chevron' })}</span>
           <input type="file" id="importar" accept=".json,application/json" hidden></label>
         <button class="fila enlace-fila" id="exportar"><span>Exportar copia</span><span class="valor">${icono('derecha', { tam: 15, grosor: 2.4, clase: 'chevron' })}</span></button>
+        <a class="fila enlace-fila" href="#/datos"><span>Gestionar datos<small class="secundario">Borrar un mes o la última importación, importar fichajes desde CSV</small></span><span class="valor">${icono('derecha', { tam: 15, grosor: 2.4, clase: 'chevron' })}</span></a>
       </div>
       <p class="pie">La copia usa el mismo formato que la app de iPhone: se puede pasar de una a otra en los dos sentidos.</p>
 
@@ -212,7 +215,7 @@ export async function mostrar(contenedor) {
   });
 
   // Copias
-  $('#importar', contenedor).onchange = (e) => importar(e.target.files?.[0], contenedor);
+  $('#importar', contenedor).onchange = (e) => importarCopia(e.target.files?.[0], () => mostrar(contenedor));
   $('#exportar', contenedor).onclick = async () => {
     try {
       const copia = await crearCopia();
@@ -449,7 +452,8 @@ function mostrarInstruccionesAtajo(clave, { nueva = false } = {}) {
   }
 }
 
-async function importar(archivo, contenedor) {
+/** Importa una copia de la app de iPhone (también desde Primeros pasos). */
+export async function importarCopia(archivo, alTerminar) {
   if (!archivo) return;
   try {
     const copia = leerCopia(await archivo.text());
@@ -461,7 +465,7 @@ async function importar(archivo, contenedor) {
     hoja.closest('.hoja-fondo').remove();
     aviso('Copia importada');
     await api.leerAjustes({ forzar: true }).then((a) => fijarEstiloHoras(a.formato));
-    mostrar(contenedor);
+    alTerminar?.();
   } catch (error) {
     document.querySelector('.hoja-fondo')?.remove();
     aviso(mensajeError(error), 'error');

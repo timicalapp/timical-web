@@ -6,7 +6,7 @@ export const CLAVE_OCULTAS = 'resumen.tarjetas.ocultas';
 
 /** Todas las de la app, en su orden inicial. web: false = aún no está en la web. */
 export const TARJETAS = [
-  { id: 'cambiosHorario', titulo: 'Cambios de horario', icono: 'recargar', web: false },
+  { id: 'cambiosHorario', titulo: 'Cambios de horario', icono: 'recargar' },
   { id: 'revisar', titulo: 'Para revisar', icono: 'aviso' },
   { id: 'horas', titulo: 'Horas y diferencia (Overtime)', icono: 'reloj' },
   { id: 'comparativa', titulo: 'Por semanas / por meses', icono: 'grafico' },
@@ -15,7 +15,7 @@ export const TARJETAS = [
   { id: 'turnos', titulo: 'Mañanas y tardes', icono: 'sol' },
   { id: 'diaSemana', titulo: 'Por día de la semana', icono: 'lista' },
   { id: 'complementarias', titulo: 'Complementarias / extra', icono: 'mas' },
-  { id: 'avisosDescanso', titulo: 'Avisos de descanso', icono: 'cama', web: false },
+  { id: 'avisosDescanso', titulo: 'Avisos de descanso', icono: 'cama' },
   { id: 'objetivoAnual', titulo: 'Objetivo anual de horas', icono: 'check', soloAnual: true },
   { id: 'prevision', titulo: '¿Llegarás al objetivo?', icono: 'flecha', soloAnual: true },
   { id: 'festivosObjetivo', titulo: 'Festivos del objetivo', icono: 'chincheta', soloAnual: true },

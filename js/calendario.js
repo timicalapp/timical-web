@@ -8,6 +8,7 @@
 import * as api from './api.js';
 import { leerIcs } from './ics.js';
 import { isoDia, hoyIso, sumarDias, inicioDia } from './util.js';
+import { detectar as detectarCambios, registrar as registrarCambios, lista as listaCambios } from './cambiosHorario.js';
 
 /** Minutos a trabajar según la duración del evento, ya sin el descanso. */
 export function minutosTrabajo(duracion) {
@@ -130,7 +131,7 @@ async function descargar(tipo) {
   }
 }
 
-/** Calendario del trabajo → jornadas previstas. */
+/** Calendario del trabajo → jornadas previstas (y cambios de horario). */
 async function sincronizarTrabajo(ajustes) {
   const texto = await descargar('trabajo');
   const { desde, hasta } = rango();
@@ -144,15 +145,19 @@ async function sincronizarTrabajo(ajustes) {
     inicio: t.inicio.toISOString(),
     fin: t.fin.toISOString()
   }));
+
+  // Lo guardado de hoy en adelante, antes de tocarlo: para los cambios de
+  // horario y para saber qué turnos se han quitado.
+  const hoy = hoyIso();
+  const guardadas = await api.jornadasEntre(hoy, isoDia(hasta));
   await api.guardarJornadas(filas);
 
   // Turnos quitados del calendario: solo de mañana en adelante y solo si
   // el calendario trae algún turno futuro (si viene vacío por un fallo, no
   // se toca nada). Los días pasados nunca se borran.
-  const hoy = hoyIso();
+  const hayFuturos = filas.some((f) => f.fecha >= hoy);
   let quitados = 0;
-  if (filas.some((f) => f.fecha >= hoy)) {
-    const guardadas = await api.jornadasEntre(hoy, isoDia(hasta));
+  if (hayFuturos) {
     const sobran = guardadas
       .filter((j) => j.fecha > hoy && !turnos.has(j.fecha) && !j.importado_en && j.inicio)
       .map((j) => j.fecha);
@@ -161,7 +166,18 @@ async function sincronizarTrabajo(ajustes) {
       quitados = sobran.length;
     }
   }
-  return { turnos: filas.length, quitados };
+
+  // Cambios de horario: solo si es el mismo calendario con el mismo filtro
+  // que la vez anterior (si no, no serían cambios de verdad).
+  const firma = `${ajustes.ignorarTodoElDia ?? true}|${(ajustes.filtroTexto || '').trim().toLowerCase()}`;
+  let cambiosHorario;
+  let nuevosCambios = 0;
+  if (ajustes.cambiosFirma === firma) {
+    const nuevos = detectarCambios({ guardadas, nuevas: turnos, hoy, hayFuturos });
+    nuevosCambios = nuevos.length;
+    if (nuevos.length) cambiosHorario = registrarCambios(listaCambios(ajustes), nuevos);
+  }
+  return { turnos: filas.length, quitados, firma, cambiosHorario, nuevosCambios };
 }
 
 /** Calendario de vacaciones → días libres (origen 'calendario'). */
@@ -257,6 +273,8 @@ async function sincronizarTodo(forzarLocalidad) {
       resultado.trabajo = await sincronizarTrabajo(ajustes);
       cambios.calendarioError = null;
       cambios.calendarioTurnos = resultado.trabajo.turnos;
+      cambios.cambiosFirma = resultado.trabajo.firma;
+      if (resultado.trabajo.cambiosHorario) cambios.cambiosHorario = resultado.trabajo.cambiosHorario;
     } catch (e) {
       errores.trabajo = cambios.calendarioError = e.message;
     }

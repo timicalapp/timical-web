@@ -7,6 +7,8 @@ import { estadisticas, resumenAnual, rachaMasLarga, turnosPeriodo, previsionAnua
 import { compartirArchivo } from '../exportar.js';
 import { $, $$, esc, isoDia, textoHoras, textoReloj, diaCorto, NOMBRES_MES, abrirHoja, aviso, mensajeError } from '../util.js';
 import { TARJETAS, CLAVE_ORDEN, CLAVE_OCULTAS, deAjustes } from '../tarjetasResumen.js';
+import * as descanso from '../descanso.js';
+import * as cambiosH from '../cambiosHorario.js';
 
 let modo = 'mes';
 let fechaVista = new Date();
@@ -104,7 +106,10 @@ export async function mostrar(contenedor) {
   const anual = esAnio ? resumenAnual({ anio, fichajes, jornadas, diasLibres, objetivos }) : null;
   const racha = rachaMasLarga(fichajes, desde, hasta);
   const turnos = turnosPeriodo({ desde, hasta, jornadas, fichajes });
-  const datos = { e, anual, racha, turnos, esAnio, prevision: anual ? previsionAnual(anual) : null };
+  const limitesDescanso = descanso.limites(ajustes);
+  const avisos = descanso.calcular(fichajes, limitesDescanso).filter((a) => a.fecha >= desde && a.fecha <= hasta);
+  const cambios = cambiosH.lista(ajustes);
+  const datos = { e, anual, racha, turnos, esAnio, prevision: anual ? previsionAnual(anual) : null, avisos, limitesDescanso, cambios };
   const { orden, ocultas } = deAjustes(ajustes);
   const tarjetas = orden.filter((t) => t.web !== false && !ocultas.has(t.id) && (!t.soloAnual || esAnio))
     .map((t) => TARJETA[t.id]?.(datos)).filter(Boolean).join('');
@@ -132,6 +137,8 @@ export async function mostrar(contenedor) {
     </div>`;
 
   $('#personalizar', contenedor).onclick = () => personalizar(contenedor, ajustes);
+  $('[data-abrir=avisos]', contenedor)?.addEventListener('click', () => hojaAvisos(contenedor, ajustes, avisos, limitesDescanso, titulo));
+  $('[data-abrir=cambios]', contenedor)?.addEventListener('click', () => hojaCambios(contenedor, ajustes, cambios));
   $('#informe', contenedor).onclick = async (ev) => {
     const boton = ev.currentTarget;
     boton.disabled = true;
@@ -183,6 +190,24 @@ const fila = (t, v) => `<div class="fila"><span>${t}</span><span class="valor">$
 const textoRacha = (r) => r.dias === 1 ? diaCorto(r.inicio) : `${diaCorto(r.inicio)} – ${diaCorto(r.fin)}`;
 
 const TARJETA = {
+  cambiosHorario: ({ cambios }) => {
+    if (!cambios.length) return '';
+    const sinVer = cambios.filter((c) => !c.visto);
+    const muestra = (sinVer.length ? sinVer : cambios).slice(0, 4);
+    return tarjeta('cambiosHorario', `
+      <button class="grupo enlace-grupo boton-grupo" data-abrir="cambios">
+        ${muestra.map((c) => `<div class="fila"><span>${esc(diaCorto(cambiosH.diaDe(c)))}<small class="secundario">${esc(cambiosH.texto(c))}</small></span>${c.visto ? '' : '<span class="punto-nuevo"></span>'}</div>`).join('')}
+      </button>`, sinVer.length ? `${mas(sinVer.length, 'cambio sin ver', 'cambios sin ver')}. Toca para verlos todos.` : 'Sin cambios nuevos. Toca para ver el historial.');
+  },
+
+  avisosDescanso: ({ avisos, limitesDescanso }) => tarjeta('avisosDescanso', `
+    <button class="grupo enlace-grupo boton-grupo" data-abrir="avisos">
+      ${avisos.length ? descanso.LIMITES.map((l) => {
+        const n = avisos.filter((a) => a.tipo === l.id).length;
+        return n ? fila(l.aviso, `<strong class="negativo">${n}</strong>`) : '';
+      }).join('') : `<div class="fila"><span class="positivo">${icono('correcto', { tam: 16 })} Ningún aviso en este periodo</span></div>`}
+    </button>`, `${descanso.textoLimites(limitesDescanso)} Toca para ver el detalle o cambiar los límites.`),
+
   revisar: ({ e }) => (e.diasSinPrevista || e.fichajesAbiertos) ? tarjeta('revisar', `
     <a class="grupo enlace-grupo" href="#/listado">
       ${e.diasSinPrevista ? fila(`${mas(e.diasSinPrevista, 'día', 'días')} sin jornada prevista`, '<small class="secundario">no entran en la diferencia</small>') : ''}
@@ -350,4 +375,72 @@ function personalizar(contenedor, ajustes) {
       aviso(mensajeError(error), 'error');
     }
   };
+}
+
+// ---------------------------------------------------------------------
+// Avisos de descanso y cambios de horario (detalle)
+// ---------------------------------------------------------------------
+
+const fechaLarga = (d) => deIsoDia(d).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).replace(/\./g, '');
+
+function hojaAvisos(contenedor, ajustes, avisos, l, titulo) {
+  const valorHoras = (m) => (m / 60).toLocaleString('es-ES', { maximumFractionDigits: 2 });
+  const { hoja, cerrar } = abrirHoja('Avisos de descanso', `
+    <h2 class="titulo-grupo">${esc(titulo)}</h2>
+    <div class="grupo">
+      ${avisos.map((a) => {
+        const def = descanso.LIMITES.find((x) => x.id === a.tipo);
+        return `<div class="fila"><span>${esc(def.aviso)} · ${esc(fechaLarga(a.fecha))}<small class="secundario">${esc(a.detalle)}</small></span></div>`;
+      }).join('') || '<div class="fila"><span class="secundario">Ningún aviso en este periodo.</span></div>'}
+    </div>
+    <h2 class="titulo-grupo">Límites</h2>
+    <div class="grupo formulario">
+      ${descanso.LIMITES.map((x) => `
+        <label class="fila"><span>${esc(x.titulo)}</span><input type="checkbox" class="interruptor" data-activo="${x.id}" ${l[x.id] != null ? 'checked' : ''}></label>
+        <label class="fila" data-fila-valor="${x.id}"><span>${x.enMinutos ? 'Horas' : 'Días'}</span>
+          <input type="text" inputmode="decimal" class="numero" data-valor="${x.id}" value="${x.enMinutos ? valorHoras(l[x.id] ?? x.defecto) : (l[x.id] ?? x.defecto)}"></label>`).join('')}
+    </div>
+    <p class="pie">Son solo avisos para que lo revises: entre jornadas cuenta desde la última salida de un día hasta la primera entrada del siguiente día trabajado. Cuentan todas las horas, complementarias incluidas.</p>
+    <button class="boton principal ancho" id="guardar-limites">${icono('check')}Guardar límites</button>`);
+  const poner = () => { for (const c of $$('[data-activo]', hoja)) $(`[data-fila-valor="${c.dataset.activo}"]`, hoja).classList.toggle('apagada', !c.checked); };
+  for (const c of $$('[data-activo]', hoja)) c.onchange = poner;
+  poner();
+  $('#guardar-limites', hoja).onclick = async () => {
+    const ajustesApp = { ...(ajustes.ajustesApp ?? {}) };
+    for (const x of descanso.LIMITES) {
+      const n = Number(String($(`[data-valor="${x.id}"]`, hoja).value).replace(',', '.'));
+      if (!(n > 0)) { aviso(`Revisa el valor de «${x.titulo}».`, 'error'); return; }
+      ajustesApp[x.activo] = $(`[data-activo="${x.id}"]`, hoja).checked;
+      ajustesApp[x.valor] = x.enMinutos ? Math.round(n * 60) : Math.round(n);
+    }
+    try {
+      await api.guardarAjustes({ ajustesApp });
+      cerrar();
+      mostrar(contenedor);
+    } catch (error) {
+      aviso(mensajeError(error), 'error');
+    }
+  };
+}
+
+function hojaCambios(contenedor, ajustes, cambios) {
+  const titulos = { cambiado: 'Hora cambiada', nuevo: 'Turno nuevo', quitado: 'Turno quitado' };
+  const { hoja, cerrar } = abrirHoja('Cambios de horario', `
+    <p class="pie">Al actualizar el calendario del trabajo se comparan los turnos de hoy en adelante con los que ya tenías. Un turno nuevo solo cuenta si cae antes del último turno que ya se conocía (los recién publicados no son cambios).</p>
+    <div class="grupo">
+      ${cambios.map((c) => `<div class="fila"><span>${esc(fechaLarga(cambiosH.diaDe(c)))} · ${titulos[cambiosH.tipo(c)]}<small class="secundario">${esc(cambiosH.texto(c))} · visto el ${esc(new Date(c.detectado).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }))}</small></span>${c.visto ? '' : '<span class="punto-nuevo"></span>'}</div>`).join('')}
+    </div>
+    ${cambios.some((c) => !c.visto) ? `<button class="boton principal ancho" id="marcar-vistos">${icono('check')}Marcar todos como vistos</button>` : ''}
+    <button class="boton peligro ancho" id="borrar-cambios">${icono('papelera')}Borrar el historial</button>`);
+  const guardar = async (lista) => {
+    try {
+      await api.guardarAjustes({ cambiosHorario: lista });
+      cerrar();
+      mostrar(contenedor);
+    } catch (error) {
+      aviso(mensajeError(error), 'error');
+    }
+  };
+  $('#marcar-vistos', hoja)?.addEventListener('click', () => guardar(cambios.map((c) => ({ ...c, visto: true }))));
+  $('#borrar-cambios', hoja).onclick = () => { if (window.confirm('¿Borrar todo el historial de cambios de horario?')) guardar([]); };
 }

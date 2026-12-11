@@ -8,7 +8,7 @@ const TIPOS_LIBRE = ['vacaciones', 'finDeSemana', 'festivo', 'cierreEspecial'];
 
 // Campos de la copia que la web todavía no usa: se guardan tal cual para
 // devolverlos al exportar y no perder nada.
-const EXTRAS = ['planificadorCalendarios', 'cambiosHorario'];
+const EXTRAS = ['planificadorCalendarios'];
 
 // La app guarda algunos datos como JSON dentro de la copia, en base64.
 export function deBase64Json(texto) {
@@ -152,6 +152,8 @@ function ajustesDeCopia(copia) {
   if (copia.avisosRevisados != null) cambios.avisosRevisados = copia.avisosRevisados;
   const plan = deBase64Json(copia.planificador);
   if (plan && Array.isArray(plan.bolsas)) cambios.planificador = plan;
+  const cambiosHorario = deBase64Json(copia.cambiosHorario);
+  if (Array.isArray(cambiosHorario)) cambios.cambiosHorario = cambiosHorario;
   const extras = {};
   for (const clave of EXTRAS) if (copia[clave] != null) extras[clave] = copia[clave];
   cambios.copiaExtra = extras;
@@ -245,7 +247,8 @@ export async function crearCopia() {
       turnoMinimoHoras: ajustes.turnoMinimoHoras,
       revisionesTurnos: listaRevisiones.length ? aBase64Json(listaRevisiones) : undefined,
       avisosRevisados: ajustes.avisosRevisados || undefined,
-      planificador: ajustes.planificador ? aBase64Json(ajustes.planificador) : undefined
+      planificador: ajustes.planificador ? aBase64Json(ajustes.planificador) : undefined,
+      cambiosHorario: ajustes.cambiosHorario?.length ? aBase64Json(ajustes.cambiosHorario) : undefined
     })
   };
 }

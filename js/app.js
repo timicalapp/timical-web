@@ -14,10 +14,13 @@ import * as calendarios from './vistas/calendarios.js';
 import * as vacaciones from './vistas/vacaciones.js';
 import * as planificador from './vistas/planificador.js';
 import * as horas from './vistas/horas.js';
+import * as datos from './vistas/datos.js';
+import * as colores from './vistas/colores.js';
+import * as bienvenida from './vistas/bienvenida.js';
 
-const VISTAS = { fichar, listado, resumen, ajustes, revisar: revisarVista, jornada, calendarios, vacaciones, planificador, horas };
+const VISTAS = { fichar, listado, resumen, ajustes, revisar: revisarVista, jornada, calendarios, vacaciones, planificador, horas, datos, colores, bienvenida };
 // Pantallas que cuelgan de otra pestaña.
-const PESTANA = { revisar: 'ajustes', jornada: 'ajustes', calendarios: 'ajustes', vacaciones: 'ajustes', planificador: 'ajustes', horas: 'ajustes' };
+const PESTANA = { revisar: 'ajustes', jornada: 'ajustes', calendarios: 'ajustes', vacaciones: 'ajustes', planificador: 'ajustes', horas: 'ajustes', datos: 'ajustes', colores: 'ajustes', bienvenida: 'ajustes' };
 const contenido = $('#contenido');
 const barra = $('#pestanas');
 
@@ -42,6 +45,11 @@ async function mostrar() {
   if (!sesionLista) {
     sesionLista = true;
     await prepararSesion();
+    // Cuenta nueva: primero, los primeros pasos.
+    if (vistaActual() === 'fichar' && await bienvenida.tocaMostrar().catch(() => false)) {
+      location.hash = '#/bienvenida';
+      return;
+    }
   }
 
   // Al cambiar de pantalla se cierra cualquier ventana que siga abierta.

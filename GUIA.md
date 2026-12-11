@@ -130,6 +130,8 @@ Se abre como una app, a pantalla completa y con su icono.
 
 ## 11. Configúrala
 
+La primera vez que entras sale **Primeros pasos**, con todo lo de este apartado y el siguiente en orden y con un ✓ en lo que ya está hecho. Puedes volver a ella desde **Ajustes → Primeros pasos**.
+
 - **Si vienes de la app de iPhone**: en la app, Ajustes → Copia de seguridad → exportar. En la web, **Ajustes → Importar copia de la app de iPhone**.
 - **Ajustes → Calendarios**: pega la dirección de suscripción de tu calendario del trabajo (y, si los tienes, el de vacaciones y el de festivos) y elige tu localidad para los festivos.
 - **Ajustes → Objetivos**: horas anuales, vacaciones, etc.

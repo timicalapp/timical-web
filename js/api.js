@@ -356,3 +356,37 @@ export async function deshacerUltimaImportacionHoras() {
   const borradas = comprobar(await supabase.from('registros_horas').delete().eq('importado_en', ultima.importado_en).select('id'));
   return borradas.length;
 }
+
+// ---------------------------------------------------------------------
+// Gestionar datos (Views/Ajustes/GestionDatosView.swift)
+// ---------------------------------------------------------------------
+
+/** Todos los fichajes, solo con lo necesario para contar, borrar e importar sin duplicar. */
+export async function fichajesResumidos() {
+  return todas(() => supabase.from('fichajes').select('id, fecha, tipo, hora_inicio, hora_fin, importado_en').order('fecha'));
+}
+
+export async function borrarFichajes(ids) {
+  for (let i = 0; i < ids.length; i += 200) {
+    comprobar(await supabase.from('fichajes').delete().in('id', ids.slice(i, i + 200)));
+  }
+}
+
+export async function insertarFichajes(filas) {
+  for (let i = 0; i < filas.length; i += 500) {
+    comprobar(await supabase.from('fichajes').insert(filas.slice(i, i + 500)));
+  }
+}
+
+/** Pone la misma etiqueta (periodo) a varios fichajes. */
+export async function etiquetarFichajes(ids, periodo) {
+  for (let i = 0; i < ids.length; i += 200) {
+    comprobar(await supabase.from('fichajes').update({ periodo }).in('id', ids.slice(i, i + 200)));
+  }
+}
+
+/** ¿Hay algún fichaje? (sin descargarlos todos) */
+export async function hayFichajes() {
+  const filas = comprobar(await supabase.from('fichajes').select('id').limit(1));
+  return filas.length > 0;
+}

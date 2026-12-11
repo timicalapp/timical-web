@@ -53,23 +53,11 @@ Ajustes → Atajos → «Ver clave e instrucciones». Ahí está la **configurac
 
 En vertical, iOS 18 abre las apps de la pantalla de inicio con la ventana una barra de estado más corta y la agranda enseguida, salvo que la página se ajuste a esa ventana corta. Desde la 0.6.1 la app mide la pantalla entera cuando está instalada, y el contenido pasa difuminado por detrás de la hora y la batería. No hace falta volver a añadir el icono.
 
-## Qué hay ya y qué falta
+## Qué hay
 
-**Ya funciona (0.8.2):** fichar (también desde Atajos), listado en lista y en calendario, resumen de mes, trimestre y año, calendarios por URL (trabajo, vacaciones, festivos), festivos de la localidad, exportar a la app Calendario, Revisar turnos con PDF, jornada y normas, importar vacaciones desde el PDF de la empresa, días libres y festivos a mano, objetivos, copias de seguridad compatibles con la app de iPhone, planificador de vacaciones (semanas, contadores, normas y avisos, propuesta a la empresa con PDF, días sin cole, plantilla y paso a días libres), horas oficiales por código de pago (a mano, pegando texto o desde el atajo de Safari), Resumen por tarjetas personalizable con informe en PDF, clave de Atajos que se puede volver a ver, pantalla completa en el iPhone, barra de pestañas flotante y diagnóstico de pantalla.
+Fichar (también con Atajos), listado en lista y en calendario (con colores a tu gusto), Resumen por tarjetas personalizable con informe en PDF (incluidas «Cambios de horario» y «Avisos de descanso», con sus límites), calendarios por URL (trabajo, vacaciones, festivos) y festivos de la localidad, exportar a la app Calendario, Revisar turnos con PDF, jornada y normas, vacaciones desde el PDF de la empresa, planificador de vacaciones completo, horas oficiales por código de pago (a mano, pegando texto o con los atajos), gestionar datos (borrar un mes o la última importación, importar fichajes desde CSV, recalcular etiquetas), copias de seguridad compatibles con la app de iPhone, primeros pasos para cuentas nuevas y pantalla completa en el iPhone.
 
-**Pendiente, comparado con la app de iPhone:**
-
-| Parte | Qué es |
-|---|---|
-| Planificador (resto) | Importar las normas desde una captura o PDF |
-| Horas oficiales: captura | Leer las horas desde una captura de pantalla (en la web necesitaría reconocimiento de texto) |
-| Avisos | Recordatorio de fichar la salida y avisos de descanso (en la web necesitan notificaciones push) |
-| Gestión de datos | Borrar un mes o la última importación, importar fichajes desde CSV |
-| Colores | Cambiar los colores del calendario |
-| Asistente inicial | Primeros pasos al crear la cuenta |
-| Cambios de horario | Historial de turnos que cambian en el calendario |
-
-**No se puede en una web:** widgets, Siri y botón de Acción sin Atajos, bloqueo con Face ID (se sustituye por la sesión), icono alternativo de la app.
+**No se puede en una web:** widgets, Siri y botón de Acción sin Atajos, bloqueo con Face ID (se sustituye por la sesión), icono alternativo, y avisos (el de fichar la salida necesitaría notificaciones push; aparcado).
 
 ## Archivos
 

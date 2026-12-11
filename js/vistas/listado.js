@@ -1,5 +1,6 @@
 // Listado de fichajes por mes, con edición.
 import * as api from '../api.js';
+import { paletaListado } from '../colores.js';
 import { icono } from '../iconos.js';
 import { mapaFestivos } from '../calendario.js';
 import { TIPOS_DIA_LIBRE } from '../calculos.js';
@@ -13,10 +14,8 @@ let modo = 'lista'; // 'lista' o 'calendario'
 let diaElegido = null; // día seleccionado en el calendario
 
 // Colores de la app (Services/PaletaColores.swift).
-const COLORES = {
-  vacaciones: '#34C759', finDeSemana: '#AF52DE', festivo: '#FF9500', cierreEspecial: '#30B0C7',
-  turno: '#007AFF', festivoDia: '#FF3B30', fichado: '#8E8E93'
-};
+// Colores del calendario: los de Ajustes → Colores (o los de serie).
+let COLORES = paletaListado(null);
 
 function cabecera() {
   return `
@@ -139,6 +138,7 @@ async function pintarCalendario(contenedor) {
     api.diasLibresEntre(desde, hasta), api.festivosEntre(desde, hasta), api.leerAjustes()
   ]);
   const festivos = mapaFestivos(ajustes, personalizados);
+  COLORES = paletaListado(ajustes);
   const turnos = new Map(jornadas.map((j) => [j.fecha, j]));
   const libre = new Map(libres.map((d) => [d.fecha, d.tipo]));
   const fichados = new Map();
