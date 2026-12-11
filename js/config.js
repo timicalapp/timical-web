@@ -5,4 +5,4 @@
 export const SUPABASE_URL = 'https://hjsrsijswyqwrhjqktcw.supabase.co';
 export const SUPABASE_KEY = 'sb_publishable_ipSQJXgvc8TMmDbktm5N3Q_PlppvG0G';
 
-export const VERSION_WEB = '0.6.4';
+export const VERSION_WEB = '0.7.0';

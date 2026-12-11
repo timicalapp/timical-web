@@ -13,10 +13,11 @@ import * as jornada from './vistas/jornada.js';
 import * as calendarios from './vistas/calendarios.js';
 import * as vacaciones from './vistas/vacaciones.js';
 import * as planificador from './vistas/planificador.js';
+import * as horas from './vistas/horas.js';
 
-const VISTAS = { fichar, listado, resumen, ajustes, revisar: revisarVista, jornada, calendarios, vacaciones, planificador };
+const VISTAS = { fichar, listado, resumen, ajustes, revisar: revisarVista, jornada, calendarios, vacaciones, planificador, horas };
 // Pantallas que cuelgan de otra pestaña.
-const PESTANA = { revisar: 'ajustes', jornada: 'ajustes', calendarios: 'ajustes', vacaciones: 'ajustes', planificador: 'ajustes' };
+const PESTANA = { revisar: 'ajustes', jornada: 'ajustes', calendarios: 'ajustes', vacaciones: 'ajustes', planificador: 'ajustes', horas: 'ajustes' };
 const contenido = $('#contenido');
 const barra = $('#pestanas');
 

@@ -338,6 +338,111 @@ revoke all on function public.fichar_con_token(text) from public;
 grant execute on function public.fichar_con_token(text) to anon, authenticated;
 
 -- ---------------------------------------------------------------------
+-- Horas oficiales desde Atajos (el atajo de Safari que lee los totales del
+-- portal). Usa la misma clave que fichar. p_datos es el texto que devuelve
+-- el atajo: JSON {"mes":10,"anio":2026,"codigos":[{"codigo":"…","horas":110.13}],"error":null}
+-- o una línea por código («Código: 110,13»). Sustituye los códigos del mes.
+-- ---------------------------------------------------------------------
+create or replace function public.timical_importar_horas(usuario uuid, p_datos text, p_mes integer, p_anio integer)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  texto text := btrim(coalesce(p_datos, ''));
+  j jsonb;
+  v_mes integer := p_mes;
+  v_anio integer := p_anio;
+  item jsonb;
+  linea text;
+  partes text[];
+  codigo text;
+  horas double precision;
+  lista jsonb := '[]'::jsonb;
+  ahora timestamptz := now();
+  n integer;
+  nombres text[] := array['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+begin
+  if left(texto, 1) = '{' then
+    begin
+      j := texto::jsonb;
+    exception when others then
+      raise exception 'El texto no es un JSON válido';
+    end;
+    if nullif(j ->> 'error', '') is not null then
+      raise exception '%', j ->> 'error';
+    end if;
+    v_mes := coalesce(v_mes, nullif(j ->> 'mes', '')::integer);
+    v_anio := coalesce(v_anio, nullif(j ->> 'anio', '')::integer);
+    for item in select * from jsonb_array_elements(coalesce(j -> 'codigos', '[]'::jsonb)) loop
+      codigo := btrim(item ->> 'codigo');
+      horas := nullif(replace(item ->> 'horas', ',', '.'), '')::double precision;
+      if codigo <> '' and horas is not null then
+        lista := lista || jsonb_build_object('codigo', codigo, 'horas', horas);
+      end if;
+    end loop;
+  else
+    foreach linea in array regexp_split_to_array(texto, E'\\r?\\n') loop
+      partes := regexp_match(btrim(linea), '^(.+?)\s*[:=\t]\s*(-?[0-9]+(?:[.,][0-9]+)?)\s*h?$');
+      if partes is not null then
+        lista := lista || jsonb_build_object('codigo', btrim(partes[1]), 'horas', replace(partes[2], ',', '.')::double precision);
+      end if;
+    end loop;
+  end if;
+
+  if jsonb_array_length(lista) = 0 then
+    raise exception 'No hay códigos de pago en los datos';
+  end if;
+  if v_mes is null or v_anio is null then
+    v_mes := extract(month from (now() at time zone 'Europe/Madrid') - interval '1 month')::integer;
+    v_anio := extract(year from (now() at time zone 'Europe/Madrid') - interval '1 month')::integer;
+  end if;
+  if v_mes < 1 or v_mes > 12 or v_anio < 2000 or v_anio > 2100 then
+    raise exception 'Mes o año no válidos';
+  end if;
+
+  delete from public.registros_horas r
+  where r.user_id = usuario and r.anio = v_anio and r.mes = v_mes;
+  insert into public.registros_horas (user_id, anio, mes, codigo, horas_decimales, importado_en)
+  select usuario, v_anio, v_mes, x ->> 'codigo', (x ->> 'horas')::double precision, ahora
+  from jsonb_array_elements(lista) x;
+  get diagnostics n = row_count;
+
+  return jsonb_build_object(
+    'ok', true,
+    'mes', v_mes, 'anio', v_anio, 'codigos', n,
+    'mensaje', initcap(nombres[v_mes]) || ' ' || v_anio || ': ' || n || case when n = 1 then ' código guardado' else ' códigos guardados' end
+  );
+end;
+$$;
+revoke all on function public.timical_importar_horas(uuid, text, integer, integer) from public, anon, authenticated;
+
+create or replace function public.importar_horas_con_token(p_token text, p_datos text, p_mes integer default null, p_anio integer default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  usuario uuid;
+begin
+  if p_token is null or length(p_token) < 20 then
+    raise exception 'Clave no válida';
+  end if;
+  select user_id into usuario
+  from public.tokens_atajo
+  where token_hash = encode(extensions.digest(p_token, 'sha256'), 'hex');
+  if usuario is null then
+    raise exception 'Clave no válida';
+  end if;
+  return public.timical_importar_horas(usuario, p_datos, p_mes, p_anio);
+end;
+$$;
+revoke all on function public.importar_horas_con_token(text, text, integer, integer) from public;
+grant execute on function public.importar_horas_con_token(text, text, integer, integer) to anon, authenticated;
+
+-- ---------------------------------------------------------------------
 -- Descargar el calendario de suscripción (.ics) del trabajo.
 -- El navegador no puede descargarlo directamente (CORS), así que lo hace
 -- la base de datos. Solo descarga la URL guardada en tus ajustes.

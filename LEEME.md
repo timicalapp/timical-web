@@ -87,20 +87,24 @@ Las normas se editan en el botón de arriba a la derecha: fechas con aviso, mín
 
 Pendiente del planificador: importar las normas desde una captura o PDF de la empresa.
 
+## Horas oficiales (0.7.0)
+
+Ajustes → Horas oficiales. Las horas por código de pago de cada mes, comparadas con lo fichado (suma de los códigos que cuentan, fichajes y diferencia). Se añaden a mano, pegando texto (una línea por código, lo copiado de la ventana de totales o el resultado del atajo) o directamente desde el atajo de Safari: al final del atajo, «Obtener contenido de URL» con POST a `…/rest/v1/rpc/importar_horas_con_token` y el cuerpo `p_token` (la clave de Atajos) y `p_datos` (el resultado del JavaScript). En la pantalla de importar están la URL y los pasos. Qué códigos cuentan y el prefijo viajan en la copia de seguridad, igual que los registros.
+
 ## Pantalla completa en el iPhone
 
 En vertical, iOS 18 abre las apps de la pantalla de inicio con la ventana una barra de estado más corta y la agranda enseguida, salvo que la página se ajuste a esa ventana corta. Desde la 0.6.1 la app mide la pantalla entera cuando está instalada, y el contenido pasa difuminado por detrás de la hora y la batería. No hace falta volver a añadir el icono.
 
 ## Qué hay ya y qué falta
 
-**Ya funciona (0.6.4):** fichar (también desde Atajos), listado en lista y en calendario, resumen de mes, trimestre y año, calendarios por URL (trabajo, vacaciones, festivos), festivos de la localidad, exportar a la app Calendario, Revisar turnos con PDF, jornada y normas, importar vacaciones desde el PDF de la empresa, días libres y festivos a mano, objetivos, copias de seguridad compatibles con la app de iPhone, planificador de vacaciones (semanas, contadores, normas y avisos, propuesta a la empresa con PDF, días sin cole, plantilla y paso a días libres), pantalla completa en el iPhone, barra de pestañas flotante y diagnóstico de pantalla.
+**Ya funciona (0.7.0):** fichar (también desde Atajos), listado en lista y en calendario, resumen de mes, trimestre y año, calendarios por URL (trabajo, vacaciones, festivos), festivos de la localidad, exportar a la app Calendario, Revisar turnos con PDF, jornada y normas, importar vacaciones desde el PDF de la empresa, días libres y festivos a mano, objetivos, copias de seguridad compatibles con la app de iPhone, planificador de vacaciones (semanas, contadores, normas y avisos, propuesta a la empresa con PDF, días sin cole, plantilla y paso a días libres), horas oficiales por código de pago (a mano, pegando texto o desde el atajo de Safari), pantalla completa en el iPhone, barra de pestañas flotante y diagnóstico de pantalla.
 
 **Pendiente, comparado con la app de iPhone:**
 
 | Parte | Qué es |
 |---|---|
 | Planificador (resto) | Importar las normas desde una captura o PDF |
-| Horas oficiales (UKG) | Tabla de horas por código de pago, qué códigos cuentan e importación (con Atajos o desde captura) |
+| Horas oficiales: captura | Leer las horas desde una captura de pantalla (en la web necesitaría reconocimiento de texto) |
 | Informe PDF del Resumen | El informe de mes, trimestre o año |
 | Personalizar el Resumen | Elegir y ordenar las tarjetas |
 | Avisos | Recordatorio de fichar la salida y avisos de descanso (en la web necesitan notificaciones push) |

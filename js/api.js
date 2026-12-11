@@ -310,3 +310,42 @@ export async function guardarRevision(datos) {
 export async function borrarRevision(idFila) {
   comprobar(await supabase.from('revisiones_turnos').delete().eq('id', idFila));
 }
+
+// ---------------------------------------------------------------------
+// Horas oficiales (por código de pago)
+// ---------------------------------------------------------------------
+
+export async function registrosHoras() {
+  return comprobar(await supabase.from('registros_horas').select('*').order('anio').order('mes').order('codigo'));
+}
+
+export async function guardarRegistroHoras(fila) {
+  const { id, ...datos } = fila;
+  if (id) return comprobar(await supabase.from('registros_horas').update(datos).eq('id', id).select().single());
+  return comprobar(await supabase.from('registros_horas').insert(datos).select().single());
+}
+
+export async function borrarRegistrosHoras(ids) {
+  if (!ids.length) return;
+  comprobar(await supabase.from('registros_horas').delete().in('id', ids));
+}
+
+/** Guarda los códigos de un mes; con sustituir, borra antes los que tuviera. */
+export async function importarHorasMes(anio, mes, codigos, { sustituir = true } = {}) {
+  const ahora = new Date().toISOString();
+  if (sustituir) {
+    comprobar(await supabase.from('registros_horas').delete().eq('anio', anio).eq('mes', mes));
+  } else {
+    const nombres = codigos.map((c) => c.codigo);
+    if (nombres.length) comprobar(await supabase.from('registros_horas').delete().eq('anio', anio).eq('mes', mes).in('codigo', nombres));
+  }
+  const filas = codigos.map((c) => ({ anio, mes, codigo: c.codigo, horas_decimales: c.horas, importado_en: ahora }));
+  if (filas.length) comprobar(await supabase.from('registros_horas').insert(filas));
+}
+
+export async function deshacerUltimaImportacionHoras() {
+  const [ultima] = comprobar(await supabase.from('registros_horas').select('importado_en').not('importado_en', 'is', null).order('importado_en', { ascending: false }).limit(1));
+  if (!ultima) return 0;
+  const borradas = comprobar(await supabase.from('registros_horas').delete().eq('importado_en', ultima.importado_en).select('id'));
+  return borradas.length;
+}
