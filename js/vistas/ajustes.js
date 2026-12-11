@@ -240,7 +240,7 @@ function mostrarDiagnostico() {
     ['Pantalla', `${m.anchoPantalla} × ${m.altoPantalla}`],
     ['Diferencia', `${m.altoPantalla - m.ventana}`],
     ['Márgenes seguros (arriba, abajo)', `${zonas[0]} · ${zonas[1]}`],
-    ['Franja de iOS detectada', document.documentElement.classList.contains('ventana-corta') ? 'Sí' : 'No'],
+    ['Alto de la app', String(document.body.clientHeight)],
     ['Escala', String(window.devicePixelRatio)],
     ['iOS', ios],
     ['Versión web', VERSION_WEB]

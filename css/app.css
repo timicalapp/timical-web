@@ -48,19 +48,20 @@
 
 /*
  * Estructura: el cuerpo ocupa siempre la pantalla entera y solo se desplaza
- * el contenido. La barra de pestañas es la última fila, no un elemento
- * flotante: así no se queda a media pantalla al abrir la app en el iPhone.
+ * el contenido, que pasa por detrás de la barra de estado y de la barra de
+ * pestañas flotante.
  */
-/* Si el iPhone deja una franja debajo de la ventana (js/pantalla.js), la
-   pinta con el fondo de la página: así no se nota. */
-html { height: 100%; background: var(--fondo); }
+/* Alto de la app.
+   En Safari: la parte visible (100dvh).
+   Instalada en la pantalla de inicio: la pantalla entera (100vh). En vertical
+   iOS 18 arranca la app con la ventana una barra de estado más corta y la
+   agranda enseguida, pero solo si la página no se ajusta a esa ventana corta
+   (github.com/LivingSparks10/ios-pwa-status-bar-gap, WebKit 254868). */
+html { height: 100%; height: 100dvh; background: var(--fondo); overflow: hidden; }
 body {
-  /* Alto: el de la ventana, medido por js/pantalla.js (--alto-app). */
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: var(--alto-app, 100%);
+  position: relative;
+  height: 100%;
+  height: 100dvh;
   margin: 0;
   display: flex;
   flex-direction: column;
@@ -72,17 +73,26 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 
-/* Zona de la barra de estado, del color del fondo de las pantallas. */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html, body { height: 100vh; }
+}
+
+/* Barra de estado: el contenido pasa por detrás, difuminado, como en las
+   apps del sistema. */
 body::before {
   content: "";
-  flex: none;
+  position: absolute;
+  top: 0; left: 0; right: 0;
   height: var(--seguro-arriba);
-  background: var(--fondo);
+  z-index: 15;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--fondo) 72%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
 }
 
 /* Espacio que deja la barra flotante sobre el borde de abajo. */
 :root { --margen-barra: max(10px, calc(var(--seguro-abajo) - 14px)); --alto-barra: 62px; }
-html.ventana-corta { --margen-barra: 10px; }
 
 main {
   background: var(--fondo);
@@ -93,7 +103,7 @@ main {
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
   /* Abajo, sitio para que lo último no quede tapado por la barra flotante. */
-  padding: 4px 0 calc(var(--alto-barra) + var(--margen-barra) + 24px);
+  padding: calc(var(--seguro-arriba) + 4px) 0 calc(var(--alto-barra) + var(--margen-barra) + 24px);
 }
 body.sin-sesion main { padding-bottom: calc(var(--seguro-abajo) + 24px); }
 
