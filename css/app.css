@@ -505,3 +505,8 @@ input[type=date], input[type=time] { color: var(--acento) !important; }
 .paso-mini { display: flex; gap: 10px; flex: none; }
 .paso-mini label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--secundario); }
 .paso-mini input.numero { width: 56px; background: var(--fondo); border-radius: 8px; padding: 6px 8px; text-align: center; }
+.fila.apagada { opacity: 0.4; }
+.marca-radio { appearance: none; -webkit-appearance: none; width: 22px; height: 22px; margin: 0; border-radius: 50%; border: 2px solid var(--separador); flex: none; }
+.marca-radio:checked { border: 7px solid var(--acento); }
+.fila > span.tipo-nombre:first-child { flex-direction: row; align-items: center; text-align: left; }
+.fila > .tipo-nombre i { border-radius: 4px; }

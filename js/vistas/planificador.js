@@ -228,11 +228,28 @@ function menu(contenedor, plan) {
     <input type="file" id="plantilla-archivo" accept=".json,application/json" hidden>
     <p class="pie">La plantilla no lleva tus semanas, solo cómo cuenta cada cosa y las fechas con aviso.</p>
 
-    <h2 class="titulo-grupo">Normas de ${plan.anio}</h2>
+    <h2 class="titulo-grupo">Fechas con aviso</h2>
     <div class="grupo">
-      ${plan.d.periodos.filter((p) => p.hasta >= `${plan.anio}-01-01` && p.desde <= `${plan.anio}-12-31`).map((p) => `<div class="fila"><span>${esc(p.nombre)}<small class="secundario">${esc(p.desde)} → ${esc(p.hasta)}</small></span><span class="nivel-plan grande" style="background:${NIVELES[p.nivel].color}"></span></div>`).join('')
-        || '<div class="fila"><span class="secundario">Sin fechas con aviso (llegan con la plantilla)</span></div>'}
-      ${plan.tramosDelAnio().map((t) => `<div class="fila"><span>${esc(t.nombre)}<small class="secundario">${esc(t.desde)} → ${esc(t.hasta)}${t.maximo != null ? ` · máx. ${t.maximo}` : ''}${t.minimo != null ? ` · mín. ${t.minimo}` : ''}</small></span></div>`).join('')}
+      ${plan.d.periodos.map((p, i) => ({ p, i })).filter(({ p }) => p.hasta >= `${plan.anio - 1}-12-01` && p.desde <= `${plan.anio}-12-31`)
+        .map(({ p, i }) => `<button class="fila enlace-fila" data-periodo="${i}"><span>${esc(p.nombre)}<small class="secundario">${fechaCorta(p.desde)} – ${fechaCorta(p.hasta)} · ${esc(NIVELES[p.nivel].nombre)}</small></span><span class="valor"><span class="nivel-plan grande" style="background:${NIVELES[p.nivel].color}"></span>${flecha()}</span></button>`).join('')}
+      <button class="fila enlace-fila" data-periodo="nuevo"><span class="acento">Añadir fechas con aviso</span></button>
+    </div>
+    <p class="pie">Épocas en las que la empresa da pocas vacaciones. Solo avisan, nunca impiden marcar.</p>
+
+    <h2 class="titulo-grupo">Mínimos y máximos</h2>
+    <div class="grupo">
+      ${plan.d.tramos.map((t, i) => ({ t, i })).filter(({ t }) => t.hasta >= `${plan.anio}-01-01` && t.desde <= `${plan.anio}-12-31`)
+        .map(({ t, i }) => `<button class="fila enlace-fila" data-tramo="${i}"><span>${esc(t.nombre)}<small class="secundario">${fechaCorta(t.desde)} – ${fechaCorta(t.hasta)} · ${esc(plan.d.bolsas.find((b) => b.id === t.bolsa)?.nombre ?? '')}${t.minimo != null ? ` · mín. ${t.minimo}` : ''}${t.maximo != null ? ` · máx. ${t.maximo}` : ''}</small></span><span class="valor">${flecha()}</span></button>`).join('')}
+      <button class="fila enlace-fila" data-tramo="nuevo"><span class="acento">Añadir mínimo o máximo</span></button>
+    </div>
+    <p class="pie">Cuántas semanas de un contador puedes coger entre dos fechas. Solo cuentan las que eliges tú.</p>
+
+    <h2 class="titulo-grupo">Meses de cada tipo</h2>
+    <div class="grupo">
+      ${plan.d.tipos.map((t) => {
+        const v = plan.ventana(t.id);
+        return `<button class="fila enlace-fila" data-ventana="${esc(t.id)}"><span class="tipo-nombre"><i style="background:${colorCss(t.color)}"></i>${esc(t.nombre)}</span><span class="valor">${v ? `${MESES[v.mesDesde - 1]} – ${MESES[v.mesHasta - 1]}` : 'Todo el año'}${flecha()}</span></button>`;
+      }).join('')}
     </div>
 
     <button class="boton peligro ancho" id="borrar-anio">${icono('papelera')}Borrar las semanas de ${plan.anio}</button>`);
@@ -263,6 +280,10 @@ function menu(contenedor, plan) {
       aviso(mensajeError(error), 'error');
     }
   };
+  const abrirDespues = (fn) => { cerrar(); setTimeout(fn, 260); };
+  for (const b of $$('[data-periodo]', hoja)) b.onclick = () => abrirDespues(() => editarPeriodo(contenedor, plan, b.dataset.periodo));
+  for (const b of $$('[data-tramo]', hoja)) b.onclick = () => abrirDespues(() => editarTramo(contenedor, plan, b.dataset.tramo));
+  for (const b of $$('[data-ventana]', hoja)) b.onclick = () => abrirDespues(() => editarVentana(contenedor, plan, b.dataset.ventana));
   $('#borrar-anio', hoja).onclick = async () => {
     if (!confirmar(`Se quitan todas las semanas marcadas de ${plan.anio}. ¿Seguir?`)) return;
     plan.borrarAnio();
@@ -272,3 +293,120 @@ function menu(contenedor, plan) {
   };
 }
 
+
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
+const MESES_LARGOS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+const fechaCorta = (iso) => { const d = deIsoDia(iso); return `${d.getDate()} ${MESES[d.getMonth()]}`; };
+const nuevoId = () => (crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`).toUpperCase();
+
+/** Hoja con un formulario de normas. guardar(datos) devuelve false si no vale. */
+function hojaNorma(contenedor, plan, titulo, html, { guardar, borrar }) {
+  const { hoja, cerrar } = abrirHoja(titulo, `
+    <form id="form-norma">
+      ${html}
+      <button class="boton principal ancho" type="submit">${icono('check')}Guardar</button>
+      ${borrar ? `<button class="boton peligro ancho" type="button" id="borrar-norma">${icono('papelera')}Borrar</button>` : ''}
+    </form>`);
+  const desde = $('input[name=desde]', hoja), hasta = $('input[name=hasta]', hoja);
+  if (desde && hasta) desde.onchange = () => { if (hasta.value < desde.value) hasta.value = desde.value; };
+  for (const caja of $$('input[type=checkbox][data-activa]', hoja)) {
+    const num = $(`input[name=${caja.dataset.activa}]`, hoja);
+    const poner = () => { num.disabled = !caja.checked; num.closest('.fila').classList.toggle('apagada', !caja.checked); };
+    caja.onchange = poner; poner();
+  }
+  const terminar = async () => { plan.d = normalizar(plan.d); await guardar_(plan); cerrar(); mostrar(contenedor); };
+  $('#form-norma', hoja).onsubmit = async (e) => {
+    e.preventDefault();
+    const datos = Object.fromEntries(new FormData(e.target));
+    if (datos.desde && datos.hasta && datos.hasta < datos.desde) { aviso('La fecha final es anterior a la inicial.', 'error'); return; }
+    if (guardar(datos, hoja) === false) return;
+    await terminar();
+    aviso('Guardado');
+  };
+  $('#borrar-norma', hoja)?.addEventListener('click', async () => {
+    if (!confirmar('¿Borrar esta norma?')) return;
+    borrar();
+    await terminar();
+  });
+}
+const guardar_ = (plan) => guardar(plan);
+
+function editarPeriodo(contenedor, plan, indice) {
+  const nuevo = indice === 'nuevo';
+  const p = nuevo ? { id: nuevoId(), nombre: '', desde: `${plan.anio}-07-01`, hasta: `${plan.anio}-08-31`, nivel: 'limitada' } : plan.d.periodos[Number(indice)];
+  hojaNorma(contenedor, plan, nuevo ? 'Fechas con aviso' : p.nombre, `
+    <div class="grupo formulario">
+      <label class="fila"><span>Nombre</span><input type="text" name="nombre" value="${esc(p.nombre)}" placeholder="Verano" required></label>
+      <label class="fila"><span>Desde</span><input type="date" name="desde" value="${esc(p.desde)}" required></label>
+      <label class="fila"><span>Hasta</span><input type="date" name="hasta" value="${esc(p.hasta)}" required></label>
+    </div>
+    <h2 class="titulo-grupo">Aviso</h2>
+    <div class="grupo">
+      ${Object.entries(NIVELES).map(([k, n]) => `<label class="fila enlace-fila"><span class="tipo-nombre"><i style="background:${n.color};border-radius:50%"></i>${n.nombre}</span><input type="radio" name="nivel" value="${k}" class="marca-radio" ${p.nivel === k ? 'checked' : ''}></label>`).join('')}
+    </div>
+    <p class="pie">Una semana tiene el aviso si alguno de sus días está dentro de esas fechas.</p>`, {
+    guardar: (d) => {
+      Object.assign(p, { nombre: d.nombre.trim() || 'Sin nombre', desde: d.desde, hasta: d.hasta, nivel: d.nivel || 'limitada' });
+      if (nuevo) plan.d.periodos.push(p);
+      plan.d.periodos.sort((a, b) => a.desde.localeCompare(b.desde));
+    },
+    borrar: nuevo ? null : () => plan.d.periodos.splice(Number(indice), 1)
+  });
+}
+
+function editarTramo(contenedor, plan, indice) {
+  const nuevo = indice === 'nuevo';
+  const t = nuevo
+    ? { id: nuevoId(), nombre: '', desde: `${plan.anio}-06-01`, hasta: `${plan.anio}-09-30`, bolsa: plan.d.bolsas[0]?.id ?? 'vacaciones', maximo: 2 }
+    : plan.d.tramos[Number(indice)];
+  hojaNorma(contenedor, plan, nuevo ? 'Mínimo o máximo' : t.nombre, `
+    <div class="grupo formulario">
+      <label class="fila"><span>Nombre</span><input type="text" name="nombre" value="${esc(t.nombre)}" placeholder="Verano" required></label>
+      <label class="fila"><span>Contador</span><select name="bolsa">${plan.d.bolsas.map((b) => `<option value="${esc(b.id)}" ${b.id === t.bolsa ? 'selected' : ''}>${esc(b.nombre)}</option>`).join('')}</select></label>
+      <label class="fila"><span>Desde</span><input type="date" name="desde" value="${esc(t.desde)}" required></label>
+      <label class="fila"><span>Hasta</span><input type="date" name="hasta" value="${esc(t.hasta)}" required></label>
+    </div>
+    <p class="pie">Una semana entra si su jueves está dentro de esas fechas.</p>
+    <div class="grupo formulario">
+      <label class="fila"><span>Mínimo</span><input type="checkbox" class="interruptor" data-activa="minimo" name="conMinimo" ${t.minimo != null ? 'checked' : ''}></label>
+      <label class="fila"><span>Al menos (semanas)</span><input type="number" inputmode="numeric" class="numero" name="minimo" min="0" max="52" value="${t.minimo ?? 1}"></label>
+      <label class="fila"><span>Máximo</span><input type="checkbox" class="interruptor" data-activa="maximo" name="conMaximo" ${t.maximo != null ? 'checked' : ''}></label>
+      <label class="fila"><span>Como mucho (semanas)</span><input type="number" inputmode="numeric" class="numero" name="maximo" min="0" max="52" value="${t.maximo ?? 1}"></label>
+    </div>
+    <p class="pie">Solo cuentan las semanas que eliges tú, no las que pone la empresa.</p>`, {
+    guardar: (d) => {
+      const entero = (v) => Math.max(0, Math.min(52, Math.round(Number(v) || 0)));
+      const minimo = d.conMinimo ? entero(d.minimo) : null, maximo = d.conMaximo ? entero(d.maximo) : null;
+      if (minimo == null && maximo == null) { aviso('Activa el mínimo, el máximo o los dos.', 'error'); return false; }
+      if (minimo != null && maximo != null && minimo > maximo) { aviso('El mínimo es mayor que el máximo.', 'error'); return false; }
+      Object.assign(t, { nombre: d.nombre.trim() || 'Sin nombre', bolsa: d.bolsa, desde: d.desde, hasta: d.hasta });
+      if (minimo == null) delete t.minimo; else t.minimo = minimo;
+      if (maximo == null) delete t.maximo; else t.maximo = maximo;
+      if (nuevo) plan.d.tramos.push(t);
+      plan.d.tramos.sort((a, b) => a.desde.localeCompare(b.desde));
+    },
+    borrar: nuevo ? null : () => plan.d.tramos.splice(Number(indice), 1)
+  });
+}
+
+function editarVentana(contenedor, plan, tipoId) {
+  const tipo = plan.d.tipos.find((t) => t.id === tipoId);
+  const v = plan.ventana(tipoId);
+  const opciones = (sel) => MESES_LARGOS.map((m, i) => `<option value="${i + 1}" ${sel === i + 1 ? 'selected' : ''}>${m}</option>`).join('');
+  hojaNorma(contenedor, plan, tipo.nombre, `
+    <div class="grupo formulario">
+      <label class="fila"><span>Solo en algunos meses</span><input type="checkbox" class="interruptor" name="limitar" id="limitar" ${v ? 'checked' : ''}></label>
+      <label class="fila mes-ventana"><span>Desde</span><select name="mesDesde">${opciones(v?.mesDesde ?? 1)}</select></label>
+      <label class="fila mes-ventana"><span>Hasta</span><select name="mesHasta">${opciones(v?.mesHasta ?? 12)}</select></label>
+    </div>
+    <p class="pie">Si marcas este tipo fuera de esos meses, avisa.</p>`, {
+    guardar: (d) => {
+      plan.d.ventanas = plan.d.ventanas.filter((x) => x.tipo !== tipoId);
+      if (d.limitar) plan.d.ventanas.push({ tipo: tipoId, mesDesde: Number(d.mesDesde), mesHasta: Number(d.mesHasta) });
+    },
+    borrar: null
+  });
+  const caja = document.getElementById('limitar');
+  const poner = () => { for (const f of document.querySelectorAll('.mes-ventana')) { f.classList.toggle('apagada', !caja.checked); f.querySelector('select').disabled = !caja.checked; } };
+  caja.onchange = poner; poner();
+}
