@@ -34,7 +34,7 @@ jobs:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           if [ -z "$SUPABASE_DB_URL" ]; then
-            echo "::error::Falta el secreto SUPABASE_DB_URL: la base de datos NO se ha actualizado (mira el LEEME, apartado «Base de datos automática»)."
+            echo "::error::Falta el secreto SUPABASE_DB_URL: la base de datos NO se ha actualizado (mira GUIA.md, paso 5)."
             exit 1
           fi
 

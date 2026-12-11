@@ -127,7 +127,7 @@ h3 { font-size: 17px; margin: 20px 4px 6px; }
 .negativo { color: var(--rojo); }
 .naranja { color: var(--naranja); }
 .centrado { text-align: center; }
-code { font: 14px ui-monospace, "SF Mono", Menlo, monospace; word-break: break-all; }
+code { font: 14px ui-monospace, "SF Mono", Menlo, monospace; overflow-wrap: anywhere; }
 small { font-size: 13px; }
 
 /* Barra de navegación de las pantallas interiores (‹ Volver … acciones) */
@@ -539,3 +539,4 @@ a.enlace-grupo { display: block; color: inherit; text-decoration: none; }
 .boton-redondo.mini:disabled { opacity: 0.3; }
 .girar-arriba { transform: rotate(90deg); }
 .girar-abajo { transform: rotate(-90deg); }
+.copiable code { word-break: break-all; }

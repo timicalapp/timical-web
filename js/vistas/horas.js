@@ -1,7 +1,7 @@
 // Horas oficiales (Views/Horas/HorasView.swift): las horas por código de pago
 // que constan en el sistema de la empresa cada mes, comparadas con lo fichado.
 import * as api from '../api.js';
-import { ATAJO_HORAS } from '../config.js';
+import { ATAJO_HORAS } from '../info.js';
 import * as h from '../horas.js';
 import { icono } from '../iconos.js';
 import { $, $$, esc, aviso, abrirHoja, confirmar, mensajeError, textoHoras, minutosDeHoras } from '../util.js';
@@ -159,9 +159,9 @@ function importar(contenedor, ajustes, conocidos) {
     <button class="boton ancho" id="deshacer">${icono('deshacer')}Deshacer la última importación</button>
 
     <h2 class="titulo-grupo">Desde tu atajo de Safari</h2>
-    <p class="pie">El atajo «Horas» lee la ventana de Totales del portal y guarda las horas aquí sin copiar ni pegar. Tu clave y los pasos para montarlo están en <a href="#/ajustes" data-cerrar>Ajustes → Atajos → Ver clave e instrucciones</a>.</p>
+    <p class="pie">El atajo «Horas» lee la ventana de Totales del portal y guarda las horas aquí sin copiar ni pegar. Tu configuración y los pasos para montarlo están en <a href="#/ajustes" data-cerrar>Ajustes → Atajos → Ver clave e instrucciones</a>.</p>
     ${ATAJO_HORAS ? `<a class="boton principal ancho" href="${esc(ATAJO_HORAS)}">${icono('descargar')}Instalar el atajo «Horas»</a>
-    <p class="pie">Al instalarlo te pide tu clave: cópiala antes en Ajustes → Atajos.</p>` : ''}`);
+    <p class="pie">Al instalarlo te pide tu configuración: cópiala antes en Ajustes → Atajos → Ver clave e instrucciones.</p>` : ''}`);
 
   const form = $('#form-importar', hoja);
   let lectura = { codigos: [] };

@@ -85,7 +85,7 @@ function pantallaSinConfigurar() {
       <img src="icons/icon-192.png" alt="" class="logo">
       <h1>TimiCal</h1>
       <p class="secundario">Falta poner los datos de Supabase en <code>js/config.js</code>.
-      Sigue los pasos del archivo LEEME.md.</p>
+      Sigue los pasos de GUIA.md (paso 6).</p>
     </div>`;
 }
 

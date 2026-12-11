@@ -1,9 +1,9 @@
 // Guarda la app en el dispositivo para que abra rápido y sin conexión.
 // Los datos (Supabase) siempre se piden a internet.
-const VERSION = 'timical-web-0.8.0';
+const VERSION = 'timical-web-0.8.1';
 const ARCHIVOS = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
-  './js/app.js', './js/api.js', './js/config.js', './js/util.js', './js/ics.js',
+  './js/app.js', './js/api.js', './js/config.js', './js/info.js', './js/util.js', './js/ics.js',
   './js/calendario.js', './js/calculos.js', './js/copia.js', './js/periodo.js', './js/revision.js', './js/iconos.js', './js/pantalla.js', './js/exportar.js', './js/pdf.js', './js/lectorVacaciones.js', './js/planificador.js', './js/pdfPlanificador.js', './js/escolar.js', './js/horas.js', './js/vistas/horas.js', './js/tarjetasResumen.js', './js/pdfResumen.js',
   './js/vistas/login.js', './js/vistas/fichar.js', './js/vistas/listado.js',
   './js/vistas/resumen.js', './js/vistas/ajustes.js', './js/vistas/revisar.js', './js/vistas/jornada.js', './js/vistas/calendarios.js', './js/vistas/vacaciones.js', './js/vistas/planificador.js',

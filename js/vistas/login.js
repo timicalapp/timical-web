@@ -1,5 +1,6 @@
 // Entrar, crear cuenta y recuperar la contraseña.
 import { supabase } from '../api.js';
+import { SUPABASE_URL } from '../config.js';
 import { esc, $, aviso, mensajeError } from '../util.js';
 
 function traducir(error) {
@@ -32,6 +33,7 @@ export function mostrar(contenedor, alEntrar) {
         <button class="boton principal ancho" form="form-login" type="submit">${crear ? 'Crear cuenta' : 'Entrar'}</button>
         <button class="enlace" id="cambiar-modo">${crear ? 'Ya tengo cuenta' : 'Crear una cuenta'}</button>
         ${crear ? '' : '<button class="enlace secundario" id="olvide">He olvidado la contraseña</button>'}
+        <p class="pie centrado">Base de datos: ${esc(SUPABASE_URL.replace(/^https?:\/\//, '').split('.')[0])}<br>Si usas tu propia copia, debe ser el ID de tu proyecto de Supabase.</p>
       </div>`;
 
     $('#cambiar-modo', contenedor).onclick = () => { modo = crear ? 'entrar' : 'crear'; pintar(); };
