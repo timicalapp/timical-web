@@ -518,3 +518,7 @@ input[type=date], input[type=time] { color: var(--acento) !important; }
 .codigo-horas i { display: grid; place-items: center; width: 18px; height: 18px; flex: none; border-radius: 50%; }
 .codigo-horas i.cuenta { background: var(--verde); color: #fff; }
 .fila small svg { vertical-align: -1px; }
+details.a-mano { margin-top: 18px; }
+details.a-mano summary { color: var(--acento); font-size: 15px; padding: 10px 4px; cursor: pointer; list-style: none; }
+details.a-mano summary::-webkit-details-marker { display: none; }
+a.boton { text-decoration: none; display: flex; justify-content: center; align-items: center; gap: 8px; }

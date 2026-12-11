@@ -1,7 +1,7 @@
 // Horas oficiales (Views/Horas/HorasView.swift): las horas por código de pago
 // que constan en el sistema de la empresa cada mes, comparadas con lo fichado.
 import * as api from '../api.js';
-import { SUPABASE_URL, SUPABASE_KEY } from '../config.js';
+import { SUPABASE_URL, SUPABASE_KEY, ATAJO_HORAS } from '../config.js';
 import * as h from '../horas.js';
 import { icono } from '../iconos.js';
 import { $, $$, esc, aviso, abrirHoja, confirmar, mensajeError, textoHoras, minutosDeHoras } from '../util.js';
@@ -162,6 +162,8 @@ function importar(contenedor, ajustes, conocidos) {
 
     <h2 class="titulo-grupo">Desde tu atajo de Safari</h2>
     <p class="pie">Para que el atajo que lee los totales del portal guarde las horas aquí sin copiar ni pegar. Usa la misma clave que el atajo de fichar.</p>
+    ${ATAJO_HORAS ? `<a class="boton principal ancho" href="${esc(ATAJO_HORAS)}">${icono('descargar')}Instalar el atajo «Horas del portal»</a>
+    <p class="pie">Al instalarlo te pide la clave de Atajos. Si no la tienes a mano, crea una nueva en Ajustes y vuelve a pegarla también en «Fichar».</p>` : ''}
     <div class="grupo">${copiable('URL', url)}${copiable('apikey', SUPABASE_KEY)}</div>
     <ol class="pasos">
       <li>Al final del atajo, después de <strong>Ejecutar JavaScript en la página web</strong>, añade <strong>Obtener contenido de URL</strong> con la <em>URL</em>.</li>

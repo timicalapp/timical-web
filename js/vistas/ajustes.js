@@ -1,7 +1,7 @@
 // Ajustes: calendario, objetivos, días libres, festivos, Atajos, copias y cuenta.
 import * as api from '../api.js';
 import { supabase } from '../api.js';
-import { SUPABASE_URL, SUPABASE_KEY, VERSION_WEB } from '../config.js';
+import { SUPABASE_URL, SUPABASE_KEY, VERSION_WEB, ATAJO_FICHAR, ATAJO_HORAS } from '../config.js';
 import { icono, iconoCirculo } from '../iconos.js';
 import { medidas } from '../pantalla.js';
 import { TIPOS_DIA_LIBRE } from '../calculos.js';
@@ -325,14 +325,21 @@ function mostrarInstruccionesAtajo(clave) {
     <div class="fila columna copiable"><span>${titulo}</span>
       <code>${esc(valor)}</code>
       <button class="enlace" type="button" data-copiar="${esc(valor)}">Copiar</button></div>`;
+  const instalar = (enlace, nombre, detalle) => enlace ? `
+    <button class="boton principal ancho" type="button" data-instalar="${esc(enlace)}">${icono('descargar')}Copiar clave e instalar «${nombre}»</button>
+    <p class="pie">${detalle}</p>` : '';
+  const hayEnlaces = ATAJO_FICHAR || ATAJO_HORAS;
   const { hoja } = abrirHoja('Clave para Atajos', `
-    <p class="pie">Guarda esta clave en tu atajo ahora: <strong>no se volverá a mostrar</strong>. Si la pierdes, crea otra.</p>
+    <p class="pie">Guarda esta clave en tus atajos ahora: <strong>no se volverá a mostrar</strong>. Si la pierdes, crea otra.</p>
+    <div class="grupo">${fila('Clave', clave)}</div>
+    ${hayEnlaces ? `<p class="pie">Al instalar, Atajos te pide la clave: ya la tendrás copiada, solo hay que pegarla.</p>` : ''}
+    ${instalar(ATAJO_FICHAR, 'Fichar', 'Ficha la entrada o la salida. Puedes ponerlo en el botón de Acción o pedírselo a Siri.')}
+    ${instalar(ATAJO_HORAS, 'Horas', 'Se lanza desde Safari (Compartir) con la ventana de Totales abierta y guarda las horas del mes en Horas oficiales.')}
+    ${hayEnlaces ? '<details class="a-mano"><summary>Montar el atajo a mano</summary>' : '<h3>Cómo montar el atajo</h3>'}
     <div class="grupo">
-      ${fila('Clave', clave)}
       ${fila('URL', url)}
       ${fila('apikey', SUPABASE_KEY)}
     </div>
-    <h3>Cómo montar el atajo</h3>
     <ol class="pasos">
       <li>Atajos → <strong>+</strong> → añade la acción <strong>Obtener contenido de URL</strong> y pega la <em>URL</em>.</li>
       <li>Toca la flecha de la acción: <strong>Método</strong> POST.</li>
@@ -340,7 +347,13 @@ function mostrarInstruccionesAtajo(clave) {
       <li><strong>Cuerpo de la solicitud</strong>: JSON. Añade un campo de texto <code>p_token</code> con la <em>Clave</em>.</li>
       <li>Añade <strong>Obtener valor del diccionario</strong> con la clave <code>mensaje</code>.</li>
       <li>Añade <strong>Mostrar notificación</strong> con ese valor. Llámalo «Fichar» y asígnalo al botón de Acción si quieres.</li>
-    </ol>`);
+    </ol>${hayEnlaces ? '</details>' : ''}`);
+  for (const b of $$('[data-instalar]', hoja)) {
+    b.onclick = async () => {
+      try { await navigator.clipboard.writeText(clave); aviso('Clave copiada'); } catch { /* se pega a mano */ }
+      setTimeout(() => { window.location.href = b.dataset.instalar; }, 400);
+    };
+  }
   for (const b of $$('[data-copiar]', hoja)) {
     b.onclick = async () => {
       try {

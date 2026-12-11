@@ -5,4 +5,10 @@
 export const SUPABASE_URL = 'https://hjsrsijswyqwrhjqktcw.supabase.co';
 export const SUPABASE_KEY = 'sb_publishable_ipSQJXgvc8TMmDbktm5N3Q_PlppvG0G';
 
-export const VERSION_WEB = '0.7.0';
+// Enlaces de iCloud de los atajos (Atajos → atajo → Compartir → Copiar enlace
+// de iCloud). Cada atajo pide la clave al instalarlo («Preguntas de
+// importación»), así que el enlace no lleva datos de nadie. Vacío = sin botón.
+export const ATAJO_FICHAR = '';
+export const ATAJO_HORAS = '';
+
+export const VERSION_WEB = '0.7.1';
