@@ -13,7 +13,10 @@
   --verde: #1f9e5a;
   --rojo: #e5372b;
   --naranja: #e08600;
-  --barra: #f7f7f8;
+  --barra-cristal: rgba(250, 250, 252, 0.74);
+  --cristal-borde: rgba(30, 33, 45, 0.10);
+  --cristal-brillo: rgba(255, 255, 255, 0.75);
+  --cristal-sombra: 0 10px 30px rgba(30, 33, 45, 0.14), 0 2px 8px rgba(30, 33, 45, 0.06);
   --radio: 12px;
   --seguro-arriba: env(safe-area-inset-top, 0px);
   --seguro-abajo: env(safe-area-inset-bottom, 0px);
@@ -34,7 +37,10 @@
     --verde: #32d74b;
     --rojo: #ff453a;
     --naranja: #ff9f0a;
-    --barra: #161618;
+    --barra-cristal: rgba(36, 36, 40, 0.70);
+    --cristal-borde: rgba(255, 255, 255, 0.09);
+    --cristal-brillo: rgba(255, 255, 255, 0.16);
+    --cristal-sombra: 0 16px 40px rgba(0, 0, 0, 0.5), 0 4px 12px rgba(0, 0, 0, 0.3);
   }
 }
 
@@ -45,9 +51,9 @@
  * el contenido. La barra de pestañas es la última fila, no un elemento
  * flotante: así no se queda a media pantalla al abrir la app en el iPhone.
  */
-/* El fondo de la página es el de la barra de pestañas: si el iPhone deja una
-   franja debajo de la ventana (js/pantalla.js), la pinta de ese color. */
-html { height: 100%; background: var(--barra); }
+/* Si el iPhone deja una franja debajo de la ventana (js/pantalla.js), la
+   pinta con el fondo de la página: así no se nota. */
+html { height: 100%; background: var(--fondo); }
 body {
   /* Alto: el de la ventana, medido por js/pantalla.js (--alto-app). */
   position: fixed;
@@ -59,7 +65,7 @@ body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--barra);
+  background: var(--fondo);
   color: var(--texto);
   font: 17px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -74,6 +80,10 @@ body::before {
   background: var(--fondo);
 }
 
+/* Espacio que deja la barra flotante sobre el borde de abajo. */
+:root { --margen-barra: max(10px, calc(var(--seguro-abajo) - 14px)); --alto-barra: 62px; }
+html.ventana-corta { --margen-barra: 10px; }
+
 main {
   background: var(--fondo);
   flex: 1 1 auto;
@@ -82,10 +92,10 @@ main {
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
-  padding: 4px 0 28px;
+  /* Abajo, sitio para que lo último no quede tapado por la barra flotante. */
+  padding: 4px 0 calc(var(--alto-barra) + var(--margen-barra) + 24px);
 }
 body.sin-sesion main { padding-bottom: calc(var(--seguro-abajo) + 24px); }
-body.sin-sesion, body.sin-sesion::before { background: var(--fondo); }
 
 .pantalla { max-width: 680px; margin: 0 auto; padding: 0 16px 8px; }
 .pantalla.centrada {
@@ -307,6 +317,7 @@ input[type=date], input[type=time] { color: var(--acento) !important; }
   background: var(--separador); border-radius: 9px; padding: 2px; margin-bottom: 10px;
 }
 .segmentos.cinco { grid-template-columns: repeat(5, 1fr); }
+.segmentos.tres { grid-template-columns: repeat(3, 1fr); }
 .segmentos button {
   font: inherit; font-size: 13px; font-weight: 500; line-height: 1.15;
   border: 0; background: none; color: var(--texto);
@@ -314,32 +325,41 @@ input[type=date], input[type=time] { color: var(--acento) !important; }
 }
 .segmentos button.activo { background: var(--tarjeta); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15); font-weight: 600; }
 
-/* Barra de pestañas (última fila de la pantalla) */
+/* Barra de pestañas flotante (cápsula de cristal, como en iOS).
+   Va por encima del contenido, que se ve desenfocado a través de ella. */
 #pestanas {
-  flex: none;
-  display: grid; grid-template-columns: repeat(4, 1fr);
-  padding: 7px 8px calc(var(--seguro-abajo) + 5px);
-  background: var(--barra);
-  border-top: 0.5px solid var(--separador);
+  position: absolute;
+  left: 50%;
+  bottom: var(--margen-barra);
+  transform: translateX(-50%);
+  z-index: 10;
+  width: min(calc(100% - 28px), 440px);
+  height: var(--alto-barra);
+  padding: 5px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  border-radius: 999px;
+  background: var(--barra-cristal);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  border: 0.5px solid var(--cristal-borde);
+  box-shadow:
+    inset 0 1px 0 var(--cristal-brillo),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.06),
+    var(--cristal-sombra);
 }
 #pestanas[hidden] { display: none; }
-/* Con la franja de iOS debajo, la raya de inicio ya queda en ella. */
-html.ventana-corta #pestanas { padding-bottom: 6px; }
 #pestanas a {
-  display: flex; flex-direction: column; align-items: center; gap: 3px;
-  min-height: 44px; justify-content: center;
-  font-size: 10.5px; font-weight: 500; color: var(--secundario); text-decoration: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border-radius: 999px;
+  font-size: 10.5px; font-weight: 600; letter-spacing: 0.1px;
+  color: var(--secundario); text-decoration: none;
+  transition: background-color 0.2s, color 0.2s;
 }
-#pestanas a .ico { width: 25px; height: 25px; }
-#pestanas a.activa { color: var(--acento); }
-
-@media (min-width: 900px) {
-  #pestanas {
-    width: 440px; margin: 0 auto 16px; border-radius: 22px;
-    border: 0.5px solid var(--separador); padding-bottom: 7px;
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
-  }
-}
+#pestanas a .ico { width: 24px; height: 24px; }
+#pestanas a.activa { color: var(--acento); background: var(--acento-suave); }
+#pestanas a:active { transform: scale(0.96); }
 
 /* Hojas (ventanas desde abajo) */
 .hoja-fondo {
@@ -412,3 +432,35 @@ html.ventana-corta #pestanas { padding-bottom: 6px; }
   main { overflow: visible; padding: 0; }
   #pestanas, .no-imprimir, .aviso, .hoja-fondo { display: none !important; }
 }
+
+/* Calendario del Listado */
+.calendario { padding: 10px 8px 12px; }
+.cal-semana, .cal-rejilla { display: grid; grid-template-columns: repeat(7, 1fr); }
+.cal-semana span { text-align: center; font-size: 12px; font-weight: 600; color: var(--secundario); padding-bottom: 6px; }
+.cal-rejilla { row-gap: 4px; }
+.cal-dia {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px;
+  height: 48px; padding: 4px 0 0; margin: 0 2px;
+  border: 0; border-radius: 12px; background: none; color: var(--texto);
+  font: inherit; cursor: pointer;
+}
+.cal-dia.vacio { cursor: default; }
+.cal-dia[style*="--fondo-dia"]::before {
+  content: ""; position: absolute; inset: 0; border-radius: 12px;
+  background: var(--fondo-dia); opacity: 0.3;
+}
+.cal-num {
+  position: relative;
+  display: grid; place-items: center;
+  width: 30px; height: 30px; border-radius: 50%;
+  font-size: 16px; font-variant-numeric: tabular-nums;
+}
+.cal-dia.hoy .cal-num { color: var(--acento); font-weight: 700; }
+.cal-dia.elegido .cal-num { background: var(--relleno); color: #fff; font-weight: 600; }
+.cal-puntos { position: relative; display: flex; gap: 3px; height: 6px; }
+.cal-puntos i { width: 6px; height: 6px; border-radius: 50%; }
+.leyenda { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 2px 6px 4px; font-size: 12px; color: var(--secundario); }
+.leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.leyenda i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.leyenda i.cuadro { width: 13px; height: 13px; border-radius: 4px; background: color-mix(in srgb, var(--c) 35%, transparent); }

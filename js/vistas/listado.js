@@ -1,12 +1,56 @@
 // Listado de fichajes por mes, con edición.
 import * as api from '../api.js';
 import { icono } from '../iconos.js';
+import { mapaFestivos } from '../calendario.js';
+import { TIPOS_DIA_LIBRE } from '../calculos.js';
 import {
   $, $$, esc, aviso, abrirHoja, confirmar, isoDia, hoyIso, diaCorto, horaTexto, horaInput,
   unirDiaHora, textoHoras, minutosDeHoras, minutosEntre, NOMBRES_MES, mensajeError
 } from '../util.js';
 
 let mesVisto = null; // Date del día 1 del mes que se está viendo
+let modo = 'lista'; // 'lista' o 'calendario'
+let diaElegido = null; // día seleccionado en el calendario
+
+// Colores de la app (Services/PaletaColores.swift).
+const COLORES = {
+  vacaciones: '#34C759', finDeSemana: '#AF52DE', festivo: '#FF9500', cierreEspecial: '#30B0C7',
+  turno: '#007AFF', festivoDia: '#FF3B30', fichado: '#8E8E93'
+};
+
+function cabecera() {
+  return `
+      <header class="cabecera fila-cabecera">
+        <h1>Listado</h1>
+        <button class="boton-redondo" id="nuevo" aria-label="Añadir fichaje">${icono('mas', { grosor: 2.4 })}</button>
+      </header>
+      <div class="segmentos">
+        <button data-modo="lista" class="${modo === 'lista' ? 'activo' : ''}">Lista</button>
+        <button data-modo="calendario" class="${modo === 'calendario' ? 'activo' : ''}">Calendario</button>
+      </div>
+      <div class="selector-mes">
+        <button class="boton-redondo" id="mes-anterior" aria-label="Mes anterior">${icono('izquierda', { grosor: 2.4 })}</button>
+        <strong>${NOMBRES_MES[mesVisto.getMonth()]} ${mesVisto.getFullYear()}</strong>
+        <button class="boton-redondo" id="mes-siguiente" aria-label="Mes siguiente">${icono('derecha', { grosor: 2.4 })}</button>
+      </div>`;
+}
+
+function enlazarCabecera(contenedor) {
+  for (const b of $$('[data-modo]', contenedor)) {
+    b.onclick = () => { modo = b.dataset.modo; pintar(contenedor); };
+  }
+  $('#mes-anterior', contenedor).onclick = () => {
+    mesVisto = new Date(mesVisto.getFullYear(), mesVisto.getMonth() - 1, 1);
+    diaElegido = null;
+    pintar(contenedor);
+  };
+  $('#mes-siguiente', contenedor).onclick = () => {
+    mesVisto = new Date(mesVisto.getFullYear(), mesVisto.getMonth() + 1, 1);
+    diaElegido = null;
+    pintar(contenedor);
+  };
+  $('#nuevo', contenedor).onclick = () => editar(null, contenedor, modo === 'calendario' ? diaElegido : null);
+}
 
 function parametroDia() {
   const q = location.hash.split('?')[1];
@@ -27,6 +71,7 @@ export async function mostrar(contenedor) {
 }
 
 async function pintar(contenedor) {
+  if (modo === 'calendario') return pintarCalendario(contenedor);
   const desde = isoDia(mesVisto);
   const hasta = isoDia(new Date(mesVisto.getFullYear(), mesVisto.getMonth() + 1, 0));
   const [fichajes, jornadas] = await Promise.all([
@@ -48,15 +93,7 @@ async function pintar(contenedor) {
 
   contenedor.innerHTML = `
     <div class="pantalla">
-      <header class="cabecera fila-cabecera">
-        <h1>Listado</h1>
-        <button class="boton-redondo" id="nuevo" aria-label="Añadir fichaje">${icono('mas', { grosor: 2.4 })}</button>
-      </header>
-      <div class="selector-mes">
-        <button class="boton-redondo" id="mes-anterior" aria-label="Mes anterior">${icono('izquierda', { grosor: 2.4 })}</button>
-        <strong>${NOMBRES_MES[mesVisto.getMonth()]} ${mesVisto.getFullYear()}</strong>
-        <button class="boton-redondo" id="mes-siguiente" aria-label="Mes siguiente">${icono('derecha', { grosor: 2.4 })}</button>
-      </div>
+      ${cabecera()}
       <div class="tarjeta resumen-mes">
         <span>${dias.length} ${dias.length === 1 ? 'día' : 'días'} con fichajes</span>
         <strong>${textoHoras(total)}</strong>
@@ -82,23 +119,107 @@ async function pintar(contenedor) {
       }).join('') : '<p class="vacio">No hay fichajes este mes.</p>'}
     </div>`;
 
-  $('#mes-anterior', contenedor).onclick = () => {
-    mesVisto = new Date(mesVisto.getFullYear(), mesVisto.getMonth() - 1, 1);
-    pintar(contenedor);
-  };
-  $('#mes-siguiente', contenedor).onclick = () => {
-    mesVisto = new Date(mesVisto.getFullYear(), mesVisto.getMonth() + 1, 1);
-    pintar(contenedor);
-  };
-  $('#nuevo', contenedor).onclick = () => editar(null, contenedor);
+  enlazarCabecera(contenedor);
   for (const fila of $$('[data-id]', contenedor)) {
     fila.onclick = () => editar(fichajes.find((f) => f.id === fila.dataset.id), contenedor);
   }
 }
 
-function editar(fichaje, contenedor) {
+// ---------------------------------------------------------------------
+// Calendario del mes (Views/Listado/CalendarioView.swift): el fondo de cada
+// día es su tipo de día libre y los puntos, turno, festivo y fichado.
+// ---------------------------------------------------------------------
+
+async function pintarCalendario(contenedor) {
+  const anio = mesVisto.getFullYear(), mes = mesVisto.getMonth();
+  const desde = isoDia(mesVisto);
+  const hasta = isoDia(new Date(anio, mes + 1, 0));
+  const [fichajes, jornadas, libres, personalizados, ajustes] = await Promise.all([
+    api.fichajesEntre(desde, hasta), api.jornadasEntre(desde, hasta),
+    api.diasLibresEntre(desde, hasta), api.festivosEntre(desde, hasta), api.leerAjustes()
+  ]);
+  const festivos = mapaFestivos(ajustes, personalizados);
+  const turnos = new Map(jornadas.map((j) => [j.fecha, j]));
+  const libre = new Map(libres.map((d) => [d.fecha, d.tipo]));
+  const fichados = new Map();
+  for (const f of fichajes) {
+    if (!fichados.has(f.fecha)) fichados.set(f.fecha, []);
+    fichados.get(f.fecha).push(f);
+  }
+  const hoy = hoyIso();
+  if (!diaElegido || !diaElegido.startsWith(desde.slice(0, 7))) {
+    diaElegido = hoy.startsWith(desde.slice(0, 7)) ? hoy : desde;
+  }
+
+  const primero = new Date(anio, mes, 1);
+  const hueco = (primero.getDay() + 6) % 7;
+  const diasMes = new Date(anio, mes + 1, 0).getDate();
+  const celdas = [];
+  for (let i = 0; i < hueco; i++) celdas.push('<span class="cal-dia vacio"></span>');
+  for (let n = 1; n <= diasMes; n++) {
+    const dia = isoDia(new Date(anio, mes, n));
+    const tipo = libre.get(dia);
+    const puntos = [
+      turnos.get(dia)?.inicio ? COLORES.turno : null,
+      festivos.has(dia) ? COLORES.festivoDia : null,
+      fichados.has(dia) ? COLORES.fichado : null
+    ].filter(Boolean);
+    celdas.push(`<button class="cal-dia ${dia === hoy ? 'hoy' : ''} ${dia === diaElegido ? 'elegido' : ''}" data-dia="${dia}"
+        ${tipo ? `style="--fondo-dia:${COLORES[tipo]}"` : ''} aria-label="${esc(diaCorto(dia))}">
+      <span class="cal-num">${n}</span>
+      <span class="cal-puntos">${puntos.map((c) => `<i style="background:${c}"></i>`).join('')}</span>
+    </button>`);
+  }
+
+  const d = diaElegido;
+  const turno = turnos.get(d);
+  const delDia = fichados.get(d) ?? [];
+  const minutosDia = delDia.filter((f) => f.hora_fin && f.tipo !== 'Complementarias')
+    .reduce((s, f) => s + minutosDeHoras(f.horas_trabajadas), 0);
+  const leyenda = [
+    [COLORES.vacaciones, 'Vacaciones', true], [COLORES.finDeSemana, 'Fin de semana libre', true],
+    [COLORES.festivo, 'Compensación de festivos', true], [COLORES.cierreEspecial, 'Cierre especial', true],
+    [COLORES.turno, 'Turno', false], [COLORES.festivoDia, 'Festivo', false], [COLORES.fichado, 'Fichado', false]
+  ];
+
+  contenedor.innerHTML = `
+    <div class="pantalla">
+      ${cabecera()}
+      <div class="tarjeta calendario">
+        <div class="cal-semana">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((x) => `<span>${x}</span>`).join('')}</div>
+        <div class="cal-rejilla">${celdas.join('')}</div>
+      </div>
+      <div class="leyenda">${leyenda.map(([c, t, cuadro]) => `<span><i class="${cuadro ? 'cuadro' : ''}" style="--c:${c}"></i>${t}</span>`).join('')}</div>
+
+      <h2 class="titulo-grupo">${esc(diaCorto(d))} ${NOMBRES_MES[mes].toLowerCase()}</h2>
+      <div class="grupo">
+        <div class="fila"><span>Turno</span><span class="valor">${turno?.inicio ? `${horaTexto(turno.inicio)} – ${horaTexto(turno.fin)} · ${textoHoras(turno.minutos_trabajo)}` : (turno ? textoHoras(turno.minutos_trabajo) : 'Sin turno')}</span></div>
+        ${festivos.has(d) ? `<div class="fila"><span>Festivo</span><span class="valor">${esc(festivos.get(d))}</span></div>` : ''}
+        ${libre.has(d) ? `<div class="fila"><span>Día libre</span><span class="valor">${esc(TIPOS_DIA_LIBRE[libre.get(d)])}</span></div>` : ''}
+        ${delDia.map((f) => `
+          <button class="fila enlace-fila" data-id="${f.id}">
+            <span>${horaTexto(f.hora_inicio)} – ${f.hora_fin ? horaTexto(f.hora_fin) : '…'}
+              <small class="secundario">${esc(f.periodo || '')}${f.tipo !== 'Turno' ? ` · ${esc(f.tipo)}` : ''}</small></span>
+            <span class="valor">${f.hora_fin ? textoHoras(minutosDeHoras(f.horas_trabajadas)) : 'abierto'}${icono('derecha', { tam: 15, grosor: 2.4, clase: 'chevron' })}</span>
+          </button>`).join('')}
+        ${delDia.length > 1 ? `<div class="fila"><span>Total del día</span><span class="valor"><strong>${textoHoras(minutosDia)}</strong></span></div>` : ''}
+      </div>
+      <button class="boton ancho" id="fichaje-dia">${icono('mas')}Añadir fichaje este día</button>
+    </div>`;
+
+  enlazarCabecera(contenedor);
+  for (const b of $$('.cal-dia[data-dia]', contenedor)) {
+    b.onclick = () => { diaElegido = b.dataset.dia; pintarCalendario(contenedor); };
+  }
+  for (const fila of $$('[data-id]', contenedor)) {
+    fila.onclick = () => editar(fichajes.find((f) => f.id === fila.dataset.id), contenedor);
+  }
+  $('#fichaje-dia', contenedor).onclick = () => editar(null, contenedor, d);
+}
+
+function editar(fichaje, contenedor, fechaNueva = null) {
   const nuevo = !fichaje;
-  const f = fichaje ?? { fecha: hoyIso(), tipo: 'Turno', periodo: 'Turno', es_festivo: false };
+  const f = fichaje ?? { fecha: fechaNueva || hoyIso(), tipo: 'Turno', periodo: 'Turno', es_festivo: false };
   const periodos = ['Turno', 'Mañana', 'Tarde', 'Noche', 'Extra'];
   if (f.periodo && !periodos.includes(f.periodo)) periodos.push(f.periodo);
 

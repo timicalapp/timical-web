@@ -1,6 +1,8 @@
 // Resumen del mes o del año: horas, Overtime, días libres y objetivos.
 import * as api from '../api.js';
 import { icono } from '../iconos.js';
+import { periodoQueContiene, desplazar, CALENDARIO_SEMANAS } from '../periodo.js';
+import { deIsoDia, sumarDias } from '../util.js';
 import { estadisticas, resumenAnual, TIPOS_DIA_LIBRE } from '../calculos.js';
 import { $, esc, isoDia, textoHoras, textoReloj, diaCorto, NOMBRES_MES } from '../util.js';
 
@@ -38,39 +40,78 @@ function barra(valor, total) {
   return `<div class="barra"><div style="width:${pct}%"></div></div>`;
 }
 
+let trimestre = null; // periodo (periodo.js) del trimestre que se ve
+
+/** Semanas (lunes a domingo) de un trimestre, sin salirse de él. */
+function semanasDelPeriodo(desde, hastaIncluido) {
+  const partes = [];
+  let inicio = deIsoDia(desde);
+  const ultimo = deIsoDia(hastaIncluido);
+  while (inicio <= ultimo) {
+    const domingo = sumarDias(inicio, (7 - inicio.getDay()) % 7);
+    const fin = domingo > ultimo ? ultimo : domingo;
+    const mesCorto = inicio.toLocaleDateString('es-ES', { month: 'short' }).replace('.', '');
+    partes.push({ titulo: `Semana del ${inicio.getDate()} ${mesCorto}`, desde: isoDia(inicio), hasta: isoDia(fin) });
+    inicio = sumarDias(fin, 1);
+  }
+  return partes;
+}
+
 export async function mostrar(contenedor) {
-  const anio = fechaVista.getFullYear();
+  const ajustes = await api.leerAjustes();
+  const fiscal = ajustes.mesInicioFiscal ?? CALENDARIO_SEMANAS;
+  if (modo === 'trimestre' && (!trimestre || trimestre.mesInicioFiscal !== fiscal)) {
+    trimestre = periodoQueContiene(fechaVista, 'trimestre', fiscal);
+  }
+  const esMes = modo === 'mes', esTrim = modo === 'trimestre', esAnio = modo === 'anio';
+  const anio = esTrim ? deIsoDia(trimestre.inicio).getFullYear() : fechaVista.getFullYear();
   const mes = fechaVista.getMonth();
   const desdeAnio = `${anio}-01-01`;
   const hastaAnio = `${anio}-12-31`;
 
+  let desde, hasta, subdivisiones, titulo, subtitulo = '';
+  if (esMes) {
+    desde = isoDia(new Date(anio, mes, 1));
+    hasta = isoDia(new Date(anio, mes + 1, 0));
+    subdivisiones = semanasDelMes(anio, mes);
+    titulo = `${NOMBRES_MES[mes]} ${anio}`;
+  } else if (esTrim) {
+    desde = trimestre.inicio;
+    hasta = isoDia(sumarDias(deIsoDia(trimestre.fin), -1));
+    subdivisiones = semanasDelPeriodo(desde, hasta);
+    titulo = trimestre.titulo;
+    subtitulo = trimestre.subtitulo || '';
+  } else {
+    desde = desdeAnio;
+    hasta = hastaAnio;
+    subdivisiones = mesesDelAnio(anio);
+    titulo = String(anio);
+  }
+
+  // Un trimestre fiscal puede empezar en un año y acabar en otro.
+  const cargaDesde = desde < desdeAnio ? desde : desdeAnio;
+  const cargaHasta = hasta > hastaAnio ? hasta : hastaAnio;
   const [fichajes, jornadas, diasLibres, objetivos] = await Promise.all([
-    api.fichajesEntre(desdeAnio, hastaAnio),
-    api.jornadasEntre(desdeAnio, hastaAnio),
-    api.diasLibresEntre(desdeAnio, hastaAnio),
+    api.fichajesEntre(cargaDesde, cargaHasta),
+    api.jornadasEntre(cargaDesde, cargaHasta),
+    api.diasLibresEntre(cargaDesde, cargaHasta),
     api.objetivosDe(anio)
   ]);
 
-  const esMes = modo === 'mes';
-  const desde = esMes ? isoDia(new Date(anio, mes, 1)) : desdeAnio;
-  const hasta = esMes ? isoDia(new Date(anio, mes + 1, 0)) : hastaAnio;
-  const e = estadisticas({
-    desde, hasta, fichajes, jornadas,
-    subdivisiones: esMes ? semanasDelMes(anio, mes) : mesesDelAnio(anio)
-  });
-  const anual = esMes ? null : resumenAnual({ anio, fichajes, jornadas, diasLibres, objetivos });
-  const titulo = esMes ? `${NOMBRES_MES[mes]} ${anio}` : String(anio);
+  const e = estadisticas({ desde, hasta, fichajes, jornadas, subdivisiones });
+  const anual = esAnio ? resumenAnual({ anio, fichajes, jornadas, diasLibres, objetivos }) : null;
 
   contenedor.innerHTML = `
     <div class="pantalla">
       <header class="cabecera"><h1>Resumen</h1></header>
-      <div class="segmentos">
+      <div class="segmentos tres">
         <button data-modo="mes" class="${esMes ? 'activo' : ''}">Mes</button>
-        <button data-modo="anio" class="${esMes ? '' : 'activo'}">Año</button>
+        <button data-modo="trimestre" class="${esTrim ? 'activo' : ''}">Trimestre</button>
+        <button data-modo="anio" class="${esAnio ? 'activo' : ''}">Año</button>
       </div>
       <div class="selector-mes">
         <button class="boton-redondo" id="anterior" aria-label="Anterior">${icono('izquierda', { grosor: 2.4 })}</button>
-        <strong>${titulo}</strong>
+        <div class="centrado"><strong>${esc(titulo)}</strong>${subtitulo ? `<br><small class="secundario">${esc(subtitulo)}</small>` : ''}</div>
         <button class="boton-redondo" id="siguiente" aria-label="Siguiente">${icono('derecha', { grosor: 2.4 })}</button>
       </div>
 
@@ -119,7 +160,7 @@ export async function mostrar(contenedor) {
           <div class="fila"><span>Complementarias</span><span class="valor">${textoHoras(e.minutosComplementarias)} · ${e.diasComplementarias} días</span></div>
         </div>` : ''}
 
-      <h2 class="titulo-grupo">${esMes ? 'Por semanas' : 'Por meses'}</h2>
+      <h2 class="titulo-grupo">${esAnio ? 'Por meses' : 'Por semanas'}</h2>
       <div class="grupo">
         ${e.comparativa.filter((c) => c.minutosFichados || c.minutosPrevistos).map((c) => `
           <div class="fila"><span>${esc(c.titulo)}</span>
@@ -134,14 +175,19 @@ export async function mostrar(contenedor) {
     </div>`;
 
   for (const boton of contenedor.querySelectorAll('[data-modo]')) {
-    boton.onclick = () => { modo = boton.dataset.modo; mostrar(contenedor); };
+    boton.onclick = () => { modo = boton.dataset.modo; trimestre = null; mostrar(contenedor); };
   }
-  $('#anterior', contenedor).onclick = () => {
-    fechaVista = esMes ? new Date(anio, mes - 1, 1) : new Date(anio - 1, mes, 1);
+  const mover = (n) => {
+    if (esTrim) {
+      trimestre = desplazar(trimestre, n);
+      fechaVista = deIsoDia(trimestre.inicio);
+    } else if (esMes) {
+      fechaVista = new Date(fechaVista.getFullYear(), mes + n, 1);
+    } else {
+      fechaVista = new Date(anio + n, mes, 1);
+    }
     mostrar(contenedor);
   };
-  $('#siguiente', contenedor).onclick = () => {
-    fechaVista = esMes ? new Date(anio, mes + 1, 1) : new Date(anio + 1, mes, 1);
-    mostrar(contenedor);
-  };
+  $('#anterior', contenedor).onclick = () => mover(-1);
+  $('#siguiente', contenedor).onclick = () => mover(1);
 }
