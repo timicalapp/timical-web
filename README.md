@@ -1,68 +1,147 @@
+<div align="center">
+
+<img src="icons/icon-192.png" width="96" height="96" alt="Icono de TimiCal">
+
 # TimiCal Web
 
-La versión web de TimiCal: fichar, listado, resumen y ajustes desde el navegador. Se puede añadir a la pantalla de inicio del iPhone o del iPad, o al Dock del Mac, y se abre como una app con su icono. No caduca y no necesita SideStore.
+**Tu registro de jornada, como una app.**<br>
+Ficha, revisa tus turnos, planifica las vacaciones y lleva la cuenta de tus horas desde el iPhone, el iPad o el Mac.
 
-Funciona con dos servicios gratuitos:
+![App web instalable](https://img.shields.io/badge/app_web-instalable-2B3BB2?style=flat-square)
+![iPhone · iPad · Mac](https://img.shields.io/badge/iPhone_·_iPad_·_Mac-000000?style=flat-square&logo=apple&logoColor=white)
+![Supabase](https://img.shields.io/badge/datos-Supabase-3ECF8E?style=flat-square&logo=supabase&logoColor=white)
+![GitHub Pages](https://img.shields.io/badge/web-GitHub_Pages-222222?style=flat-square&logo=github&logoColor=white)
+![Gratis](https://img.shields.io/badge/coste-0_€-34C759?style=flat-square)
+![Versión](https://img.shields.io/badge/versión-0.9-8E8E93?style=flat-square)
 
-- **GitHub Pages** aloja la web (este repositorio).
-- **Supabase** guarda los datos y gestiona las cuentas. Cada persona solo puede ver sus propios datos: lo controlan las reglas de la base de datos, no la web.
+[**Tener tu propia copia**](GUIA.md) · [Qué incluye](#qué-incluye) · [Cómo funciona](#cómo-funciona) · [Privacidad](#privacidad-y-seguridad)
 
-La app de iPhone sigue siendo independiente. Las dos usan el mismo formato de copia de seguridad, así que se pueden pasar datos de una a otra en los dos sentidos.
+<br>
 
----
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/imagenes/portada-oscura.jpg">
+  <img src="docs/imagenes/portada-clara.jpg" alt="TimiCal Web en el iPhone: Fichar, Listado, Resumen y Planificador de vacaciones" width="100%">
+</picture>
 
-## Tener tu propio TimiCal Web
+</div>
 
-Cada persona tiene su propia copia: su web en su GitHub y su base de datos en su Supabase, con sus datos solo en sus cuentas. **[GUIA.md](GUIA.md)** explica todos los pasos: hacer la copia (fork), crear la base de datos, conectarla para que se actualice sola, poner tus datos en `js/config.js`, crear tu cuenta, instalar los atajos y mantenerla al día con **Sync fork**.
+<br>
 
-El único archivo que se toca en una copia es `js/config.js`. Lo que mantiene el repositorio original (versión, enlaces de los atajos) está en `js/info.js`, para que las actualizaciones no den conflictos.
+## Qué es
 
-## Calendarios
+TimiCal Web es la versión web de TimiCal. Se añade a la pantalla de inicio y se abre como una app: con su icono, a pantalla completa y en modo claro u oscuro. No caduca, no hay que volver a firmarla cada semana y no hay que instalar nada.
 
-En **Ajustes → Calendarios** puedes pegar la dirección de suscripción de:
+Cada persona tiene **su propia copia**: su web en su GitHub y sus datos en su base de datos de Supabase. Nadie más tiene acceso a ellos.
 
-- **Trabajo**: tus turnos, para la jornada prevista, el Overtime y Revisar turnos.
-- **Vacaciones**: los eventos «Vacaciones», «Fin de semana», «Festivo» o «Compensación» y «Cierre especial» o «Permiso especial» pasan a ser días libres.
-- **Festivos**: un calendario de festivos y/o los festivos de tu localidad (Calendarios Nacionales), que se actualizan solos cada mes.
+Usa el mismo formato de copia de seguridad que la app de iPhone, así que los datos se pasan de una a otra en los dos sentidos.
 
-Y al revés: **Ver en tu app Calendario** crea un calendario «TimiCal» al que te suscribes desde el iPhone y que se actualiza solo (turnos, días libres, festivos y, si quieres, fichajes). También puedes exportar un archivo `.ics`.
+## Qué incluye
 
-## Planificador de vacaciones
+| | |
+|---|---|
+| ⏱️ **Fichar** | Entrada y salida con un toque, o desde Atajos, Siri y el botón de Acción. Ve el turno de hoy y lo que llevas en la semana. |
+| 📅 **Listado** | Tus fichajes en lista o en calendario, con los días libres, festivos y turnos de un vistazo. Añade, edita y borra tramos. |
+| 📊 **Resumen** | Mes, trimestre fiscal o año en tarjetas que eliges y ordenas: horas y Overtime, por semanas o meses, racha de días seguidos, horario, mañanas y tardes, por día de la semana, complementarias, cambios de horario, avisos de descanso, objetivo anual y previsión. **Informe en PDF** del periodo. |
+| 🗓️ **Calendarios** | Turnos, vacaciones y festivos desde la dirección de suscripción de tu calendario, más los festivos de tu localidad. Y al revés: un calendario «TimiCal» para tu app Calendario que se actualiza solo. |
+| 🔍 **Revisar turnos** | Descansos cortos, turnos cortos, días libres y horas del periodo, con su PDF. |
+| 🏖️ **Vacaciones** | Importa los días libres desde el PDF de la empresa o añádelos a mano. |
+| 🧭 **Planificador** | Marca las semanas del año por tipo, con contadores, normas y avisos, la propuesta a la empresa y lo que te conceden, los días sin cole y el **PDF de la propuesta**. Comparte la plantilla con tus compañeros. |
+| 🧾 **Horas oficiales** | Las horas por código de pago de cada mes frente a lo fichado. A mano, pegando texto o con un atajo que lee una captura con Apple Intelligence. |
+| 🛠️ **Tus datos** | Copias de seguridad, importar fichajes desde CSV, borrar un mes o la última importación, colores del calendario y primeros pasos para empezar. |
 
-Ajustes → Planificador de vacaciones. Igual que en la app: marcas cada semana con su tipo (vacaciones, festivos, permiso especial, fin de semana libre), ves los contadores, los avisos de las normas, el estado de la propuesta a la empresa y lo que te han concedido. «Pasar a mis días libres» lleva al Resumen los días de ese año (si repites, se sustituyen). Las semanas y la plantilla se guardan en tu cuenta y viajan en la copia de seguridad de la app (en los dos sentidos).
+<details>
+<summary><b>Más pantallas</b></summary>
+<br>
+<div align="center">
+<img src="docs/imagenes/horas-claro.png" width="30%" alt="Horas oficiales">&nbsp;&nbsp;
+<img src="docs/imagenes/resumen-oscuro.png" width="30%" alt="Resumen en modo oscuro">&nbsp;&nbsp;
+<img src="docs/imagenes/planificador-oscuro.png" width="30%" alt="Planificador de vacaciones en modo oscuro">
+</div>
+</details>
 
-Las normas se editan en el botón de arriba a la derecha: fechas con aviso, mínimos y máximos de semanas, y los meses de cada tipo.
+## Empezar
 
-«Ver PDF de la propuesta» saca el calendario del año en A4 apaisado para entregarlo a la empresa. Los días sin cole se descargan solos de Calendarios Nacionales con la comunidad de tu localidad (Ajustes → Calendarios) y salen con un punto debajo del día; la etapa se elige en el botón de arriba a la derecha.
+Necesitas una cuenta gratuita de **GitHub** y otra de **Supabase**. En unos 30 minutos tienes tu copia funcionando, y se puede hacer todo desde Safari en el iPhone.
 
-Pendiente del planificador: importar las normas desde una captura o PDF de la empresa.
+> [!TIP]
+> **[GUIA.md](GUIA.md)** lo explica paso a paso: hacer la copia, crear la base de datos, conectarla para que se actualice sola, crear tu cuenta, instalar los atajos y mantenerla al día.
 
-## Horas oficiales
+Al entrar por primera vez, **Primeros pasos** te guía por lo que conviene configurar: traer la copia de la app, el calendario del trabajo, la localidad, los objetivos y los atajos.
 
-Ajustes → Horas oficiales. Las horas por código de pago de cada mes, comparadas con lo fichado (suma de los códigos que cuentan, fichajes y diferencia). Se añaden a mano, pegando texto (una línea por código, lo copiado de la ventana de Totales o el resultado del atajo) o directamente con el atajo «Horas» desde Safari (ver Atajos). Qué códigos cuentan y el prefijo viajan en la copia de seguridad, igual que los registros.
+## Cómo funciona
 
-## Resumen: tarjetas e informe
+```mermaid
+flowchart LR
+    A["📱 iPhone · iPad · Mac<br/>(app web instalada)"] -->|"web"| B["GitHub Pages<br/>tu copia del repositorio"]
+    A -->|"tus datos"| C[("Supabase<br/>tu base de datos")]
+    D["⚡ Atajos<br/>Fichar · Códigos de pago"] -->|"tu clave"| C
+    C -->|"descarga"| E["🗓️ Tu calendario del trabajo<br/>y festivos"]
+    F["⚙️ GitHub Actions"] -->|"actualiza las tablas<br/>y la mantiene activa"| C
+```
 
-El Resumen va por tarjetas, como en la app: horas y Overtime, por semanas o meses, días y racha más larga, horario, mañanas y tardes, por día de la semana, complementarias y, en la vista de año, objetivo, previsión, festivos y días libres. El botón de ajustes de arriba permite elegir cuáles se ven y en qué orden (se guarda con las mismas claves que la app y viaja en la copia). El botón de compartir saca el informe en PDF del periodo que se ve (mes, trimestre o año): página de resumen y lista de fichajes.
+- **La web** es HTML, CSS y JavaScript sin compilar, publicada con GitHub Pages. Se actualiza sola: al abrirla, si hay una versión nueva, se recarga con ella.
+- **Los datos** van en Supabase (Postgres). Las reglas de la base de datos hacen que cada cuenta solo vea lo suyo.
+- **La base de datos se actualiza sola**: al traer una versión nueva, una tarea de GitHub aplica los cambios de `supabase/schema.sql`. Otra hace una consulta diaria para que el plan gratuito no se pause.
+- **Los atajos** llaman directamente a tu base de datos con una clave personal, así que fichar funciona aunque la web esté cerrada.
 
 ## Atajos
 
-Ajustes → Atajos → «Ver clave e instrucciones». Ahí está la **configuración de los atajos**: un solo texto `dirección-del-proyecto|apikey|clave`, que se puede volver a ver siempre (las claves creadas antes de la 0.8.0 no se guardaban: crea una nueva una vez). Los atajos «Fichar» y «Horas» la dividen por `|` y con ella llaman a tu base de datos, así que el mismo atajo sirve para cualquier copia. Para compartirlos, la acción Texto lleva exactamente `PEGA AQUÍ TU CONFIGURACIÓN` y una pregunta de importación sobre ese campo. Hay un tercer atajo, «Horas» desde una captura: lee la imagen con Apple Intelligence (el prompt está en esa hoja), pregunta de qué mes son las horas (propone el mes pasado, sirve para meses olvidados) y envía las filas `mes;código;horas`. Los enlaces de iCloud van en `js/info.js` (`ATAJO_FICHAR`, `ATAJO_HORAS`) y entonces salen los botones de instalar.
+En **Ajustes → Atajos → Ver clave e instrucciones** hay botones para instalar los atajos y una **configuración** que se copia y se pega al instalarlos. Es un solo texto con la dirección de tu base de datos, su apikey y tu clave. Como cada uno pega la suya, el mismo atajo sirve para cualquier copia.
 
-## Pantalla completa en el iPhone
+| Atajo | Qué hace |
+|---|---|
+| **Fichar** | Ficha la entrada o la salida. Para el botón de Acción, Siri o un icono en la pantalla de inicio. |
+| **Códigos de pago** | Lee una captura de la ventana de Totales con Apple Intelligence, pregunta de qué mes es (propone el mes pasado) y guarda las horas oficiales. |
 
-En vertical, iOS 18 abre las apps de la pantalla de inicio con la ventana una barra de estado más corta y la agranda enseguida, salvo que la página se ajuste a esa ventana corta. Desde la 0.6.1 la app mide la pantalla entera cuando está instalada, y el contenido pasa difuminado por detrás de la hora y la batería. No hace falta volver a añadir el icono.
+En esa misma hoja están los pasos para montarlos a mano y para prepararlos si los vas a compartir.
 
-## Qué hay
+## Privacidad y seguridad
 
-Fichar (también con Atajos), listado en lista y en calendario (con colores a tu gusto), Resumen por tarjetas personalizable con informe en PDF (incluidas «Cambios de horario» y «Avisos de descanso», con sus límites), calendarios por URL (trabajo, vacaciones, festivos) y festivos de la localidad, exportar a la app Calendario, Revisar turnos con PDF, jornada y normas, vacaciones desde el PDF de la empresa, planificador de vacaciones completo, horas oficiales por código de pago (a mano, pegando texto o con los atajos), gestionar datos (borrar un mes o la última importación, importar fichajes desde CSV, recalcular etiquetas), copias de seguridad compatibles con la app de iPhone, primeros pasos para cuentas nuevas y pantalla completa en el iPhone.
+- Tus datos están **solo en tu Supabase**. Nadie más, tampoco quien mantiene el repositorio original, tiene acceso.
+- En la web solo va la clave **pública** (*publishable*) de Supabase. Lo que protege los datos son las reglas de la base de datos (Row Level Security), no la web. **La clave secreta no se usa nunca.**
+- La contraseña de la base de datos está solo en un secreto de GitHub (`SUPABASE_DB_URL`), que únicamente usa la tarea que actualiza las tablas.
+- La clave de los atajos se puede cambiar en cualquier momento: la anterior deja de funcionar al instante.
+- Tú eres responsable de tus datos: exporta una copia de seguridad de vez en cuando (**Ajustes → Copia de seguridad**).
 
-**No se puede en una web:** widgets, Siri y botón de Acción sin Atajos, bloqueo con Face ID (se sustituye por la sesión), icono alternativo, y avisos (el de fichar la salida necesitaría notificaciones push; aparcado).
+## Mantenerla al día
 
-## Archivos
+Cuando haya novedades, en tu copia de GitHub pulsa **Sync fork → Update branch**. La web y la base de datos se actualizan solas en un par de minutos.
 
-- `index.html`, `manifest.webmanifest`, `sw.js`, `icons/`: la app y su icono.
-- `js/config.js`: los datos de tu base de datos (lo único que se cambia en una copia). `js/info.js`: versión y enlaces de los atajos.
-- `js/`: la lógica. `api.js` habla con Supabase, `calculos.js` hace las cuentas del Resumen, `ics.js` lee el calendario y `copia.js` gestiona las copias de seguridad.
-- `supabase/schema.sql`: tablas, reglas de seguridad y las funciones que usan la web y los atajos. Se aplica solo con la tarea *Actualizar base de datos*.
-- `GUIA.md`: cómo tener tu propia copia.
+En una copia solo se toca `js/config.js`. Lo que mantiene el repositorio original (versión y enlaces de los atajos) está en `js/info.js`, para que las actualizaciones no den conflictos.
+
+## Estructura
+
+```
+├── index.html, manifest.webmanifest, sw.js   La app, su icono y el modo sin conexión
+├── css/app.css                               El diseño (claro y oscuro)
+├── js/
+│   ├── config.js                             ← tus datos de Supabase (lo único que se cambia)
+│   ├── info.js                               Versión y enlaces de los atajos
+│   ├── api.js                                Todo lo que se habla con la base de datos
+│   ├── calculos.js, revision.js, …           Las cuentas (Resumen, Overtime, revisión)
+│   └── vistas/                               Una pantalla por archivo
+├── supabase/schema.sql                       Tablas, reglas de seguridad y funciones
+├── .github/workflows/                        Actualizar la base de datos · mantenerla activa
+├── GUIA.md                                   Cómo tener tu propia copia
+└── docs/imagenes/                            Las imágenes de esta página
+```
+
+## Limitaciones
+
+Lo que una web no puede hacer en el iPhone: widgets, Siri y el botón de Acción sin Atajos, bloqueo con Face ID (se usa la sesión de tu cuenta) e icono alternativo. Tampoco hay avisos con notificaciones, como el de fichar la salida.
+
+<details>
+<summary><b>Notas técnicas</b></summary>
+
+- **Pantalla completa en el iPhone.** En vertical, iOS 18 abre las apps de la pantalla de inicio con la ventana una barra de estado más corta y la agranda enseguida, salvo que la página se ajuste a esa ventana corta. Por eso, cuando está instalada, la app mide `100vh` y el contenido pasa difuminado por detrás de la barra de estado.
+- **Calendarios y festivos.** La base de datos descarga el calendario de suscripción y la API de Calendarios Nacionales (extensión `http`), para que la web no dependa de permisos del navegador.
+- **Copia de seguridad.** Mismo JSON que la app de iPhone: fechas ISO 8601, los datos de la app en base64 y sus ajustes con las mismas claves (colores, tarjetas, límites de descanso, planificador, cambios de horario…).
+- **Sin paso de compilación.** Módulos de JavaScript tal cual; Supabase y jsPDF se cargan desde jsDelivr y pdf.js va incluido en `vendor/`.
+
+</details>
+
+<br>
+
+<div align="center">
+<sub>TimiCal Web · hecho para fichar sin complicaciones</sub>
+</div>
