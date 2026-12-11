@@ -102,3 +102,9 @@ Que haga un *fork* (copia) de este repositorio y siga los mismos pasos con **su 
 - `index.html`, `manifest.webmanifest`, `sw.js`, `icons/`: la app y su icono.
 - `js/`: la lógica. `api.js` habla con Supabase, `calculos.js` hace las cuentas del Resumen, `ics.js` lee el calendario y `copia.js` gestiona las copias de seguridad.
 - `supabase/schema.sql`: tablas, reglas de seguridad y la función de fichar, que comparten la web y Atajos.
+
+## Planificador de vacaciones (0.6.0)
+
+Ajustes → Planificador de vacaciones. Igual que en la app: marcas cada semana con su tipo (vacaciones, festivos, permiso especial, fin de semana libre), ves los contadores, los avisos de las normas, el estado de la propuesta a la empresa y lo que te han concedido. «Pasar a mis días libres» lleva al Resumen los días de ese año (si repites, se sustituyen). Las semanas y la plantilla se guardan en tu cuenta y viajan en la copia de seguridad de la app (en los dos sentidos).
+
+Pendiente del planificador: editar normas a mano, informe en PDF, importar desde captura y los calendarios escolares.

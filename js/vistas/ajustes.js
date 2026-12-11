@@ -65,6 +65,7 @@ export async function mostrar(contenedor) {
           ajustes.calendarioError || ajustes.vacacionesError || ajustes.festivosError || ajustes.localidadError
             ? '<span class="negativo">Hay un calendario que no se puede leer</span>'
             : `Actualizados ${fechaHora(ajustes.ultimaSincronizacion)}`)}
+        ${filaMenu('#/planificador', 'sol', '#007aff', 'Planificador de vacaciones', 'Elige tus semanas y lleva la cuenta')}
         ${filaMenu('#/revisar', 'revisar', '#34a853', 'Revisar turnos', 'Descansos, turnos cortos, días libres y horas')}
         ${filaMenu('#/jornada', 'reloj', '#5856d6', 'Jornada y normas', '')}
       </div>
