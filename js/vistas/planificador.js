@@ -76,6 +76,7 @@ export async function mostrar(contenedor) {
             ${c.cambiadas ? `<div class="fila"><span>Cambiadas por la empresa</span><span class="valor">${c.cambiadas}</span></div>` : ''}
             ${c.puestasEmpresa ? `<div class="fila"><span>Puestas por la empresa</span><span class="valor">${c.puestasEmpresa}</span></div>` : ''}`;
         })() : ''}
+        <button class="fila enlace-fila" id="ver-pdf"><span class="acento">Ver PDF de la propuesta</span><span class="valor">${icono('compartir', { tam: 18 })}</span></button>
         ${p.estado === 'borrador' ? '<button class="fila enlace-fila" data-propuesta="enviada"><span class="acento">Marcar como enviada</span></button>' : ''}
         ${p.estado === 'enviada' ? '<button class="fila enlace-fila" data-propuesta="respondida"><span class="acento">La empresa ha respondido</span></button>' : ''}
         ${p.estado !== 'borrador' ? '<button class="fila enlace-fila" data-propuesta="borrador"><span class="acento">Volver a borrador</span></button>' : ''}
@@ -136,6 +137,19 @@ export async function mostrar(contenedor) {
   }
   $('#ver-avisos', contenedor)?.addEventListener('click', () => verAvisos(contenedor, plan, festivos));
   $('#menu-plan', contenedor).onclick = () => menu(contenedor, plan);
+  $('#ver-pdf', contenedor).onclick = async (e) => {
+    const boton = e.currentTarget;
+    boton.disabled = true;
+    try {
+      const { pdfPlanificador } = await import('../pdfPlanificador.js');
+      const blob = await pdfPlanificador(plan, festivos);
+      await compartirArchivo(blob, `Vacaciones ${anio}.pdf`, 'application/pdf');
+    } catch (error) {
+      aviso(mensajeError(error), 'error');
+    } finally {
+      boton.disabled = false;
+    }
+  };
   $('#pasar', contenedor).onclick = async () => {
     const dias = plan.diasLibres();
     if (!dias.length) { aviso('No hay semanas marcadas este año.', 'error'); return; }
