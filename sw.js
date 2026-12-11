@@ -1,6 +1,6 @@
 // Guarda la app en el dispositivo para que abra rápido y sin conexión.
 // Los datos (Supabase) siempre se piden a internet.
-const VERSION = 'timical-web-0.8.2';
+const VERSION = 'timical-web-0.8.3';
 const ARCHIVOS = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/api.js', './js/config.js', './js/info.js', './js/util.js', './js/ics.js',

@@ -382,10 +382,10 @@ function mostrarInstruccionesAtajo(clave, { nueva = false } = {}) {
       <p class="pie">Es lo que piden los atajos al instalarlos: la dirección de tu base de datos, su apikey y tu clave, en un solo texto. Puedes volver a verla aquí cuando quieras. Es solo tuya: quien la tenga puede fichar y guardar horas en tu cuenta.</p>`
     : `<p class="pie naranja">Tu clave se creó antes de que la web pudiera guardarla, así que no se puede mostrar. Crea una nueva (botón «Crear una clave nueva») y a partir de entonces podrás verla aquí siempre.</p>`}
     ${instalar(ATAJO_FICHAR, 'Fichar', 'Ficha la entrada o la salida. Puedes ponerlo en el botón de Acción o pedírselo a Siri.')}
-    ${instalar(ATAJO_HORAS, 'Horas', 'Se lanza desde Safari (Compartir) con la ventana de Totales abierta y guarda las horas del mes en Horas oficiales.')}
+    ${instalar(ATAJO_HORAS, 'Códigos de pago', 'Lee una captura de la ventana de Totales con Apple Intelligence, te pregunta de qué mes son (propone el mes pasado) y guarda las horas en Horas oficiales.')}
     ${(ATAJO_FICHAR || ATAJO_HORAS) && config ? '<p class="pie">Al instalar, Atajos pide la configuración: ya la tendrás copiada, solo hay que pegarla.</p>' : ''}
 
-    <details class="a-mano" ${ATAJO_FICHAR ? '' : 'open'}><summary>Atajo «Fichar», paso a paso</summary>
+    <details class="a-mano"><summary>Atajo «Fichar», paso a paso</summary>
       <ol class="pasos">
         <li>Atajos → <strong>+</strong>.</li>
         ${bloqueConfig}

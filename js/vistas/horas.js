@@ -159,8 +159,8 @@ function importar(contenedor, ajustes, conocidos) {
     <button class="boton ancho" id="deshacer">${icono('deshacer')}Deshacer la última importación</button>
 
     <h2 class="titulo-grupo">Desde tu atajo de Safari</h2>
-    <p class="pie">El atajo «Horas» lee la ventana de Totales del portal y guarda las horas aquí sin copiar ni pegar. Tu configuración y los pasos para montarlo están en <a href="#/ajustes" data-cerrar>Ajustes → Atajos → Ver clave e instrucciones</a>.</p>
-    ${ATAJO_HORAS ? `<a class="boton principal ancho" href="${esc(ATAJO_HORAS)}">${icono('descargar')}Instalar el atajo «Horas»</a>
+    <p class="pie">Con el atajo «Códigos de pago» haces una captura de la ventana de Totales y Apple Intelligence la lee y guarda las horas aquí, en el mes que elijas. Tu configuración y los pasos para montarlo están en <a href="#/ajustes" data-cerrar>Ajustes → Atajos → Ver clave e instrucciones</a>.</p>
+    ${ATAJO_HORAS ? `<a class="boton principal ancho" href="${esc(ATAJO_HORAS)}">${icono('descargar')}Instalar el atajo «Códigos de pago»</a>
     <p class="pie">Al instalarlo te pide tu configuración: cópiala antes en Ajustes → Atajos → Ver clave e instrucciones.</p>` : ''}`);
 
   const form = $('#form-importar', hoja);
