@@ -77,15 +77,25 @@ Que haga un *fork* (copia) de este repositorio y siga los mismos pasos con **su 
 
 ---
 
+## Planificador de vacaciones (0.6.0)
+
+Ajustes → Planificador de vacaciones. Igual que en la app: marcas cada semana con su tipo (vacaciones, festivos, permiso especial, fin de semana libre), ves los contadores, los avisos de las normas, el estado de la propuesta a la empresa y lo que te han concedido. «Pasar a mis días libres» lleva al Resumen los días de ese año (si repites, se sustituyen). Las semanas y la plantilla se guardan en tu cuenta y viajan en la copia de seguridad de la app (en los dos sentidos).
+
+Pendiente del planificador: editar normas a mano, informe en PDF, importar desde captura y los calendarios escolares.
+
+## Si la app no ocupa toda la pantalla
+
+Si en el iPhone queda una franja sin usar arriba o abajo, borra el icono de la pantalla de inicio y vuelve a añadirlo desde Safari. iOS guarda cómo se muestra la app en el momento de añadirla; si se añadió antes de que la web estuviera lista, se queda con la franja. Tendrás que volver a iniciar sesión, pero los datos están en tu cuenta.
+
 ## Qué hay ya y qué falta
 
-**Ya funciona (0.5.0):** fichar (también desde Atajos), listado en lista y en calendario, resumen de mes, trimestre y año, calendarios por URL (trabajo, vacaciones, festivos), festivos de la localidad, exportar a la app Calendario, Revisar turnos con PDF, jornada y normas, importar vacaciones desde el PDF de la empresa, días libres y festivos a mano, objetivos, copias de seguridad compatibles con la app de iPhone, barra de pestañas flotante y diagnóstico de pantalla.
+**Ya funciona (0.6.0):** fichar (también desde Atajos), listado en lista y en calendario, resumen de mes, trimestre y año, calendarios por URL (trabajo, vacaciones, festivos), festivos de la localidad, exportar a la app Calendario, Revisar turnos con PDF, jornada y normas, importar vacaciones desde el PDF de la empresa, días libres y festivos a mano, objetivos, copias de seguridad compatibles con la app de iPhone, planificador de vacaciones (semanas, contadores, avisos, propuesta a la empresa, plantilla y paso a días libres), barra de pestañas flotante y diagnóstico de pantalla.
 
 **Pendiente, comparado con la app de iPhone:**
 
 | Parte | Qué es |
 |---|---|
-| Planificador de vacaciones | Marcar semanas por tipos, contadores, normas y avisos, propuesta de la empresa, plantilla para compañeros, informe y pasar al calendario |
+| Planificador (resto) | Editar normas a mano, informe en PDF, importar desde captura y calendarios escolares |
 | Horas oficiales (UKG) | Tabla de horas por código de pago, qué códigos cuentan e importación (con Atajos o desde captura) |
 | Informe PDF del Resumen | El informe de mes, trimestre o año |
 | Personalizar el Resumen | Elegir y ordenar las tarjetas |
@@ -102,9 +112,3 @@ Que haga un *fork* (copia) de este repositorio y siga los mismos pasos con **su 
 - `index.html`, `manifest.webmanifest`, `sw.js`, `icons/`: la app y su icono.
 - `js/`: la lógica. `api.js` habla con Supabase, `calculos.js` hace las cuentas del Resumen, `ics.js` lee el calendario y `copia.js` gestiona las copias de seguridad.
 - `supabase/schema.sql`: tablas, reglas de seguridad y la función de fichar, que comparten la web y Atajos.
-
-## Planificador de vacaciones (0.6.0)
-
-Ajustes → Planificador de vacaciones. Igual que en la app: marcas cada semana con su tipo (vacaciones, festivos, permiso especial, fin de semana libre), ves los contadores, los avisos de las normas, el estado de la propuesta a la empresa y lo que te han concedido. «Pasar a mis días libres» lleva al Resumen los días de ese año (si repites, se sustituyen). Las semanas y la plantilla se guardan en tu cuenta y viajan en la copia de seguridad de la app (en los dos sentidos).
-
-Pendiente del planificador: editar normas a mano, informe en PDF, importar desde captura y los calendarios escolares.
