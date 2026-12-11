@@ -328,6 +328,25 @@ function anadirFestivo(contenedor) {
 /** Texto de ejemplo de la acción Texto en los atajos que se comparten. */
 const HUECO = 'PEGA AQUÍ TU CONFIGURACIÓN';
 
+/** Prompt para leer la captura de Totales con Apple Intelligence (MES = variable del atajo). */
+const PROMPT_CAPTURA = `Analiza la imagen de una tarjeta de horas de trabajo (la ventana de Totales).
+
+Las horas son del mes: MES
+
+Devuelve SOLO filas de datos, una por código de pago, con este formato exacto:
+MES;Código de pago;Horas
+
+Reglas:
+- Separa las 3 columnas con punto y coma (;).
+- Pon el mes en todas las filas tal cual aparece arriba.
+- Copia cada código de pago exactamente como aparece, con sus guiones y espacios.
+- Horas en decimal con coma (por ejemplo 34,05). Incluye también los códigos con 0,00.
+- No incluyas «Totales», encabezados, explicaciones, tablas ni formato Markdown.
+
+Ejemplo de salida:
+noviembre 2026;Regular;34,05
+noviembre 2026;Festivo trabajado;7,00`;
+
 /**
  * La configuración de los atajos: dirección del proyecto, apikey y clave
  * separadas por «|». Así el mismo atajo sirve para cualquier copia de
@@ -382,6 +401,25 @@ function mostrarInstruccionesAtajo(clave, { nueva = false } = {}) {
         ${peticion('importar_horas_con_token', 'Dos campos de tipo <em>Texto</em>: <code>p_token</code> = variable <code>Clave</code>, y <code>p_datos</code> = <em>Resultado de JavaScript</em>.')}
         <li>Uso: en Safari, abre la ventana de Totales del mes → Compartir → «Horas». El mes lo saca de la página; si no puede, guarda el mes pasado.</li>
       </ol>
+    </details>
+
+    <details class="a-mano"><summary>Atajo «Horas» desde una captura (Apple Intelligence)</summary>
+      <p class="pie">Para cuando tienes una captura de la ventana de Totales en lugar de la página abierta. Te pregunta de qué mes son las horas (propone el mes pasado), así que también sirve para subir un mes olvidado.</p>
+      <ol class="pasos">
+        <li>Atajos → <strong>+</strong>.</li>
+        ${bloqueConfig}
+        <li><strong>Seleccionar fotos</strong> (o recibe la imagen desde la hoja de compartir).</li>
+        <li><strong>Ajustar fecha</strong>: <em>Fecha actual</em>, <em>Restar</em> 1 meses.</li>
+        <li><strong>Pedir entrada</strong> de tipo <em>Fecha</em>. Pregunta: <code>¿De qué mes son las horas?</code>. Respuesta por defecto: <em>Fecha ajustada</em>. Vale cualquier día del mes.</li>
+        <li><strong>Formatear fecha</strong> (de <em>Entrada proporcionada</em>), formato <em>Personalizado</em> <code>LLLL yyyy</code> → <strong>Definir variable</strong> <code>MesTexto</code>.</li>
+        <li>Otra vez <strong>Formatear fecha</strong> de <em>Entrada proporcionada</em> con <code>M</code> → variable <code>Mes</code>, y con <code>yyyy</code> → variable <code>Año</code>.</li>
+        <li><strong>Usar modelo</strong> (<em>Cloud</em> o <em>En el dispositivo</em>), con la foto y este prompt. Donde pone <code>MES</code>, inserta la variable <code>MesTexto</code>:</li>
+      </ol>
+      <div class="grupo">${fila('Prompt', PROMPT_CAPTURA)}</div>
+      <ol class="pasos" start="12">
+        ${peticion('importar_horas_con_token', 'Cuatro campos: <code>p_token</code> (Texto) = variable <code>Clave</code>, <code>p_datos</code> (Texto) = <em>Respuesta</em> del modelo, <code>p_mes</code> (Número) = variable <code>Mes</code> y <code>p_anio</code> (Número) = variable <code>Año</code>.')}
+      </ol>
+      <p class="pie">El mes que eliges manda sobre el que escriba el modelo. Si ese mes ya tenía horas, se sustituyen. Si quieres revisar lo leído antes de guardarlo, añade <strong>Mostrar alerta</strong> con la <em>Respuesta</em> antes de «Obtener contenido de URL».</p>
     </details>
 
     <details class="a-mano"><summary>Para compartir tus atajos con otras personas</summary>

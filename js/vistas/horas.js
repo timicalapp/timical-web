@@ -148,7 +148,7 @@ function importar(contenedor, ajustes, conocidos) {
       <div class="grupo formulario">
         <textarea name="texto" rows="6" placeholder="Código: 110,13&#10;Otro código: 12,50&#10;&#10;o el resultado del atajo de Safari"></textarea>
       </div>
-      <p class="pie">Una línea por código con sus horas, el texto copiado de la ventana de totales del portal o el resultado de tu atajo.</p>
+      <p class="pie">Una línea por código con sus horas («Código: 7,50» o «noviembre 2026;Código;7,50»), el texto copiado de la ventana de Totales o el resultado de tu atajo. Si el texto trae el mes, se elige solo.</p>
       <div class="grupo formulario">
         ${selectorMes(def.anio, def.mes)}
         <label class="fila"><span>Sustituir el mes<small class="secundario">Borra antes los códigos que tuviera</small></span><input type="checkbox" class="interruptor" name="sustituir" checked></label>

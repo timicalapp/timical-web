@@ -37,12 +37,15 @@ export function detectarPrefijo(codigos) {
   return mejor && n * 2 >= unicos.length && mejor.length >= 2 ? mejor : '';
 }
 
-export const normalizar = (t) => String(t).replace(/[–—]/g, '-').split(/\s+/).filter(Boolean).join(' ');
+/** El nombre tal cual, sin espacios de más (los guiones se respetan, como los guarda el atajo). */
+export const normalizar = (t) => String(t).split(/\s+/).filter(Boolean).join(' ');
+/** Para comparar: sin mayúsculas y con cualquier guion como «-». */
+const claveCodigo = (t) => normalizar(t).replace(/[–—]/g, '-').toLowerCase();
 
 /** Si coincide con un código que ya tienes (sin fijarse en mayúsculas ni guiones), usa ese nombre. */
 export function canonico(texto, conocidos) {
   const n = normalizar(texto);
-  return conocidos.find((c) => normalizar(c).toLowerCase() === n.toLowerCase()) ?? n;
+  return conocidos.find((c) => claveCodigo(c) === claveCodigo(n)) ?? n;
 }
 
 const numero = (t) => {
@@ -77,12 +80,23 @@ export function leerTexto(texto, pref = '') {
   const vistos = new Set();
   const poner = (codigo, horas) => {
     const c = normalizar(codigo);
-    if (!c || horas == null || vistos.has(c.toLowerCase())) return;
-    vistos.add(c.toLowerCase());
+    if (!c || horas == null || vistos.has(claveCodigo(c))) return;
+    vistos.add(claveCodigo(c));
     codigos.push({ codigo: c, horas });
   };
   const p = pref.toLowerCase();
+  let mes = null, anio = null;
   for (let i = 0; i < lineas.length; i++) {
+    // «noviembre 2026;Código;7,00» o «Código;7,00» (atajo de captura con Apple Intelligence)
+    const col = lineas[i].split(/\s*;\s*/);
+    if (col.length >= 2 && numero(col.at(-1)) != null && col.at(-2).trim()) {
+      if (col.length >= 3 && mes == null) {
+        const mm = col[0].toLowerCase().match(/(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\D*(\d{4})/);
+        if (mm) { mes = MESES_TEXTO.indexOf(mm[1]) + 1; anio = Number(mm[2]); }
+      }
+      poner(col.at(-2), numero(col.at(-1)));
+      continue;
+    }
     const m = lineas[i].match(/^(.+?)\s*(?:[:=\t]|\s)\s*(-?\d+(?:[.,]\d+)?)\s*h?$/i);
     if (m && /[a-záéíóúñ]/i.test(m[1]) && !ETIQUETAS.test(m[1])) { poner(m[1], numero(m[2])); continue; }
     if (p && lineas[i].toLowerCase().startsWith(p)) {
@@ -90,8 +104,10 @@ export function leerTexto(texto, pref = '') {
       if (sig) poner(lineas[i], numero(sig.replace(/^cantidad\s*/i, '')));
     }
   }
-  return { codigos };
+  return { mes, anio, codigos };
 }
+
+const MESES_TEXTO = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
 /** Líneas que no son códigos aunque lleven un número. */
 const ETIQUETAS = /^(cantidad|total|totales|suma|horas)\b/i;

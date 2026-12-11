@@ -47,7 +47,7 @@ El Resumen va por tarjetas, como en la app: horas y Overtime, por semanas o mese
 
 ## Atajos
 
-Ajustes → Atajos → «Ver clave e instrucciones». Ahí está la **configuración de los atajos**: un solo texto `dirección-del-proyecto|apikey|clave`, que se puede volver a ver siempre (las claves creadas antes de la 0.8.0 no se guardaban: crea una nueva una vez). Los atajos «Fichar» y «Horas» la dividen por `|` y con ella llaman a tu base de datos, así que el mismo atajo sirve para cualquier copia. Para compartirlos, la acción Texto lleva exactamente `PEGA AQUÍ TU CONFIGURACIÓN` y una pregunta de importación sobre ese campo. Los enlaces de iCloud van en `js/info.js` (`ATAJO_FICHAR`, `ATAJO_HORAS`) y entonces salen los botones de instalar.
+Ajustes → Atajos → «Ver clave e instrucciones». Ahí está la **configuración de los atajos**: un solo texto `dirección-del-proyecto|apikey|clave`, que se puede volver a ver siempre (las claves creadas antes de la 0.8.0 no se guardaban: crea una nueva una vez). Los atajos «Fichar» y «Horas» la dividen por `|` y con ella llaman a tu base de datos, así que el mismo atajo sirve para cualquier copia. Para compartirlos, la acción Texto lleva exactamente `PEGA AQUÍ TU CONFIGURACIÓN` y una pregunta de importación sobre ese campo. Hay un tercer atajo, «Horas» desde una captura: lee la imagen con Apple Intelligence (el prompt está en esa hoja), pregunta de qué mes son las horas (propone el mes pasado, sirve para meses olvidados) y envía las filas `mes;código;horas`. Los enlaces de iCloud van en `js/info.js` (`ATAJO_FICHAR`, `ATAJO_HORAS`) y entonces salen los botones de instalar.
 
 ## Pantalla completa en el iPhone
 
@@ -55,7 +55,7 @@ En vertical, iOS 18 abre las apps de la pantalla de inicio con la ventana una ba
 
 ## Qué hay ya y qué falta
 
-**Ya funciona (0.8.1):** fichar (también desde Atajos), listado en lista y en calendario, resumen de mes, trimestre y año, calendarios por URL (trabajo, vacaciones, festivos), festivos de la localidad, exportar a la app Calendario, Revisar turnos con PDF, jornada y normas, importar vacaciones desde el PDF de la empresa, días libres y festivos a mano, objetivos, copias de seguridad compatibles con la app de iPhone, planificador de vacaciones (semanas, contadores, normas y avisos, propuesta a la empresa con PDF, días sin cole, plantilla y paso a días libres), horas oficiales por código de pago (a mano, pegando texto o desde el atajo de Safari), Resumen por tarjetas personalizable con informe en PDF, clave de Atajos que se puede volver a ver, pantalla completa en el iPhone, barra de pestañas flotante y diagnóstico de pantalla.
+**Ya funciona (0.8.2):** fichar (también desde Atajos), listado en lista y en calendario, resumen de mes, trimestre y año, calendarios por URL (trabajo, vacaciones, festivos), festivos de la localidad, exportar a la app Calendario, Revisar turnos con PDF, jornada y normas, importar vacaciones desde el PDF de la empresa, días libres y festivos a mano, objetivos, copias de seguridad compatibles con la app de iPhone, planificador de vacaciones (semanas, contadores, normas y avisos, propuesta a la empresa con PDF, días sin cole, plantilla y paso a días libres), horas oficiales por código de pago (a mano, pegando texto o desde el atajo de Safari), Resumen por tarjetas personalizable con informe en PDF, clave de Atajos que se puede volver a ver, pantalla completa en el iPhone, barra de pestañas flotante y diagnóstico de pantalla.
 
 **Pendiente, comparado con la app de iPhone:**
 

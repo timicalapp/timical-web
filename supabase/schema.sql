@@ -360,6 +360,8 @@ declare
   item jsonb;
   linea text;
   partes text[];
+  columnas text[];
+  n_col integer;
   codigo text;
   horas double precision;
   lista jsonb := '[]'::jsonb;
@@ -387,6 +389,21 @@ begin
     end loop;
   else
     foreach linea in array regexp_split_to_array(texto, E'\\r?\\n') loop
+      -- «noviembre 2026;Código;7,00» o «Código;7,00» (lo que devuelve el atajo
+      -- que lee una captura con Apple Intelligence)
+      columnas := regexp_split_to_array(btrim(linea), '\s*;\s*');
+      n_col := coalesce(array_length(columnas, 1), 0);
+      if n_col >= 2 and columnas[n_col] ~ '^-?[0-9]+([.,][0-9]+)?$' and btrim(columnas[n_col - 1]) <> '' then
+        if n_col >= 3 and v_mes is null then
+          partes := regexp_match(lower(columnas[1]), '(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\D*([0-9]{4})');
+          if partes is not null then
+            v_mes := array_position(nombres, partes[1]);
+            v_anio := partes[2]::integer;
+          end if;
+        end if;
+        lista := lista || jsonb_build_object('codigo', btrim(columnas[n_col - 1]), 'horas', replace(columnas[n_col], ',', '.')::double precision);
+        continue;
+      end if;
       partes := regexp_match(btrim(linea), '^(.+?)\s*[:=\t]\s*(-?[0-9]+(?:[.,][0-9]+)?)\s*h?$');
       if partes is not null then
         lista := lista || jsonb_build_object('codigo', btrim(partes[1]), 'horas', replace(partes[2], ',', '.')::double precision);
