@@ -31,7 +31,7 @@ function coloresDia(plan, semana) {
 const fechaLarga = (d) => d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
 
 /** Devuelve el PDF como Blob. festivos: Map 'aaaa-mm-dd' → nombre. */
-export async function pdfPlanificador(plan, festivos = new Map()) {
+export async function pdfPlanificador(plan, festivos = new Map(), sinCole = new Map()) {
   const { jsPDF } = await import(JSPDF);
   const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'landscape' });
   const W = 842, H = 595, M = 28;
@@ -84,7 +84,8 @@ export async function pdfPlanificador(plan, festivos = new Map()) {
         const fuera = d.getMonth() + 1 !== mes.numero || d.getFullYear() !== plan.anio;
         doc.setFont('helvetica', fuera ? 'normal' : 'bold'); doc.setFontSize(7.5);
         doc.setTextColor(...(festivos.has(iso) ? rojo : fuera ? [190, 190, 195] : negro));
-        doc.text(String(d.getDate()), cx + celdaW / 2, y + celdaH / 2 + 2.6, { align: 'center' });
+        doc.text(String(d.getDate()), cx + celdaW / 2, y + celdaH / 2 + 1.8, { align: 'center' });
+        if (sinCole.has(iso)) { doc.setFillColor(48, 176, 199); doc.circle(cx + celdaW / 2, y + celdaH - 2.6, 1.3, 'F'); }
       });
       y += celdaH + 2;
     }
@@ -103,6 +104,7 @@ export async function pdfPlanificador(plan, festivos = new Map()) {
     elemento((ex, ey) => { doc.setFillColor(...sobreBlanco(colorHex(t.color), 0.35)); doc.roundedRect(ex, ey, 12, 8, 2, 2, 'F'); }, t.nombre);
   }
   elemento((ex, ey) => { doc.setTextColor(...rojo); doc.setFont('helvetica', 'bold'); doc.text('7', ex + 3, ey + 6.5); }, 'Festivo');
+  if (sinCole.size) elemento((ex, ey) => { doc.setFillColor(48, 176, 199); doc.circle(ex + 6, ey + 4, 2, 'F'); }, 'Sin cole');
   elemento((ex, ey) => { doc.setDrawColor(...sobreBlanco('#FF3B30', 0.7)); doc.setLineWidth(0.8); doc.roundedRect(ex, ey, 12, 8, 2, 2, 'S'); }, 'Fechas con aviso');
 
   y += 16; x = M;

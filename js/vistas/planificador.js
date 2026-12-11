@@ -6,11 +6,13 @@ import {
 } from '../planificador.js';
 import { mapaFestivos } from '../calendario.js';
 import { compartirArchivo } from '../exportar.js';
+import * as escolar from '../escolar.js';
 import { icono } from '../iconos.js';
 import { TIPOS_DIA_LIBRE } from '../calculos.js';
 import { $, $$, esc, aviso, abrirHoja, confirmar, deIsoDia, mensajeError } from '../util.js';
 
 let anio = anioInicial();
+const descargando = new Set();
 const LETRAS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 const ESTADOS = {
   borrador: { nombre: 'Borrador', color: '#8E8E93' },
@@ -33,6 +35,12 @@ export async function mostrar(contenedor) {
   const { ajustes, plan } = await cargar();
   const desde = `${anio - 1}-12-20`, hasta = `${anio + 1}-01-10`;
   const festivos = mapaFestivos(ajustes, await api.festivosEntre(desde, hasta));
+  const sinCole = escolar.mapa(ajustes);
+  const esc_ = ajustes.planEscolar;
+  if (ajustes.localidad?.comunidad && (esc_?.mostrar ?? true) && !(esc_?.anios ?? []).includes(anio) && !descargando.has(anio)) {
+    descargando.add(anio);
+    escolar.actualizar(ajustes, anio).then(() => mostrar(contenedor)).catch(() => {});
+  }
   const p = plan.propuesta;
   const conAviso = plan.semanasConAviso();
   const inicial = anioInicial();
@@ -104,7 +112,7 @@ export async function mostrar(contenedor) {
               <span>${esc(rango(s))}
                 <small class="secundario">${detalle || 'Sin marcar'}${avisos.length && !m?.excepcion ? ` <span class="naranja">· ${esc(avisos[0])}</span>` : ''}</small></span>
               <span class="dias-plan">
-                ${s.dias.map((d, i) => `<i style="${colores[i] ? `background:${colores[i]}` : ''}" class="${festivos.has(d) ? 'festivo' : ''}">${deIsoDia(d).getDate()}</i>`).join('')}
+                ${s.dias.map((d, i) => `<i style="${colores[i] ? `background:${colores[i]}` : ''}" class="${festivos.has(d) ? 'festivo' : ''} ${sinCole.has(d) ? 'sin-cole' : ''}">${deIsoDia(d).getDate()}</i>`).join('')}
               </span>
               ${nivel ? `<span class="nivel-plan" style="background:${NIVELES[nivel].color}" title="${NIVELES[nivel].nombre}"></span>` : ''}
             </button>`;
@@ -114,6 +122,7 @@ export async function mostrar(contenedor) {
       <div class="leyenda">
         ${plan.d.bolsas.map((b) => `<span><i class="cuadro" style="--c:${colorCss(b.color)}"></i>${esc(b.nombre)}</span>`).join('')}
         <span><i style="--c:#FF3B30"></i>Festivo</span>
+        ${sinCole.size ? '<span><i style="--c:#30B0C7"></i>Sin cole</span>' : ''}
       </div>
 
       <button class="boton principal ancho" id="pasar">${icono('calendario')}Pasar a mis días libres</button>
@@ -122,7 +131,7 @@ export async function mostrar(contenedor) {
 
   for (const b of $$('[data-anio]', contenedor)) b.onclick = () => { anio = Number(b.dataset.anio); mostrar(contenedor); };
   for (const b of $$('[data-semana]', contenedor)) {
-    b.onclick = () => abrirSemana(contenedor, plan, plan.semanas.find((s) => s.clave === b.dataset.semana), festivos);
+    b.onclick = () => abrirSemana(contenedor, plan, plan.semanas.find((s) => s.clave === b.dataset.semana), festivos, sinCole);
   }
   for (const b of $$('[data-propuesta]', contenedor)) {
     b.onclick = async () => {
@@ -135,14 +144,14 @@ export async function mostrar(contenedor) {
       mostrar(contenedor);
     };
   }
-  $('#ver-avisos', contenedor)?.addEventListener('click', () => verAvisos(contenedor, plan, festivos));
-  $('#menu-plan', contenedor).onclick = () => menu(contenedor, plan);
+  $('#ver-avisos', contenedor)?.addEventListener('click', () => verAvisos(contenedor, plan, festivos, sinCole));
+  $('#menu-plan', contenedor).onclick = () => menu(contenedor, plan, ajustes);
   $('#ver-pdf', contenedor).onclick = async (e) => {
     const boton = e.currentTarget;
     boton.disabled = true;
     try {
       const { pdfPlanificador } = await import('../pdfPlanificador.js');
-      const blob = await pdfPlanificador(plan, festivos);
+      const blob = await pdfPlanificador(plan, festivos, sinCole);
       await compartirArchivo(blob, `Vacaciones ${anio}.pdf`, 'application/pdf');
     } catch (error) {
       aviso(mensajeError(error), 'error');
@@ -167,18 +176,21 @@ export async function mostrar(contenedor) {
   };
 }
 
-function abrirSemana(contenedor, plan, semana, festivos) {
+function abrirSemana(contenedor, plan, semana, festivos, sinCole = new Map()) {
   const t = plan.tipo(semana), m = plan.marca(semana);
   const periodos = plan.periodosDe(semana);
   const tramos = plan.tramosDe(semana);
   const fest = semana.dias.filter((d) => festivos.has(d));
+  const cole = new Map();
+  for (const d of semana.dias) if (sinCole.has(d)) cole.set(sinCole.get(d), [...(cole.get(sinCole.get(d)) ?? []), d]);
   const { hoja, cerrar } = abrirHoja(rango(semana), `
-    ${periodos.length || tramos.length || fest.length ? `
+    ${periodos.length || tramos.length || fest.length || cole.size ? `
       <h2 class="titulo-grupo">En esta semana</h2>
       <div class="grupo">
         ${periodos.map((p) => `<div class="fila"><span>${esc(p.nombre)}<small class="secundario">${esc(NIVELES[p.nivel].nombre)}</small></span><span class="nivel-plan grande" style="background:${NIVELES[p.nivel].color}"></span></div>`).join('')}
         ${tramos.map((tr) => `<div class="fila"><span>${esc(tr.nombre)}<small class="secundario">${[tr.minimo != null ? `mínimo ${tr.minimo}` : '', tr.maximo != null ? `máximo ${tr.maximo}` : ''].filter(Boolean).join(' · ')} · llevas ${plan.semanasEn(tr)}</small></span></div>`).join('')}
         ${fest.map((d) => `<div class="fila"><span>${esc(festivos.get(d))}<small class="secundario">${deIsoDia(d).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' })}</small></span></div>`).join('')}
+        ${[...cole].map(([n, ds]) => `<div class="fila"><span>Sin cole · ${esc(n)}<small class="secundario">${ds.map((d) => LETRAS[semana.dias.indexOf(d)]).join(' ')}</small></span><span class="nivel-plan grande" style="background:#30B0C7"></span></div>`).join('')}
       </div>` : ''}
     <h2 class="titulo-grupo">Tipo de semana</h2>
     <div class="grupo">
@@ -211,17 +223,18 @@ function abrirSemana(contenedor, plan, semana, festivos) {
   $('#quitar', hoja)?.addEventListener('click', () => { plan.marcar(semana, null); listo(); });
 }
 
-function verAvisos(contenedor, plan, festivos) {
+function verAvisos(contenedor, plan, festivos, sinCole) {
   const lista = plan.semanas.filter((s) => cuentaEn(s, plan.anio) && !plan.marca(s)?.excepcion && plan.avisos(s).length);
   const { hoja, cerrar } = abrirHoja('Semanas con aviso', `
     <div class="grupo">${lista.map((s) => `<button class="fila enlace-fila" data-semana="${s.clave}"><span>${esc(rango(s))}<small class="naranja">${esc(plan.avisos(s).join(' · '))}</small></span><span class="valor">${flecha()}</span></button>`).join('')}</div>
     <p class="pie">Son avisos, no prohibiciones. Si la empresa te deja, abre la semana y activa «Excepción autorizada».</p>`);
   for (const b of $$('[data-semana]', hoja)) {
-    b.onclick = () => { cerrar(); setTimeout(() => abrirSemana(contenedor, plan, plan.semanas.find((s) => s.clave === b.dataset.semana), festivos), 260); };
+    b.onclick = () => { cerrar(); setTimeout(() => abrirSemana(contenedor, plan, plan.semanas.find((s) => s.clave === b.dataset.semana), festivos, sinCole), 260); };
   }
 }
 
-function menu(contenedor, plan) {
+function menu(contenedor, plan, ajustes) {
+  const ce = { ...escolar.predeterminado(), ...(ajustes.planEscolar ?? {}) };
   const { hoja, cerrar } = abrirHoja('Planificador', `
     <h2 class="titulo-grupo">Contadores</h2>
     <div class="grupo formulario">
@@ -241,6 +254,16 @@ function menu(contenedor, plan) {
     </div>
     <input type="file" id="plantilla-archivo" accept=".json,application/json" hidden>
     <p class="pie">La plantilla no lleva tus semanas, solo cómo cuenta cada cosa y las fechas con aviso.</p>
+
+    <h2 class="titulo-grupo">Días sin cole</h2>
+    <div class="grupo formulario">
+      ${ajustes.localidad?.comunidad ? `
+        <label class="fila"><span>Mostrar en el calendario<small class="secundario">Un punto debajo del día</small></span><input type="checkbox" class="interruptor" id="cole-mostrar" ${ce.mostrar ? 'checked' : ''}></label>
+        <label class="fila"><span>Etapa</span><select id="cole-etapa">${escolar.ETAPAS.map(([k, n]) => `<option value="${k}" ${ce.etapa === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+        <button class="fila enlace-fila" id="cole-actualizar"><span class="acento">Actualizar ${plan.anio}</span></button>`
+      : '<a class="fila enlace-fila" href="#/calendarios"><span>Elige tu localidad<small class="secundario">En Ajustes → Calendarios, la misma de los festivos</small></span><span class="valor">' + flecha() + '</span></a>'}
+    </div>
+    <p class="pie">Los días sin clase del calendario escolar de tu comunidad (Calendarios Nacionales).${ce.actualizado ? ` Actualizado el ${new Date(ce.actualizado).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}.` : ''} El de un curso puede ser provisional hasta que lo publique la consejería.</p>
 
     <h2 class="titulo-grupo">Fechas con aviso</h2>
     <div class="grupo">
@@ -295,6 +318,23 @@ function menu(contenedor, plan) {
     }
   };
   const abrirDespues = (fn) => { cerrar(); setTimeout(fn, 260); };
+  const actualizarCole = async (cambios = {}) => {
+    const nuevo = { ...ce, ...cambios };
+    await api.guardarAjustes({ planEscolar: nuevo });
+    if (nuevo.mostrar) {
+      try {
+        await escolar.actualizar({ ...ajustes, planEscolar: nuevo }, plan.anio);
+        aviso('Días sin cole actualizados');
+      } catch (error) {
+        aviso(mensajeError(error), 'error');
+      }
+    }
+    cerrar();
+    mostrar(contenedor);
+  };
+  $('#cole-mostrar', hoja)?.addEventListener('change', (e) => actualizarCole({ mostrar: e.target.checked }));
+  $('#cole-etapa', hoja)?.addEventListener('change', (e) => actualizarCole({ etapa: e.target.value, dias: {}, anios: [] }));
+  $('#cole-actualizar', hoja)?.addEventListener('click', () => actualizarCole());
   for (const b of $$('[data-periodo]', hoja)) b.onclick = () => abrirDespues(() => editarPeriodo(contenedor, plan, b.dataset.periodo));
   for (const b of $$('[data-tramo]', hoja)) b.onclick = () => abrirDespues(() => editarTramo(contenedor, plan, b.dataset.tramo));
   for (const b of $$('[data-ventana]', hoja)) b.onclick = () => abrirDespues(() => editarVentana(contenedor, plan, b.dataset.ventana));
