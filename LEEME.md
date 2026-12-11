@@ -79,24 +79,23 @@ Que haga un *fork* (copia) de este repositorio y siga los mismos pasos con **su 
 
 ## Qué hay ya y qué falta
 
-| Ya funciona | Pendiente |
+**Ya funciona (0.5.0):** fichar (también desde Atajos), listado en lista y en calendario, resumen de mes, trimestre y año, calendarios por URL (trabajo, vacaciones, festivos), festivos de la localidad, exportar a la app Calendario, Revisar turnos con PDF, jornada y normas, importar vacaciones desde el PDF de la empresa, días libres y festivos a mano, objetivos, copias de seguridad compatibles con la app de iPhone, barra de pestañas flotante y diagnóstico de pantalla.
+
+**Pendiente, comparado con la app de iPhone:**
+
+| Parte | Qué es |
 |---|---|
-| Fichar entrada y salida (Mañana, Tarde, Noche o Turno, y festivo) | Importar vacaciones desde foto o escaneo |
-| Importar vacaciones desde el PDF de la empresa, revisar y deshacer (0.4.0) | |
-| Calendarios por URL: trabajo, vacaciones y festivos (0.3.0) | |
-| Festivos de tu localidad, actualizados solos cada mes (0.3.0) | |
-| Exportar a la app Calendario: suscripción y archivo .ics (0.3.0) | |
-| Listado por meses, con edición y fichajes a mano | Planificador de vacaciones |
-| Resumen de mes y año: horas, Overtime, objetivos y días libres | Horas oficiales (códigos de pago) |
-| Días libres y festivos a mano | Informe PDF del Resumen |
-| Importar y exportar la copia de la app de iPhone | Avisos (recordatorio de salida, descansos) |
-| Fichar desde Atajos con clave personal | |
-| Revisar turnos (desde 0.2.0): descansos, turnos cortos, días libres fijos, semanas, cambios entre revisiones, avisos revisados y PDF | |
-| Jornada y normas, y trimestres fiscales por semanas | |
+| Planificador de vacaciones | Marcar semanas por tipos, contadores, normas y avisos, propuesta de la empresa, plantilla para compañeros, informe y pasar al calendario |
+| Horas oficiales (UKG) | Tabla de horas por código de pago, qué códigos cuentan e importación (con Atajos o desde captura) |
+| Informe PDF del Resumen | El informe de mes, trimestre o año |
+| Personalizar el Resumen | Elegir y ordenar las tarjetas |
+| Avisos | Recordatorio de fichar la salida y avisos de descanso (en la web necesitan notificaciones push) |
+| Gestión de datos | Borrar un mes o la última importación, importar fichajes desde CSV |
+| Colores | Cambiar los colores del calendario |
+| Asistente inicial | Primeros pasos al crear la cuenta |
+| Cambios de horario | Historial de turnos que cambian en el calendario |
 
-## Actualizar la base de datos
-
-Cuando una versión nueva necesita tablas nuevas (por ejemplo, la 0.2.0 para guardar las revisiones de turnos), vuelve a ejecutar `supabase/schema.sql` entero en el SQL Editor. No borra nada: solo añade lo que falte.
+**No se puede en una web:** widgets, Siri y botón de Acción sin Atajos, bloqueo con Face ID (se sustituye por la sesión), icono alternativo de la app.
 
 ## Archivos
 
