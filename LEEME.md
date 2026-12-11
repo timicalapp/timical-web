@@ -91,13 +91,21 @@ Pendiente del planificador: importar las normas desde una captura o PDF de la em
 
 Ajustes → Horas oficiales. Las horas por código de pago de cada mes, comparadas con lo fichado (suma de los códigos que cuentan, fichajes y diferencia). Se añaden a mano, pegando texto (una línea por código, lo copiado de la ventana de totales o el resultado del atajo) o directamente desde el atajo de Safari: al final del atajo, «Obtener contenido de URL» con POST a `…/rest/v1/rpc/importar_horas_con_token` y el cuerpo `p_token` (la clave de Atajos) y `p_datos` (el resultado del JavaScript). En la pantalla de importar están la URL y los pasos. Qué códigos cuentan y el prefijo viajan en la copia de seguridad, igual que los registros.
 
+## Resumen: tarjetas e informe (0.8.0)
+
+El Resumen va por tarjetas, como en la app: horas y Overtime, por semanas o meses, días y racha más larga, horario, mañanas y tardes, por día de la semana, complementarias y, en la vista de año, objetivo, previsión, festivos y días libres. El botón de ajustes de arriba permite elegir cuáles se ven y en qué orden (se guarda con las mismas claves que la app y viaja en la copia). El botón de compartir saca el informe en PDF del periodo que se ve (mes, trimestre o año): página de resumen y lista de fichajes.
+
+## Atajos y clave
+
+Ajustes → Atajos → «Ver clave e instrucciones»: la clave se puede volver a ver siempre (las creadas antes de la 0.8.0 no se guardaban: crea una nueva una vez). Ahí están los pasos de los dos atajos (Fichar y Horas) y cómo prepararlos para compartir: en la acción Texto debe quedar exactamente `PEGA AQUÍ TU CLAVE`, con una pregunta de importación sobre ese campo. Los enlaces de iCloud se ponen en `js/config.js` (`ATAJO_FICHAR`, `ATAJO_HORAS`) y entonces aparecen los botones de instalar.
+
 ## Pantalla completa en el iPhone
 
 En vertical, iOS 18 abre las apps de la pantalla de inicio con la ventana una barra de estado más corta y la agranda enseguida, salvo que la página se ajuste a esa ventana corta. Desde la 0.6.1 la app mide la pantalla entera cuando está instalada, y el contenido pasa difuminado por detrás de la hora y la batería. No hace falta volver a añadir el icono.
 
 ## Qué hay ya y qué falta
 
-**Ya funciona (0.7.0):** fichar (también desde Atajos), listado en lista y en calendario, resumen de mes, trimestre y año, calendarios por URL (trabajo, vacaciones, festivos), festivos de la localidad, exportar a la app Calendario, Revisar turnos con PDF, jornada y normas, importar vacaciones desde el PDF de la empresa, días libres y festivos a mano, objetivos, copias de seguridad compatibles con la app de iPhone, planificador de vacaciones (semanas, contadores, normas y avisos, propuesta a la empresa con PDF, días sin cole, plantilla y paso a días libres), horas oficiales por código de pago (a mano, pegando texto o desde el atajo de Safari), pantalla completa en el iPhone, barra de pestañas flotante y diagnóstico de pantalla.
+**Ya funciona (0.8.0):** fichar (también desde Atajos), listado en lista y en calendario, resumen de mes, trimestre y año, calendarios por URL (trabajo, vacaciones, festivos), festivos de la localidad, exportar a la app Calendario, Revisar turnos con PDF, jornada y normas, importar vacaciones desde el PDF de la empresa, días libres y festivos a mano, objetivos, copias de seguridad compatibles con la app de iPhone, planificador de vacaciones (semanas, contadores, normas y avisos, propuesta a la empresa con PDF, días sin cole, plantilla y paso a días libres), horas oficiales por código de pago (a mano, pegando texto o desde el atajo de Safari), Resumen por tarjetas personalizable con informe en PDF, clave de Atajos que se puede volver a ver, pantalla completa en el iPhone, barra de pestañas flotante y diagnóstico de pantalla.
 
 **Pendiente, comparado con la app de iPhone:**
 
@@ -105,8 +113,6 @@ En vertical, iOS 18 abre las apps de la pantalla de inicio con la ventana una ba
 |---|---|
 | Planificador (resto) | Importar las normas desde una captura o PDF |
 | Horas oficiales: captura | Leer las horas desde una captura de pantalla (en la web necesitaría reconocimiento de texto) |
-| Informe PDF del Resumen | El informe de mes, trimestre o año |
-| Personalizar el Resumen | Elegir y ordenar las tarjetas |
 | Avisos | Recordatorio de fichar la salida y avisos de descanso (en la web necesitan notificaciones push) |
 | Gestión de datos | Borrar un mes o la última importación, importar fichajes desde CSV |
 | Colores | Cambiar los colores del calendario |

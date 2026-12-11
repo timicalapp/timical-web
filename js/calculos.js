@@ -1,6 +1,6 @@
 // Las cuentas del Resumen (Services/EstadisticasPeriodo.swift y
 // Services/CalculosAnuales.swift). Todo en minutos enteros.
-import { minutosDeHoras, deIsoDia, isoDia, hoyIso } from './util.js';
+import { minutosDeHoras, deIsoDia, isoDia, hoyIso, sumarDias } from './util.js';
 
 const abierto = (f) => f.hora_inicio && !f.hora_fin;
 const minutos = (f) => minutosDeHoras(f.horas_trabajadas);
@@ -185,3 +185,84 @@ export const TIPOS_DIA_LIBRE = {
   festivo: 'Compensación de festivos',
   cierreEspecial: 'Cierre especial'
 };
+
+/**
+ * La racha más larga de días seguidos con fichajes que toca el periodo
+ * (AvisosDescanso.rachaMasLarga). Cuentan todos los fichajes cerrados.
+ */
+export function rachaMasLarga(fichajes, desde, hasta) {
+  const dias = [...new Set(fichajes.filter((f) => f.hora_inicio && f.hora_fin).map((f) => f.fecha))].sort();
+  let mejor = null, inicio = null, anterior = null, n = 0;
+  const cerrar = () => {
+    if (!inicio) return;
+    const r = { dias: n, inicio, fin: anterior };
+    if (r.fin >= desde && r.inicio <= hasta && (!mejor || r.dias > mejor.dias || (r.dias === mejor.dias && r.inicio > mejor.inicio))) mejor = r;
+  };
+  for (const d of dias) {
+    if (anterior && isoDia(sumarDias(deIsoDia(anterior), 1)) === d) { n++; } else { cerrar(); inicio = d; n = 1; }
+    anterior = d;
+  }
+  cerrar();
+  return mejor;
+}
+
+/**
+ * Días y semanas de mañana y de tarde (TurnosMananaTarde.swift). Un día es de
+ * tarde si el turno empieza a las 12:00 o después; la hora sale del turno del
+ * calendario y, si no lo tiene, del primer fichaje. Una semana cuenta en el
+ * periodo que tiene su jueves.
+ */
+export function turnosPeriodo({ desde, hasta, jornadas, fichajes }) {
+  const hoy = hoyIso();
+  const turno = new Map();
+  const primera = new Map();
+  for (const f of fichajes) {
+    if (!f.hora_inicio) continue;
+    const h = new Date(f.hora_inicio);
+    if (!primera.has(f.fecha) || h < primera.get(f.fecha)) primera.set(f.fecha, h);
+  }
+  for (const [dia, h] of primera) turno.set(dia, h.getHours() < 12 ? 'manana' : 'tarde');
+  for (const j of jornadas) {
+    if (j.inicio && j.minutos_trabajo > 0) turno.set(j.fecha, new Date(j.inicio).getHours() < 12 ? 'manana' : 'tarde');
+  }
+  const r = { diasManana: 0, diasTarde: 0, previstosManana: 0, previstosTarde: 0, semanasManana: 0, semanasTarde: 0, semanasMixtas: 0, semanasPrevistas: 0 };
+  for (const [dia, t] of turno) {
+    if (dia < desde || dia > hasta) continue;
+    if (t === 'manana') { r.diasManana++; if (dia > hoy) r.previstosManana++; } else { r.diasTarde++; if (dia > hoy) r.previstosTarde++; }
+  }
+  const d0 = deIsoDia(desde);
+  let lunes = sumarDias(d0, -((d0.getDay() + 6) % 7));
+  const fin = deIsoDia(hasta);
+  while (lunes <= fin) {
+    const jueves = isoDia(sumarDias(lunes, 3));
+    if (jueves >= desde && jueves <= hasta) {
+      let m = 0, t = 0;
+      for (let i = 0; i < 7; i++) {
+        const x = turno.get(isoDia(sumarDias(lunes, i)));
+        if (x === 'manana') m++; else if (x === 'tarde') t++;
+      }
+      if (m + t > 0) {
+        if (t > m) r.semanasTarde++; else if (m > t) r.semanasManana++; else r.semanasMixtas++;
+        if (isoDia(lunes) > hoy) r.semanasPrevistas++;
+      }
+    }
+    lunes = sumarDias(lunes, 7);
+  }
+  r.hayDatos = r.diasManana + r.diasTarde > 0;
+  return r;
+}
+
+/** ¿Llegarás al objetivo? (PrevisionAnual.swift). Solo para el año en curso. */
+export function previsionAnual(anual, hoy = new Date()) {
+  if (hoy.getFullYear() !== anual.anio || !anual.minutosObjetivo) return null;
+  const inicio = new Date(anual.anio, 0, 1), fin = new Date(anual.anio + 1, 0, 1);
+  const diasAnio = Math.round((fin - inicio) / 86400000);
+  const transcurridos = Math.round((new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()) - inicio) / 86400000) + 1;
+  const semanasRestantes = Math.max(diasAnio - transcurridos, 0) / 7;
+  return {
+    semanasRestantes,
+    porSemana: semanasRestantes >= 1 ? Math.round(anual.minutosRestantes / semanasRestantes) : null,
+    alRitmo: transcurridos >= 28 ? Math.round(anual.minutosReales * diasAnio / transcurridos) : null,
+    conPlanificado: anual.minutosPlanificados > 0 ? anual.minutosReales + anual.minutosPlanificados : null
+  };
+}

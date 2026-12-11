@@ -1,7 +1,7 @@
 // Horas oficiales (Views/Horas/HorasView.swift): las horas por código de pago
 // que constan en el sistema de la empresa cada mes, comparadas con lo fichado.
 import * as api from '../api.js';
-import { SUPABASE_URL, SUPABASE_KEY, ATAJO_HORAS } from '../config.js';
+import { ATAJO_HORAS } from '../config.js';
 import * as h from '../horas.js';
 import { icono } from '../iconos.js';
 import { $, $$, esc, aviso, abrirHoja, confirmar, mensajeError, textoHoras, minutosDeHoras } from '../util.js';
@@ -142,8 +142,6 @@ function codigos(contenedor, ajustes, conocidos) {
 
 function importar(contenedor, ajustes, conocidos) {
   const def = mesAnterior();
-  const url = `${SUPABASE_URL}/rest/v1/rpc/importar_horas_con_token`;
-  const copiable = (titulo, valor) => `<div class="fila columna copiable"><span>${titulo}</span><code>${esc(valor)}</code><button class="enlace" type="button" data-copiar="${esc(valor)}">Copiar</button></div>`;
   const { hoja, cerrar } = abrirHoja('Importar horas', `
     <form id="form-importar">
       <h2 class="titulo-grupo">Pega el texto</h2>
@@ -161,17 +159,9 @@ function importar(contenedor, ajustes, conocidos) {
     <button class="boton ancho" id="deshacer">${icono('deshacer')}Deshacer la última importación</button>
 
     <h2 class="titulo-grupo">Desde tu atajo de Safari</h2>
-    <p class="pie">Para que el atajo que lee los totales del portal guarde las horas aquí sin copiar ni pegar. Usa la misma clave que el atajo de fichar.</p>
-    ${ATAJO_HORAS ? `<a class="boton principal ancho" href="${esc(ATAJO_HORAS)}">${icono('descargar')}Instalar el atajo «Horas del portal»</a>
-    <p class="pie">Al instalarlo te pide la clave de Atajos. Si no la tienes a mano, crea una nueva en Ajustes y vuelve a pegarla también en «Fichar».</p>` : ''}
-    <div class="grupo">${copiable('URL', url)}${copiable('apikey', SUPABASE_KEY)}</div>
-    <ol class="pasos">
-      <li>Al final del atajo, después de <strong>Ejecutar JavaScript en la página web</strong>, añade <strong>Obtener contenido de URL</strong> con la <em>URL</em>.</li>
-      <li><strong>Método</strong> POST. <strong>Encabezados</strong>: <code>apikey</code> con el valor de arriba y <code>Content-Type</code> con <code>application/json</code>.</li>
-      <li><strong>Cuerpo</strong> JSON: <code>p_token</code> (texto) con tu clave de Atajos y <code>p_datos</code> (texto) con el <em>Resultado de JavaScript</em>.</li>
-      <li>Añade <strong>Obtener valor del diccionario</strong> con la clave <code>mensaje</code> y <strong>Mostrar notificación</strong>.</li>
-    </ol>
-    <p class="pie">Si no indicas el mes, usa el del texto; si no lo trae, el mes pasado. Opcional: <code>p_mes</code> y <code>p_anio</code> (números). Sustituye los códigos de ese mes.</p>`);
+    <p class="pie">El atajo «Horas» lee la ventana de Totales del portal y guarda las horas aquí sin copiar ni pegar. Tu clave y los pasos para montarlo están en <a href="#/ajustes" data-cerrar>Ajustes → Atajos → Ver clave e instrucciones</a>.</p>
+    ${ATAJO_HORAS ? `<a class="boton principal ancho" href="${esc(ATAJO_HORAS)}">${icono('descargar')}Instalar el atajo «Horas»</a>
+    <p class="pie">Al instalarlo te pide tu clave: cópiala antes en Ajustes → Atajos.</p>` : ''}`);
 
   const form = $('#form-importar', hoja);
   let lectura = { codigos: [] };
@@ -212,9 +202,5 @@ function importar(contenedor, ajustes, conocidos) {
     cerrar();
     mostrar(contenedor);
   };
-  for (const b of $$('[data-copiar]', hoja)) {
-    b.onclick = async () => {
-      try { await navigator.clipboard.writeText(b.dataset.copiar); aviso('Copiado'); } catch { aviso('No se pudo copiar: mantén pulsado el texto.', 'error'); }
-    };
-  }
+
 }

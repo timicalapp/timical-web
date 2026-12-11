@@ -522,3 +522,20 @@ details.a-mano { margin-top: 18px; }
 details.a-mano summary { color: var(--acento); font-size: 15px; padding: 10px 4px; cursor: pointer; list-style: none; }
 details.a-mano summary::-webkit-details-marker { display: none; }
 a.boton { text-decoration: none; display: flex; justify-content: center; align-items: center; gap: 8px; }
+
+/* Resumen: tarjetas y personalizar */
+.tarjeta-resumen > .titulo-grupo { display: flex; align-items: center; gap: 6px; }
+.tarjeta-resumen > .titulo-grupo svg { color: var(--acento); flex: none; }
+.tarjeta-resumen > .rejilla { margin-bottom: 10px; }
+a.enlace-grupo { display: block; color: inherit; text-decoration: none; }
+.barras-doble { position: relative; height: 6px; margin-top: 6px; border-radius: 3px; background: color-mix(in srgb, var(--separador) 40%, transparent); overflow: hidden; }
+.barras-doble i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--acento); }
+.barras-doble i.prevista { top: auto; height: 2px; bottom: 0; background: var(--secundario); opacity: 0.8; }
+.fila-orden { gap: 8px; }
+.orden-nombre { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; font-size: 15px; }
+.orden-nombre .interruptor { flex: none; }
+.orden-botones { display: flex; gap: 6px; flex: none; }
+.boton-redondo.mini { width: 32px; height: 32px; }
+.boton-redondo.mini:disabled { opacity: 0.3; }
+.girar-arriba { transform: rotate(90deg); }
+.girar-abajo { transform: rotate(-90deg); }

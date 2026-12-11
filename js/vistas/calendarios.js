@@ -18,7 +18,8 @@ function estado(error, ok) {
 }
 
 export async function mostrar(contenedor) {
-  const [a, claveCal] = await Promise.all([api.leerAjustes({ forzar: true }), api.hayClaveCalendario().catch(() => null)]);
+  const [a, fichaCal] = await Promise.all([api.leerAjustes({ forzar: true }), api.claveCalendario().catch(() => null)]);
+  const claveCal = fichaCal?.creado ?? null;
   const exp = { turnos: true, libres: true, festivos: true, fichajes: false, ...(a.exportar ?? {}) };
   const loc = a.localidad;
 
@@ -70,6 +71,7 @@ export async function mostrar(contenedor) {
         ${[['turnos', 'Turnos'], ['libres', 'Vacaciones y días libres'], ['festivos', 'Festivos'], ['fichajes', 'Fichajes']].map(([k, t]) => `
           <label class="fila"><span>${t}</span><input type="checkbox" class="interruptor" data-exportar="${k}" ${exp[k] ? 'checked' : ''}></label>`).join('')}
       </div>
+      ${fichaCal?.clave ? `<button class="boton principal ancho" id="ver-suscripcion">${icono('calendario')}Ver mi suscripción</button>` : ''}
       <button class="boton ancho" id="suscribir">${icono('enlace')}${claveCal ? 'Volver a suscribirme' : 'Suscribirme (se actualiza solo)'}</button>
       <button class="boton ancho" id="archivo">${icono('descargar')}Exportar archivo .ics</button>
       ${claveCal ? `<button class="boton peligro ancho" id="anular">${icono('papelera')}Desactivar la suscripción</button>` : ''}
@@ -114,6 +116,12 @@ export async function mostrar(contenedor) {
     };
   }
 
+  const direcciones = (clave) => {
+    const host = SUPABASE_URL.replace(/^https?:\/\//, '');
+    const ruta = `/rest/v1/rpc/calendario_ics?p_token=${clave}&apikey=${encodeURIComponent(SUPABASE_KEY)}`;
+    return [`webcal://${host}${ruta}`, `https://${host}${ruta}`];
+  };
+  $('#ver-suscripcion', contenedor)?.addEventListener('click', () => mostrarSuscripcion(...direcciones(fichaCal.clave)));
   $('#suscribir', contenedor).onclick = async () => {
     if (claveCal && !confirmar('La suscripción anterior dejará de actualizarse. ¿Crear una nueva?')) return;
     try {

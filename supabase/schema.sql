@@ -109,8 +109,8 @@ create table if not exists public.revisiones_turnos (
 );
 create index if not exists revisiones_usuario_hecha on public.revisiones_turnos (user_id, hecha desc);
 
--- Clave para fichar desde Atajos. Solo se guarda su huella (hash), nunca
--- la clave en sí.
+-- Clave para fichar desde Atajos. Se comprueba por su huella (hash); la clave
+-- se guarda también para que su dueño pueda volver a verla (solo él, por RLS).
 create table if not exists public.tokens_atajo (
   user_id uuid primary key default auth.uid() references auth.users(id) on delete cascade,
   token_hash text not null unique,
@@ -123,6 +123,9 @@ create table if not exists public.tokens_calendario (
   token_hash text not null unique,
   creado timestamptz not null default now()
 );
+
+alter table public.tokens_atajo add column if not exists clave text;
+alter table public.tokens_calendario add column if not exists clave text;
 
 -- ---------------------------------------------------------------------
 -- Seguridad: cada persona solo ve lo suyo

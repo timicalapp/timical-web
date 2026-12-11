@@ -207,9 +207,13 @@ export async function guardarObjetivos(fila) {
 // Clave para Atajos
 // ---------------------------------------------------------------------
 
+/** { creado, clave } de tu clave de Atajos, o null. clave es null si se creó antes de guardarse. */
+export async function claveAtajo() {
+  return comprobar(await supabase.from('tokens_atajo').select('creado, clave').maybeSingle()) ?? null;
+}
+
 export async function hayClaveAtajo() {
-  const fila = comprobar(await supabase.from('tokens_atajo').select('creado').maybeSingle());
-  return fila?.creado ?? null;
+  return (await claveAtajo())?.creado ?? null;
 }
 
 export async function crearClaveAtajo() {
@@ -217,13 +221,16 @@ export async function crearClaveAtajo() {
   const clave = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
   const huella = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(clave));
   const hex = [...new Uint8Array(huella)].map((b) => b.toString(16).padStart(2, '0')).join('');
-  comprobar(await supabase.from('tokens_atajo').upsert({ token_hash: hex, creado: new Date().toISOString() }));
+  comprobar(await supabase.from('tokens_atajo').upsert({ token_hash: hex, clave, creado: new Date().toISOString() }));
   return clave;
 }
 
+export async function claveCalendario() {
+  return comprobar(await supabase.from('tokens_calendario').select('creado, clave').maybeSingle()) ?? null;
+}
+
 export async function hayClaveCalendario() {
-  const fila = comprobar(await supabase.from('tokens_calendario').select('creado').maybeSingle());
-  return fila?.creado ?? null;
+  return (await claveCalendario())?.creado ?? null;
 }
 
 /** Crea la clave del calendario de suscripción y devuelve su dirección. */
@@ -232,7 +239,7 @@ export async function crearClaveCalendario() {
   const clave = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
   const huella = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(clave));
   const hex = [...new Uint8Array(huella)].map((b) => b.toString(16).padStart(2, '0')).join('');
-  comprobar(await supabase.from('tokens_calendario').upsert({ token_hash: hex, creado: new Date().toISOString() }));
+  comprobar(await supabase.from('tokens_calendario').upsert({ token_hash: hex, clave, creado: new Date().toISOString() }));
   return clave;
 }
 

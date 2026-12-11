@@ -3,8 +3,10 @@ import * as api from '../api.js';
 import { icono } from '../iconos.js';
 import { periodoQueContiene, desplazar, CALENDARIO_SEMANAS } from '../periodo.js';
 import { deIsoDia, sumarDias } from '../util.js';
-import { estadisticas, resumenAnual, TIPOS_DIA_LIBRE } from '../calculos.js';
-import { $, esc, isoDia, textoHoras, textoReloj, diaCorto, NOMBRES_MES } from '../util.js';
+import { estadisticas, resumenAnual, rachaMasLarga, turnosPeriodo, previsionAnual, TIPOS_DIA_LIBRE } from '../calculos.js';
+import { compartirArchivo } from '../exportar.js';
+import { $, $$, esc, isoDia, textoHoras, textoReloj, diaCorto, NOMBRES_MES, abrirHoja, aviso, mensajeError } from '../util.js';
+import { TARJETAS, CLAVE_ORDEN, CLAVE_OCULTAS, deAjustes } from '../tarjetasResumen.js';
 
 let modo = 'mes';
 let fechaVista = new Date();
@@ -100,10 +102,21 @@ export async function mostrar(contenedor) {
 
   const e = estadisticas({ desde, hasta, fichajes, jornadas, subdivisiones });
   const anual = esAnio ? resumenAnual({ anio, fichajes, jornadas, diasLibres, objetivos }) : null;
+  const racha = rachaMasLarga(fichajes, desde, hasta);
+  const turnos = turnosPeriodo({ desde, hasta, jornadas, fichajes });
+  const datos = { e, anual, racha, turnos, esAnio, prevision: anual ? previsionAnual(anual) : null };
+  const { orden, ocultas } = deAjustes(ajustes);
+  const tarjetas = orden.filter((t) => t.web !== false && !ocultas.has(t.id) && (!t.soloAnual || esAnio))
+    .map((t) => TARJETA[t.id]?.(datos)).filter(Boolean).join('');
+  const sinDatos = !e.diasTrabajados && !e.minutosComplementarias;
 
   contenedor.innerHTML = `
     <div class="pantalla">
-      <header class="cabecera"><h1>Resumen</h1></header>
+      <header class="cabecera fila-cabecera"><h1>Resumen</h1>
+        <span class="acciones">
+          <button class="boton-redondo" id="informe" aria-label="Informe en PDF">${icono('compartir')}</button>
+          <button class="boton-redondo" id="personalizar" aria-label="Personalizar">${icono('ajustes')}</button>
+        </span></header>
       <div class="segmentos tres">
         <button data-modo="mes" class="${esMes ? 'activo' : ''}">Mes</button>
         <button data-modo="trimestre" class="${esTrim ? 'activo' : ''}">Trimestre</button>
@@ -114,65 +127,25 @@ export async function mostrar(contenedor) {
         <div class="centrado"><strong>${esc(titulo)}</strong>${subtitulo ? `<br><small class="secundario">${esc(subtitulo)}</small>` : ''}</div>
         <button class="boton-redondo" id="siguiente" aria-label="Siguiente">${icono('derecha', { grosor: 2.4 })}</button>
       </div>
-
-      <div class="rejilla">
-        <div class="tarjeta dato"><span class="etiqueta">Fichado</span><strong>${textoHoras(e.minutosFichados)}</strong>
-          <small class="secundario">${e.diasTrabajados} días</small></div>
-        <div class="tarjeta dato"><span class="etiqueta">Overtime</span>
-          <strong class="${claseSigno(e.minutosDiferencia)}">${textoHoras(e.minutosDiferencia, { conSigno: true })}</strong>
-          <small class="secundario">${e.diasComparados} días comparados</small></div>
-        <div class="tarjeta dato"><span class="etiqueta">Previsto</span><strong>${textoHoras(e.minutosPrevistos)}</strong>
-          <small class="secundario">en los días comparados</small></div>
-        <div class="tarjeta dato"><span class="etiqueta">Media por día</span><strong>${e.mediaPorDia != null ? textoHoras(e.mediaPorDia) : '–'}</strong>
-          <small class="secundario">${textoReloj(e.mediaEntrada)} – ${textoReloj(e.mediaSalida)}</small></div>
-      </div>
-
-      ${anual ? `
-        <h2 class="titulo-grupo">Objetivo anual</h2>
-        <div class="grupo">
-          <div class="fila columna">
-            <div class="fila-interior"><span>Horas</span><span class="valor">${textoHoras(anual.minutosReales)} de ${textoHoras(anual.minutosObjetivo)}</span></div>
-            ${barra(anual.minutosReales, anual.minutosObjetivo)}
-          </div>
-          <div class="fila"><span>Te faltan</span><span class="valor">${textoHoras(anual.minutosRestantes)}</span></div>
-          <div class="fila"><span>Ya previstas en el calendario</span><span class="valor">${textoHoras(anual.minutosPlanificados)}</span></div>
-          <div class="fila"><span>Festivos trabajados</span><span class="valor">${anual.festivosTrabajados} de ${anual.objetivoFestivos}</span></div>
-        </div>
-
-        <h2 class="titulo-grupo">Días libres</h2>
-        <div class="grupo">
-          ${[['vacaciones', anual.vacaciones], ['finDeSemana', anual.finesDeSemana],
-             ['festivo', anual.compensacionFestivos], ['cierreEspecial', anual.cierreEspecial]].map(([tipo, r]) => `
-            <div class="fila columna">
-              <div class="fila-interior"><span>${TIPOS_DIA_LIBRE[tipo]}</span>
-                <span class="valor">${r.disfrutados} de ${r.objetivo}${r.planificados ? ` <small class="secundario">+${r.planificados} previstos</small>` : ''}</span></div>
-              ${barra(r.disfrutados, r.objetivo)}
-            </div>`).join('')}
-        </div>` : `
-        <h2 class="titulo-grupo">Detalles</h2>
-        <div class="grupo">
-          <div class="fila"><span>Festivos trabajados</span><span class="valor">${e.festivosTrabajados}</span></div>
-          ${e.diaMasLargo ? `<div class="fila"><span>Día más largo</span><span class="valor">${esc(diaCorto(e.diaMasLargo.dia))} · ${textoHoras(e.diaMasLargo.minutos)}</span></div>` : ''}
-        </div>`}
-
-      ${e.minutosComplementarias ? `
-        <div class="grupo">
-          <div class="fila"><span>Complementarias</span><span class="valor">${textoHoras(e.minutosComplementarias)} · ${e.diasComplementarias} días</span></div>
-        </div>` : ''}
-
-      <h2 class="titulo-grupo">${esAnio ? 'Por meses' : 'Por semanas'}</h2>
-      <div class="grupo">
-        ${e.comparativa.filter((c) => c.minutosFichados || c.minutosPrevistos).map((c) => `
-          <div class="fila"><span>${esc(c.titulo)}</span>
-            <span class="valor">${textoHoras(c.minutosFichados)}
-              ${c.minutosPrevistos ? `<small class="${claseSigno(c.minutosDiferencia)}">${textoHoras(c.minutosDiferencia, { conSigno: true })}</small>` : ''}</span></div>`).join('')
-          || '<div class="fila"><span class="secundario">Sin datos</span></div>'}
-      </div>
-
-      ${e.diasSinPrevista || e.fichajesAbiertos ? `
-        <p class="pie">${e.diasSinPrevista ? `${e.diasSinPrevista} días con fichajes no tienen turno previsto y no cuentan en el Overtime. ` : ''}
-        ${e.fichajesAbiertos ? `${e.fichajesAbiertos} fichajes siguen abiertos.` : ''}</p>` : ''}
+      ${sinDatos ? '<p class="pie">No hay fichajes en este periodo.</p>' : ''}
+      ${tarjetas || '<p class="pie">Todas las tarjetas están ocultas. Toca el botón de ajustes de arriba para elegirlas.</p>'}
     </div>`;
+
+  $('#personalizar', contenedor).onclick = () => personalizar(contenedor, ajustes);
+  $('#informe', contenedor).onclick = async (ev) => {
+    const boton = ev.currentTarget;
+    boton.disabled = true;
+    try {
+      const { pdfResumen } = await import('../pdfResumen.js');
+      const blob = await pdfResumen({ titulo, subtitulo, modo, desde, hasta, fichajes, jornadas, datos });
+      const nombre = `Resumen ${titulo}${subtitulo ? ' ' + subtitulo : ''}`.replace(/[^\p{L}\p{N} ._-]/gu, '-');
+      await compartirArchivo(blob, `${nombre}.pdf`, 'application/pdf');
+    } catch (error) {
+      aviso(mensajeError(error), 'error');
+    } finally {
+      boton.disabled = false;
+    }
+  };
 
   for (const boton of contenedor.querySelectorAll('[data-modo]')) {
     boton.onclick = () => { modo = boton.dataset.modo; trimestre = null; mostrar(contenedor); };
@@ -190,4 +163,191 @@ export async function mostrar(contenedor) {
   };
   $('#anterior', contenedor).onclick = () => mover(-1);
   $('#siguiente', contenedor).onclick = () => mover(1);
+}
+
+// ---------------------------------------------------------------------
+// Tarjetas
+// ---------------------------------------------------------------------
+
+const LETRAS_SEMANA = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+const mas = (n, s1, sN) => `${n} ${n === 1 ? s1 : sN}`;
+
+function tarjeta(id, contenido, pie = '') {
+  const t = TARJETAS.find((x) => x.id === id);
+  return `<section class="tarjeta-resumen">
+    <h2 class="titulo-grupo">${icono(t.icono, { tam: 14, grosor: 2.4 })}${esc(t.titulo.split(' (')[0])}</h2>
+    ${contenido}${pie ? `<p class="pie">${pie}</p>` : ''}</section>`;
+}
+
+const fila = (t, v) => `<div class="fila"><span>${t}</span><span class="valor">${v}</span></div>`;
+const textoRacha = (r) => r.dias === 1 ? diaCorto(r.inicio) : `${diaCorto(r.inicio)} – ${diaCorto(r.fin)}`;
+
+const TARJETA = {
+  revisar: ({ e }) => (e.diasSinPrevista || e.fichajesAbiertos) ? tarjeta('revisar', `
+    <a class="grupo enlace-grupo" href="#/listado">
+      ${e.diasSinPrevista ? fila(`${mas(e.diasSinPrevista, 'día', 'días')} sin jornada prevista`, '<small class="secundario">no entran en la diferencia</small>') : ''}
+      ${e.fichajesAbiertos ? fila(`${mas(e.fichajesAbiertos, 'fichaje', 'fichajes')} sin cerrar`, '') : ''}
+    </a>`, 'Toca para revisarlo en el Listado.') : '',
+
+  horas: ({ e }) => tarjeta('horas', `
+    <div class="rejilla">
+      <div class="tarjeta dato"><span class="etiqueta">Fichado</span><strong>${textoHoras(e.minutosFichados)}</strong>
+        <small class="secundario">${mas(e.diasTrabajados, 'día', 'días')}</small></div>
+      <div class="tarjeta dato"><span class="etiqueta">Overtime</span>
+        <strong class="${claseSigno(e.minutosDiferencia)}">${textoHoras(e.minutosDiferencia, { conSigno: true })}</strong>
+        <small class="secundario">${mas(e.diasComparados, 'día comparado', 'días comparados')}</small></div>
+    </div>
+    <div class="grupo">
+      ${fila('Fichado en esos días', textoHoras(e.minutosFichadosComparados))}
+      ${fila('Previsto', textoHoras(e.minutosPrevistos))}
+    </div>`, 'Solo se comparan los días con jornada prevista y todos sus fichajes cerrados.'),
+
+  comparativa: ({ e, esAnio }) => {
+    const filas = e.comparativa.filter((c) => c.minutosFichados || c.minutosPrevistos);
+    const max = Math.max(1, ...filas.map((c) => Math.max(c.minutosFichados, c.minutosPrevistos)));
+    return tarjeta('comparativa', `
+      <div class="grupo">
+        ${filas.map((c) => `
+          <div class="fila columna">
+            <div class="fila-interior"><span>${esc(c.titulo)}</span>
+              <span class="valor">${textoHoras(c.minutosFichados)}${c.minutosPrevistos ? ` <small class="${claseSigno(c.minutosDiferencia)}">${textoHoras(c.minutosDiferencia, { conSigno: true })}</small>` : ''}</span></div>
+            <div class="barras-doble"><i style="width:${Math.round(c.minutosFichados / max * 100)}%"></i><i class="prevista" style="width:${Math.round(c.minutosPrevistos / max * 100)}%"></i></div>
+          </div>`).join('') || '<div class="fila"><span class="secundario">Sin datos</span></div>'}
+      </div>`, `Barras: lo fichado (azul) y lo previsto (gris). Al lado, la diferencia de cada ${esAnio ? 'mes' : 'semana'}.`);
+  },
+
+  dias: ({ e, racha }) => tarjeta('dias', `
+    <div class="grupo">
+      ${fila('Trabajados', e.diasTrabajados)}
+      ${fila('Festivos trabajados', e.festivosTrabajados)}
+      ${fila('Media por día', e.mediaPorDia != null ? textoHoras(e.mediaPorDia) : '–')}
+      ${racha ? `<div class="fila"><span>Más días seguidos sin descanso<small class="secundario">${esc(textoRacha(racha))}</small></span><span class="valor"><strong>${mas(racha.dias, 'día', 'días')}</strong></span></div>` : ''}
+    </div>`),
+
+  horario: ({ e }) => tarjeta('horario', `
+    <div class="grupo">
+      ${fila('Entrada media', textoReloj(e.mediaEntrada))}
+      ${fila('Salida media', textoReloj(e.mediaSalida))}
+      ${e.diaMasLargo ? fila('Día más largo', `${esc(diaCorto(e.diaMasLargo.dia))} · ${textoHoras(e.diaMasLargo.minutos)}`) : ''}
+    </div>`, 'Entrada media: la hora media de la primera entrada de cada día. Salida media: la de la última salida.'),
+
+  turnos: ({ turnos: t }) => t.hayDatos ? tarjeta('turnos', `
+    <div class="rejilla">
+      <div class="tarjeta dato"><span class="etiqueta">Mañanas</span><strong>${t.diasManana}</strong><small class="secundario">días${t.previstosManana ? ` · ${t.previstosManana} previstos` : ''}</small></div>
+      <div class="tarjeta dato"><span class="etiqueta">Tardes</span><strong>${t.diasTarde}</strong><small class="secundario">días${t.previstosTarde ? ` · ${t.previstosTarde} previstos` : ''}</small></div>
+    </div>
+    <div class="grupo">
+      ${fila('Semanas de mañana', t.semanasManana)}
+      ${fila('Semanas de tarde', t.semanasTarde)}
+      ${t.semanasMixtas ? fila('Semanas mixtas', t.semanasMixtas) : ''}
+    </div>`, `De tarde si el turno empieza a las 12:00 o después. Una semana cuenta en el periodo que tiene su jueves.${t.semanasPrevistas ? ` ${mas(t.semanasPrevistas, 'semana aún no ha llegado', 'semanas aún no han llegado')} (previstas en el calendario).` : ''}`) : '',
+
+  diaSemana: ({ e }) => {
+    const lista = e.porDiaSemana.map((d) => ({ ...d, media: d.dias ? Math.round(d.minutos / d.dias) : 0 }));
+    if (!lista.some((d) => d.dias)) return '';
+    const max = Math.max(...lista.map((d) => d.media));
+    const largo = lista.reduce((m, d) => (d.media > (m?.media ?? -1) ? d : m), null);
+    return tarjeta('diaSemana', `
+      <div class="grupo">
+        ${lista.map((d) => `
+          <div class="fila columna">
+            <div class="fila-interior"><span>${LETRAS_SEMANA[d.indice]}</span><span class="valor">${d.dias ? `${textoHoras(d.media)} <small class="secundario">· ${mas(d.dias, 'día', 'días')}</small>` : '<small class="secundario">–</small>'}</span></div>
+            ${d.dias ? `<div class="barras-doble"><i style="width:${Math.round(d.media / max * 100)}%"></i></div>` : ''}
+          </div>`).join('')}
+      </div>`, `Los ${LETRAS_SEMANA[largo.indice].toLowerCase()}${largo.indice < 5 ? '' : 's'} son tu día más largo: ${textoHoras(largo.media)} de media.`.replace('ss son', 's son'));
+  },
+
+  complementarias: ({ e }) => e.minutosComplementarias ? tarjeta('complementarias', `
+    <div class="grupo">${fila('Horas', `${textoHoras(e.minutosComplementarias)} · ${mas(e.diasComplementarias, 'día', 'días')}`)}</div>`,
+    'Van aparte: no suman en las horas fichadas ni en la diferencia.') : '',
+
+  objetivoAnual: ({ anual }) => anual ? tarjeta('objetivoAnual', `
+    <div class="grupo">
+      <div class="fila columna">
+        <div class="fila-interior"><span>Horas</span><span class="valor">${textoHoras(anual.minutosReales)} de ${textoHoras(anual.minutosObjetivo)}</span></div>
+        ${barra(anual.minutosReales, anual.minutosObjetivo)}
+      </div>
+      ${fila('Te faltan', textoHoras(anual.minutosRestantes))}
+      ${fila('Ya previstas en el calendario', textoHoras(anual.minutosPlanificados))}
+    </div>`, 'Horas fichadas en el año (sin complementarias) frente al objetivo de Ajustes.') : '',
+
+  prevision: ({ anual, prevision: p }) => p && (p.porSemana != null || p.alRitmo != null || p.conPlanificado != null) ? tarjeta('prevision', `
+    <div class="grupo">
+      ${p.porSemana != null ? `<div class="fila"><span>Necesitas por semana<small class="secundario">Lo que te falta en las ${Math.floor(p.semanasRestantes)} semanas que quedan</small></span><span class="valor">${textoHoras(p.porSemana)}</span></div>` : ''}
+      ${p.alRitmo != null ? `<div class="fila"><span>Si sigues a este ritmo<small class="secundario">${frenteObjetivo(p.alRitmo - anual.minutosObjetivo)}</small></span><span class="valor">${textoHoras(p.alRitmo)}</span></div>` : ''}
+      ${p.conPlanificado != null ? `<div class="fila"><span>Con los turnos ya en el calendario<small class="secundario">${frenteObjetivo(p.conPlanificado - anual.minutosObjetivo)}</small></span><span class="valor">${textoHoras(p.conPlanificado)}</span></div>` : ''}
+    </div>`, 'Son estimaciones: «a este ritmo» reparte lo que llevas entre los días que han pasado del año, vacaciones incluidas.') : '',
+
+  festivosObjetivo: ({ anual }) => anual?.objetivoFestivos ? tarjeta('festivosObjetivo', `
+    <div class="grupo"><div class="fila columna">
+      <div class="fila-interior"><span>Festivos trabajados</span><span class="valor">${anual.festivosTrabajados} de ${anual.objetivoFestivos}</span></div>
+      ${barra(anual.festivosTrabajados, anual.objetivoFestivos)}
+    </div></div>`) : '',
+
+  diasLibres: ({ anual }) => anual ? tarjeta('diasLibres', `
+    <div class="grupo">
+      ${[['vacaciones', anual.vacaciones, 'días'], ['finDeSemana', anual.finesDeSemana, 'fines de semana'],
+         ['festivo', anual.compensacionFestivos, 'días'], ['cierreEspecial', anual.cierreEspecial, 'días']].filter(([, r]) => r.objetivo || r.disfrutados || r.planificados).map(([tipo, r, unidad]) => `
+        <div class="fila columna">
+          <div class="fila-interior"><span>${TIPOS_DIA_LIBRE[tipo]}</span>
+            <span class="valor">${r.disfrutados} de ${r.objetivo}${r.planificados ? ` <small class="secundario">+${r.planificados} previstos</small>` : ''}</span></div>
+          ${barra(r.disfrutados, r.objetivo)}
+          <small class="secundario">Te quedan ${r.restantes} ${unidad}</small>
+        </div>`).join('') || '<div class="fila"><span class="secundario">Sin objetivos ni días libres este año</span></div>'}
+    </div>`) : ''
+};
+
+function frenteObjetivo(dif) {
+  return dif >= 0 ? `Acabarías ${textoHoras(dif)} por encima del objetivo.` : `Te quedarías ${textoHoras(-dif)} por debajo del objetivo.`;
+}
+
+// ---------------------------------------------------------------------
+// Personalizar (Views/Resumen/PersonalizarResumenView.swift)
+// ---------------------------------------------------------------------
+
+function personalizar(contenedor, ajustes) {
+  const { orden, ocultas } = deAjustes(ajustes);
+  let lista = orden.map((t) => t.id);
+  const ocultasSet = new Set(ocultas);
+  const { hoja, cerrar } = abrirHoja('Personalizar el Resumen', `
+    <p class="pie">Elige qué tarjetas se ven y en qué orden. Las marcadas con «Año» solo salen en la vista de año.</p>
+    <div class="grupo" id="lista-tarjetas"></div>
+    <button class="boton principal ancho" id="guardar-tarjetas">${icono('check')}Guardar</button>
+    <button class="boton ancho" id="restablecer">${icono('deshacer')}Volver al orden inicial</button>`);
+  const pintar = () => {
+    const visibles = lista.filter((id) => TARJETAS.find((t) => t.id === id).web !== false);
+    $('#lista-tarjetas', hoja).innerHTML = visibles.map((id, i) => {
+      const t = TARJETAS.find((x) => x.id === id);
+      return `<div class="fila fila-orden">
+        <label class="orden-nombre"><input type="checkbox" class="interruptor" data-ver="${id}" ${ocultasSet.has(id) ? '' : 'checked'}>
+          <span>${esc(t.titulo)}${t.soloAnual ? ' <small class="secundario">Año</small>' : ''}</span></label>
+        <span class="orden-botones">
+          <button class="boton-redondo mini" data-subir="${id}" ${i === 0 ? 'disabled' : ''} aria-label="Subir">${icono('izquierda', { tam: 16, grosor: 2.6, clase: 'girar-arriba' })}</button>
+          <button class="boton-redondo mini" data-bajar="${id}" ${i === visibles.length - 1 ? 'disabled' : ''} aria-label="Bajar">${icono('izquierda', { tam: 16, grosor: 2.6, clase: 'girar-abajo' })}</button>
+        </span></div>`;
+    }).join('');
+    for (const c of $$('[data-ver]', hoja)) c.onchange = () => { if (c.checked) ocultasSet.delete(c.dataset.ver); else ocultasSet.add(c.dataset.ver); };
+    const mover = (id, paso) => {
+      const visibles2 = lista.filter((x) => TARJETAS.find((t) => t.id === x).web !== false);
+      const destino = visibles2[visibles2.indexOf(id) + paso];
+      if (!destino) return;
+      const a = lista.indexOf(id), b = lista.indexOf(destino);
+      [lista[a], lista[b]] = [lista[b], lista[a]];
+      pintar();
+    };
+    for (const b of $$('[data-subir]', hoja)) b.onclick = () => mover(b.dataset.subir, -1);
+    for (const b of $$('[data-bajar]', hoja)) b.onclick = () => mover(b.dataset.bajar, 1);
+  };
+  pintar();
+  $('#restablecer', hoja).onclick = () => { lista = TARJETAS.map((t) => t.id); ocultasSet.clear(); pintar(); };
+  $('#guardar-tarjetas', hoja).onclick = async () => {
+    const ajustesApp = { ...(ajustes.ajustesApp ?? {}), [CLAVE_ORDEN]: lista.join(','), [CLAVE_OCULTAS]: [...ocultasSet].join(',') };
+    try {
+      await api.guardarAjustes({ ajustesApp });
+      cerrar();
+      mostrar(contenedor);
+    } catch (error) {
+      aviso(mensajeError(error), 'error');
+    }
+  };
 }

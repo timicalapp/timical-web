@@ -45,14 +45,15 @@ function textoTramo(t) {
 
 export async function mostrar(contenedor) {
   const anio = new Date().getFullYear();
-  const [ajustes, usuario, objetivos, libres, festivos, claveCreada] = await Promise.all([
+  const [ajustes, usuario, objetivos, libres, festivos, fichaClave] = await Promise.all([
     api.leerAjustes({ forzar: true }),
     api.usuarioActual(),
     api.objetivosDe(anio),
     api.diasLibresEntre(`${anio}-01-01`, `${anio + 1}-12-31`),
     api.festivosEntre(`${anio}-01-01`, `${anio + 1}-12-31`),
-    api.hayClaveAtajo()
+    api.claveAtajo().catch(() => null)
   ]);
+  const claveCreada = fichaClave?.creado ?? null;
   // Solo los puestos a mano: los del calendario de vacaciones se gestionan allí.
   const tramos = agruparTramos(libres.filter((d) => d.origen !== 'calendario'));
 
@@ -114,10 +115,12 @@ export async function mostrar(contenedor) {
           </select></label>
       </div>
 
-      <h2 class="titulo-grupo">Fichar con Atajos, Siri o el botón de Acción</h2>
+      <h2 class="titulo-grupo">Atajos: fichar y horas oficiales</h2>
       <div class="grupo">
         <div class="fila"><span>Clave personal</span><span class="valor">${claveCreada ? `creada el ${fechaHora(claveCreada)}` : 'sin crear'}</span></div>
+        ${claveCreada ? `<button class="fila enlace-fila" id="ver-clave"><span class="acento">Ver clave e instrucciones</span><span class="valor">${icono('derecha', { tam: 15, grosor: 2.4, clase: 'chevron' })}</span></button>` : ''}
       </div>
+      <p class="pie">Una sola clave para los dos atajos: «Fichar» (también con Siri o el botón de Acción) y «Horas», que guarda las horas oficiales desde Safari.</p>
       <button class="boton ancho" id="crear-clave">${claveCreada ? 'Crear una clave nueva' : 'Crear clave para Atajos'}</button>
       ${claveCreada ? '<button class="boton peligro ancho" id="borrar-clave">Desactivar la clave</button>' : ''}
 
@@ -194,14 +197,15 @@ export async function mostrar(contenedor) {
     if (claveCreada && !confirmar('La clave anterior dejará de funcionar en tus atajos. ¿Crear una nueva?')) return;
     try {
       const clave = await api.crearClaveAtajo();
-      mostrarInstruccionesAtajo(clave);
+      mostrarInstruccionesAtajo(clave, { nueva: true });
       mostrar(contenedor);
     } catch (error) {
       aviso(mensajeError(error), 'error');
     }
   };
+  $('#ver-clave', contenedor)?.addEventListener('click', () => mostrarInstruccionesAtajo(fichaClave?.clave ?? null));
   $('#borrar-clave', contenedor)?.addEventListener('click', async () => {
-    if (!confirmar('Tus atajos dejarán de poder fichar. ¿Desactivar la clave?')) return;
+    if (!confirmar('Tus atajos dejarán de poder fichar y guardar horas. ¿Desactivar la clave?')) return;
     await api.borrarClaveAtajo();
     mostrar(contenedor);
   });
@@ -319,41 +323,66 @@ function anadirFestivo(contenedor) {
   };
 }
 
-function mostrarInstruccionesAtajo(clave) {
-  const url = `${SUPABASE_URL}/rest/v1/rpc/fichar_con_token`;
+/** Texto de ejemplo de la acción Texto en los atajos que se comparten. */
+const HUECO_CLAVE = 'PEGA AQUÍ TU CLAVE';
+
+function mostrarInstruccionesAtajo(clave, { nueva = false } = {}) {
+  const urlFichar = `${SUPABASE_URL}/rest/v1/rpc/fichar_con_token`;
+  const urlHoras = `${SUPABASE_URL}/rest/v1/rpc/importar_horas_con_token`;
   const fila = (titulo, valor) => `
     <div class="fila columna copiable"><span>${titulo}</span>
       <code>${esc(valor)}</code>
       <button class="enlace" type="button" data-copiar="${esc(valor)}">Copiar</button></div>`;
-  const instalar = (enlace, nombre, detalle) => enlace ? `
+  const instalar = (enlace, nombre, detalle) => enlace && clave ? `
     <button class="boton principal ancho" type="button" data-instalar="${esc(enlace)}">${icono('descargar')}Copiar clave e instalar «${nombre}»</button>
     <p class="pie">${detalle}</p>` : '';
-  const hayEnlaces = ATAJO_FICHAR || ATAJO_HORAS;
-  const { hoja } = abrirHoja('Clave para Atajos', `
-    <p class="pie">Guarda esta clave en tus atajos ahora: <strong>no se volverá a mostrar</strong>. Si la pierdes, crea otra.</p>
-    <div class="grupo">${fila('Clave', clave)}</div>
-    ${hayEnlaces ? `<p class="pie">Al instalar, Atajos te pide la clave: ya la tendrás copiada, solo hay que pegarla.</p>` : ''}
+  const peticion = (url, cuerpo) => `
+      <li>Acción <strong>Obtener contenido de URL</strong>. En URL pega la <em>URL</em> de este atajo.</li>
+      <li>Toca la flecha de la acción: <strong>Método</strong> POST.</li>
+      <li><strong>Encabezados</strong> (dos): <code>apikey</code> con el valor de <em>apikey</em> y <code>Content-Type</code> con <code>application/json</code>.</li>
+      <li><strong>Cuerpo de la solicitud</strong>: JSON. ${cuerpo}</li>
+      <li>Acción <strong>Obtener valor del diccionario</strong>: clave <code>mensaje</code>.</li>
+      <li>Acción <strong>Mostrar notificación</strong> con el <em>Valor del diccionario</em>.</li>`;
+  const { hoja } = abrirHoja('Atajos', `
+    ${clave ? `
+      ${nueva ? '<p class="pie">Clave nueva creada. Si tenías atajos con la anterior, cámbiala también en ellos.</p>' : ''}
+      <div class="grupo">${fila('Tu clave', clave)}</div>
+      <p class="pie">Puedes volver a verla aquí cuando quieras. Es solo tuya: quien la tenga puede fichar y guardar horas en tu cuenta.</p>`
+    : `<p class="pie naranja">Tu clave se creó antes de que la web pudiera guardarla, así que no se puede mostrar. Crea una nueva (botón «Crear una clave nueva») y a partir de entonces podrás verla aquí siempre.</p>`}
+    ${(ATAJO_FICHAR || ATAJO_HORAS) && clave ? '<p class="pie">Al instalar, Atajos te pide la clave: ya la tendrás copiada, solo hay que pegarla.</p>' : ''}
     ${instalar(ATAJO_FICHAR, 'Fichar', 'Ficha la entrada o la salida. Puedes ponerlo en el botón de Acción o pedírselo a Siri.')}
     ${instalar(ATAJO_HORAS, 'Horas', 'Se lanza desde Safari (Compartir) con la ventana de Totales abierta y guarda las horas del mes en Horas oficiales.')}
-    ${hayEnlaces ? '<details class="a-mano"><summary>Montar el atajo a mano</summary>' : '<h3>Cómo montar el atajo</h3>'}
-    <div class="grupo">
-      ${fila('URL', url)}
-      ${fila('apikey', SUPABASE_KEY)}
-    </div>
-    <ol class="pasos">
-      <li>Atajos → <strong>+</strong> → añade la acción <strong>Obtener contenido de URL</strong> y pega la <em>URL</em>.</li>
-      <li>Toca la flecha de la acción: <strong>Método</strong> POST.</li>
-      <li><strong>Encabezados</strong>: añade <code>apikey</code> con el valor de <em>apikey</em>, y <code>Content-Type</code> con <code>application/json</code>.</li>
-      <li><strong>Cuerpo de la solicitud</strong>: JSON. Añade un campo de texto <code>p_token</code> con la <em>Clave</em>.</li>
-      <li>Añade <strong>Obtener valor del diccionario</strong> con la clave <code>mensaje</code>.</li>
-      <li>Añade <strong>Mostrar notificación</strong> con ese valor. Llámalo «Fichar» y asígnalo al botón de Acción si quieres.</li>
-    </ol>${hayEnlaces ? '</details>' : ''}`);
-  for (const b of $$('[data-instalar]', hoja)) {
-    b.onclick = async () => {
-      try { await navigator.clipboard.writeText(clave); aviso('Clave copiada'); } catch { /* se pega a mano */ }
-      setTimeout(() => { window.location.href = b.dataset.instalar; }, 400);
-    };
-  }
+
+    <div class="grupo">${fila('apikey (la misma en los dos atajos)', SUPABASE_KEY)}</div>
+
+    <details class="a-mano" ${ATAJO_FICHAR ? '' : 'open'}><summary>Atajo «Fichar», paso a paso</summary>
+      <div class="grupo">${fila('URL', urlFichar)}</div>
+      <ol class="pasos">
+        <li>Atajos → <strong>+</strong>. Primera acción: <strong>Texto</strong>, con tu clave dentro (o <code>${HUECO_CLAVE}</code> si lo vas a compartir).</li>
+        ${peticion(urlFichar, 'Añade un campo de tipo <em>Texto</em> llamado <code>p_token</code> y como valor elige la variable <em>Texto</em> (la de la primera acción).')}
+        <li>Llámalo «Fichar». Si quieres, ponlo en el botón de Acción o en la pantalla de inicio.</li>
+      </ol>
+    </details>
+
+    <details class="a-mano"><summary>Atajo «Horas», paso a paso</summary>
+      <div class="grupo">${fila('URL', urlHoras)}</div>
+      <ol class="pasos">
+        <li>Abre tu atajo de Safari que lee los Totales (el de <strong>Ejecutar JavaScript en la página web</strong>). En sus detalles: <strong>Mostrar en hoja de compartir</strong>, entrada <em>Páginas web de Safari</em>.</li>
+        <li>Arriba del todo, añade la acción <strong>Texto</strong> con tu clave (o <code>${HUECO_CLAVE}</code> si lo vas a compartir).</li>
+        ${peticion(urlHoras, 'Dos campos de tipo <em>Texto</em>: <code>p_token</code> con la variable <em>Texto</em> y <code>p_datos</code> con <em>Resultado de JavaScript</em>.')}
+        <li>Uso: en Safari, abre la ventana de Totales del mes → Compartir → «Horas». El mes lo saca de la página; si no puede, guarda el mes pasado.</li>
+      </ol>
+    </details>
+
+    <details class="a-mano"><summary>Para compartir tus atajos con otras personas</summary>
+      <ol class="pasos">
+        <li>En la acción <strong>Texto</strong> deja exactamente <code>${HUECO_CLAVE}</code>, nunca tu clave: la pregunta de instalación propone lo que haya escrito.</li>
+        <li>Abre el atajo → toca ⓘ (abajo) → pestaña <strong>Configuración</strong> → <strong>Añadir pregunta</strong> → elige el campo de la acción Texto.</li>
+        <li>Pregunta: <code>Pega tu clave de TimiCal (Ajustes → Atajos)</code>. Valor por defecto: <code>${HUECO_CLAVE}</code>.</li>
+        <li>No hace falta preguntar nada más: la URL y la apikey son iguales para todos los que usan esta web.</li>
+        <li>Compartir → <strong>Copiar enlace de iCloud</strong>, y pásame el enlace para poner el botón de instalar aquí.</li>
+      </ol>
+    </details>`);
   for (const b of $$('[data-copiar]', hoja)) {
     b.onclick = async () => {
       try {
@@ -362,6 +391,12 @@ function mostrarInstruccionesAtajo(clave) {
       } catch {
         aviso('No se pudo copiar: mantén pulsado el texto.', 'error');
       }
+    };
+  }
+  for (const b of $$('[data-instalar]', hoja)) {
+    b.onclick = async () => {
+      try { await navigator.clipboard.writeText(clave); aviso('Clave copiada'); } catch { /* se pega a mano */ }
+      setTimeout(() => { window.location.href = b.dataset.instalar; }, 400);
     };
   }
 }

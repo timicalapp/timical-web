@@ -11,4 +11,4 @@ export const SUPABASE_KEY = 'sb_publishable_ipSQJXgvc8TMmDbktm5N3Q_PlppvG0G';
 export const ATAJO_FICHAR = '';
 export const ATAJO_HORAS = '';
 
-export const VERSION_WEB = '0.7.1';
+export const VERSION_WEB = '0.8.0';
