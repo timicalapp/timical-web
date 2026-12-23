@@ -7,6 +7,10 @@ on:
   schedule:
     - cron: "17 6 * * *"
   workflow_dispatch:
+    inputs:
+      dias:
+        description: Días sin cambios para dejar el registro vacío (0 = probarlo ahora)
+        default: '45'
 
 permissions:
   contents: read
@@ -25,3 +29,42 @@ jobs:
           fi
           curl -sS --fail -X POST "$URL/rest/v1/rpc/mantener_activo" \
             -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}'
+
+  # GitHub apaga las tareas programadas de un repositorio público si pasan 60 días
+  # sin actividad. Dos seguros: cada día se vuelven a activar (las que se hayan
+  # apagado a mano se respetan) y, si el último cambio tiene más de 45 días, se deja
+  # un registro vacío en main, que cuenta como actividad y no cambia nada.
+  seguir-activas:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      DIAS: ${{ inputs.dias || '45' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Mantener activas las tareas programadas
+        if: always()
+        run: |
+          set -euo pipefail
+          IDS=$(gh api "repos/$REPO/actions/workflows?per_page=100" \
+            --jq '.workflows[] | select(.path | startswith(".github/")) | select(.state == "active" or .state == "disabled_inactivity") | .id')
+          for id in $IDS; do gh api -X PUT "repos/$REPO/actions/workflows/$id/enable" --silent; done
+          echo "Tareas activas: $(echo "$IDS" | wc -w)"
+      - name: Dejar constancia si no ha habido cambios
+        if: ${{ !cancelled() && !github.event.repository.fork }}
+        run: |
+          set -euo pipefail
+          PASADOS=$(( ($(date +%s) - $(git log -1 --format=%ct)) / 86400 ))
+          echo "Días desde el último cambio: $PASADOS"
+          if [ "$PASADOS" -ge "$DIAS" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit --allow-empty -q -m "Mantener activas las tareas programadas"
+            git push -q
+            echo "Registro vacío subido."
+          fi

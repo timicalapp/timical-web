@@ -262,10 +262,9 @@ input[type=date], input[type=time] { color: var(--acento) !important; }
 .zona-fichar { display: flex; flex-direction: column; align-items: center; margin: 26px 0 10px; --color-estado: var(--acento); }
 .zona-fichar.en-curso { --color-estado: var(--rojo); }
 .burbuja-marco { position: relative; width: 236px; height: 236px; display: grid; place-items: center; }
-.anillo { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); fill: none; stroke-width: 3; stroke-linecap: round; }
+.anillo { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-width: 3; }
 .anillo circle { stroke: var(--relleno-suave); }
-.anillo .avance { stroke: transparent; }
-.en-curso .anillo .avance { stroke: var(--color-estado); }
+.en-curso .anillo circle { stroke: var(--color-estado); }
 .boton-fichar {
   position: relative; overflow: hidden; isolation: isolate;
   width: 200px; height: 200px; border-radius: 50%; padding: 0;
@@ -293,9 +292,6 @@ input[type=date], input[type=time] { color: var(--acento) !important; }
   font-size: 15px; font-weight: 600; color: var(--color-estado);
 }
 .situacion i { width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
-.en-curso .situacion i { animation: latido 2s ease-in-out infinite; }
-@keyframes latido { 50% { opacity: 0.3; } }
-.cronometro { margin: 4px 0 0; font-size: 44px; font-weight: 650; letter-spacing: -0.5px; line-height: 1.1; }
 .estado { margin: 4px 0 0; text-align: center; color: var(--secundario); }
 .estado strong { color: var(--texto); white-space: nowrap; }
 .tarjeta.turno .cifra { font-size: 24px; letter-spacing: -0.3px; }
@@ -604,7 +600,7 @@ a.enlace-grupo { display: block; color: inherit; text-decoration: none; }
 .muestra-color.punto { width: 14px; height: 14px; border-radius: 50%; background: var(--c); margin-right: 10px; }
 
 /* Cifras que no bailan: relojes, contadores, horas y tablas. */
-.cronometro, .cifra, .cifra-clave strong, .valor, .estado strong, .dato strong, .resumen-mes strong,
+.cifra, .cifra-clave strong, .valor, .estado strong, .dato strong, .resumen-mes strong,
 .fila-titulo, .codigo-horas, .fila > span:first-child, .fila small, .paso strong, input.numero, input[type=time], input[type=date] {
   font-variant-numeric: tabular-nums;
 }

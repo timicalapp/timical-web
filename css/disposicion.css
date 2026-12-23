@@ -97,7 +97,6 @@ main[data-vista=planificador] .grupo, .vista-listado .grupo { -webkit-backdrop-f
   .boton-fichar { width: 146px; height: 146px; font-size: 16px; gap: 6px; }
   .boton-fichar .ico { width: 32px; height: 32px; }
   .situacion { margin-top: 8px; }
-  .cronometro { font-size: 32px; }
 }
 
 @media (max-width: 359px) {

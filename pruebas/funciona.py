@@ -19,7 +19,7 @@ async def main():
     ok('22:00 entrada',await g.inner_text('#boton-fichar')=='Fichar entrada',await g.inner_text('#boton-fichar')); await toca()
     await ir('2026-12-17T02:00:00'); t=await g.inner_text('main')
     ok('2:00 sigue en curso y día 16','Fichar salida' in t and '16 de diciembre' in t and 'turno de noche' in t,t[:200])
-    ok('cronómetro 04:00',(await g.inner_text('#cronometro')).startswith('04:00:'),await g.inner_text('#cronometro')); await toca()
+    ok('sin cronómetro',await g.locator('#cronometro').count()==0); await toca()
     await ir('2026-12-17T03:00:00'); t=await g.inner_text('main'); ok('3:00 vuelta del descanso, mismo turno','Fichar entrada' in t and '16 de diciembre' in t,t[:200]); await toca()
     await ir('2026-12-17T07:00:00'); await toca()
     f=await g.evaluate("__T.fichajes.filter(f=>f.fecha>='2026-12-16').map(f=>[f.fecha,f.hora_inicio,f.hora_fin,f.horas_trabajadas])")

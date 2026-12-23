@@ -6,11 +6,10 @@ import { exportarCopia } from '../copia.js';
 import { icono } from '../iconos.js';
 import {
   $, esc, aviso, hoyIso, isoDia, deIsoDia, sumarDias, diaLargo, horaTexto, textoHoras,
-  minutosDeHoras, mensajeError, chevron, textoCronometro, ocupado
+  minutosDeHoras, mensajeError, chevron, ocupado
 } from '../util.js';
 
 const DIAS_COPIA = 30; // aviso si hace más que no se exporta una copia
-let reloj;
 let vez = 0;
 
 const lunesDe = (dia) => { const f = deIsoDia(dia); return isoDia(sumarDias(f, -((f.getDay() + 6) % 7))); };
@@ -81,7 +80,6 @@ export async function mostrar(contenedor) {
   const usuario = (await api.usuarioActual())?.id;
   const { fichajes: guardados, jornadas, ajustes, conexion } = await cargar(usuario);
   if (esta !== vez) return;
-  clearInterval(reloj);
 
   const hoy = hoyIso();
   const porEnviar = cola.pendientes(usuario);
@@ -135,14 +133,13 @@ export async function mostrar(contenedor) {
 
         <section class="zona-fichar ${abierto ? 'en-curso' : ''}">
           <div class="burbuja-marco">
-            <svg class="anillo" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="57"/><circle class="avance" cx="60" cy="60" r="57" pathLength="100" stroke-dasharray="0 100"/></svg>
+            <svg class="anillo" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="57"/></svg>
             <button class="boton-fichar ${abierto ? 'salida' : 'entrada'}" id="boton-fichar">
               ${icono(abierto ? 'salir' : 'entrar', { grosor: 2.2 })}
               <span>${abierto ? 'Fichar salida' : 'Fichar entrada'}</span>
             </button>
           </div>
           <p class="situacion"><i></i>${abierto ? 'Turno en curso' : (cerradosHoy.length ? 'Fuera · listo para volver a entrar' : 'Listo para fichar la entrada')}</p>
-          ${abierto ? '<p class="cronometro" id="cronometro" role="timer"></p>' : ''}
           <p class="estado">${abierto
             ? `Dentro desde las <strong>${horaTexto(abierto.hora_inicio)}</strong>${abierto.es_festivo ? ' · festivo' : ''}`
             : (cerradosHoy.length ? `${deNoche ? 'En este turno' : 'Hoy'} llevas <strong>${textoHoras(minutosHoyCerrados)}</strong>` : 'Aún no has fichado hoy')}</p>
@@ -172,22 +169,6 @@ export async function mostrar(contenedor) {
         </div>
       </div>
     </div>`;
-
-  if (abierto) {
-    const cronometro = $('#cronometro', contenedor);
-    const avance = $('.avance', contenedor);
-    const objetivo = (jornadaHoy?.minutos_trabajo || 480) * 60;
-    const actualizar = () => {
-      const segundos = Math.max(0, Math.floor((Date.now() - new Date(abierto.hora_inicio)) / 1000)) + minutosHoyCerrados * 60;
-      cronometro.textContent = textoCronometro(segundos);
-      avance.setAttribute('stroke-dasharray', `${Math.min(100, segundos / objetivo * 100).toFixed(2)} 100`);
-    };
-    actualizar();
-    reloj = setInterval(() => {
-      if (!document.body.contains(cronometro)) { clearInterval(reloj); return; }
-      actualizar();
-    }, 1000);
-  }
 
   $('#boton-fichar', contenedor).onclick = (e) => pulsar(contenedor, usuario, abierto ? 'salida' : 'entrada', e.currentTarget);
   $('#reintentar', contenedor)?.addEventListener('click', () => enviarPendientes());

@@ -108,12 +108,6 @@ export function textoHoras(minutos, { conSigno = false } = {}) {
   return `${signo}${Math.floor(abs / 60)}h ${String(abs % 60).padStart(2, '0')}min`;
 }
 
-/** 18753 segundos → "05:12:33". */
-export function textoCronometro(segundos) {
-  const dos = (n) => String(n).padStart(2, '0');
-  return `${dos(Math.floor(segundos / 3600))}:${dos(Math.floor(segundos / 60) % 60)}:${dos(segundos % 60)}`;
-}
-
 /** Minutos desde las 00:00 → "8:05". */
 export function textoReloj(minutos) {
   if (minutos == null) return '–';
