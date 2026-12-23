@@ -8,14 +8,8 @@
 import * as api from './api.js';
 import { leerIcs } from './ics.js';
 import { isoDia, hoyIso, sumarDias, inicioDia } from './util.js';
+import { minutosTrabajo, reglas as reglasDescanso } from './descansos.js';
 import { detectar as detectarCambios, registrar as registrarCambios, lista as listaCambios } from './cambiosHorario.js';
-
-/** Minutos a trabajar según la duración del evento, ya sin el descanso. */
-export function minutosTrabajo(duracion) {
-  if (duracion <= 360) return duracion;
-  if (duracion <= 480) return duracion - 30;
-  return duracion - 60;
-}
 
 /** ¿Este evento cuenta como turno? (CalendarService.pasaFiltroTrabajo) */
 export function pasaFiltro(evento, ajustes) {
@@ -137,9 +131,10 @@ async function sincronizarTrabajo(ajustes) {
   const { desde, hasta } = rango();
   const eventos = leerIcs(texto, { hasta }).filter((e) => e.inicio >= desde && e.inicio < hasta);
   const turnos = turnosPorDia(eventos, ajustes);
+  const descansos = reglasDescanso(ajustes);
   const filas = [...turnos.values()].map((t) => ({
     fecha: t.dia,
-    minutos_trabajo: minutosTrabajo(t.minutos),
+    minutos_trabajo: minutosTrabajo(t.minutos, t.dia, descansos),
     minutos_evento: t.minutos,
     importado_en: null,
     inicio: t.inicio.toISOString(),
@@ -251,6 +246,9 @@ async function actualizarLocalidad(ajustes) {
 }
 
 let enMarcha = null;
+
+/** Espera a que acabe la actualización en curso, si la hay (para no escribir a la vez). */
+export const sinActualizar = () => (enMarcha ?? Promise.resolve()).catch(() => {});
 
 /**
  * Actualiza todos los calendarios configurados. Cada uno por separado: si

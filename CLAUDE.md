@@ -45,6 +45,7 @@ ni fallos de seguridad sin resolver. Si algo así está pendiente, pon solo «ha
 - Mantén el formato de la copia de seguridad (`js/copia.js`): es el de la app de iPhone.
 - Los turnos que pasan de la medianoche son **un solo turno**, del día en que empiezan. La regla está
   repetida en `timical_dia_turno` (SQL) y `js/turnoNoche.js`: se cambian las dos a la vez.
+- El descanso que se resta a un turno sale siempre de `minutosTrabajo` (`js/descansos.js`), con la fecha del turno.
 - Los ajustes se guardan solo con lo que cambia (`api.guardarAjustes`), para no pisar otro dispositivo.
 - Colores siempre desde `css/temas.css`, con contraste de 4,5 o más en los cuatro temas.
 - Antes de publicar, pasa las pruebas de `pruebas/README.md` y mira las pantallas en móvil, iPad y ordenador.

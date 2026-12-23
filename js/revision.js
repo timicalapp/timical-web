@@ -4,7 +4,7 @@
 // (fechas ISO), así una copia de seguridad sirve en las dos y los avisos
 // marcados como revisados valen en ambas.
 import { isoDia, deIsoDia, sumarDias, hoyIso } from './util.js';
-import { minutosTrabajo } from './calendario.js';
+import { minutosTrabajo } from './descansos.js';
 import { contiene } from './periodo.js';
 
 export const CATEGORIAS = [
@@ -204,6 +204,7 @@ export function turnosMananaTarde(periodo, jornadas, fichajes, hoy = hoyIso()) {
  * @param p.festivos     Map día → nombre
  * @param p.diasLibres   Map día → tipo
  * @param p.tramos       tramosDe(ajustes)
+ * @param p.descansos    reglas(ajustes) de descansos.js
  * @param p.descansoMinimoHoras, p.turnoMinimoHoras
  * @param p.anterior     la última revisión con la misma clave (forma de la app) o null
  * @param p.revisados    Set de ids de avisos revisados
@@ -212,6 +213,7 @@ export function revisar(p) {
   const { periodo, jornadas, fichajes, festivos, diasLibres, tramos, anterior, revisados } = p;
   const ahora = p.ahora ?? new Date();
   const hoy = isoDia(ahora);
+  const descansos = p.descansos ?? [];
   const minimoDescanso = Math.round((p.descansoMinimoHoras ?? 12) * 60);
   const minimoTurno = Math.round((p.turnoMinimoHoras ?? 5) * 60);
 
@@ -230,7 +232,7 @@ export function revisar(p) {
     porDia.set(j.fecha, {
       dia: j.fecha, inicio, fin,
       minutosEvento: Math.max(0, Math.round((fin - inicio) / 60000)),
-      get minutosTrabajo() { return minutosTrabajo(this.minutosEvento); }
+      get minutosTrabajo() { return minutosTrabajo(this.minutosEvento, this.dia, descansos); }
     });
   }
   const todos = [...porDia.values()].sort((a, b) => a.inicio - b.inicio);

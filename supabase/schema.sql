@@ -313,7 +313,7 @@ declare
   franja text;
   nuevo_periodo text;
   festivo boolean;
-  minutos_evento integer;
+  descanso integer;
   tramos integer;
   nuevo_id uuid;
 begin
@@ -385,12 +385,13 @@ begin
     raise exception 'No coincide: la salida ya estaba fichada';
   end if;
 
-  -- Entrada: festivo y número de tramos (más de 6 h de evento = 2 tramos).
+  -- Entrada: festivo y número de tramos (si el turno lleva
+  -- descanso son 2; los minutos los pone la web, js/descansos.js).
   festivo := public.timical_es_festivo(p_user, dia);
-  select j.minutos_evento into minutos_evento
+  select j.minutos_evento - j.minutos_trabajo into descanso
   from public.jornadas_previstas j
   where j.user_id = p_user and j.fecha = dia;
-  tramos := case when coalesce(minutos_evento, 0) > 360 then 2 else 1 end;
+  tramos := case when coalesce(descanso, 0) > 0 then 2 else 1 end;
 
   franja := public.timical_franja(ahora, null, zona);
   nuevo_periodo := case when tramos <= 1 and franja <> 'Noche' then 'Turno' else franja end;

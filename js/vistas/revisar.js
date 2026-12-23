@@ -3,6 +3,7 @@ import * as api from '../api.js';
 import { sincronizar, mapaFestivos } from '../calendario.js';
 import { icono, iconoCirculo } from '../iconos.js';
 import { pdfRevision } from '../pdf.js';
+import { reglas as reglasDescanso } from '../descansos.js';
 import { compartirArchivo } from '../exportar.js';
 import { periodoQueContiene, desplazar, periodoPersonalizado, CALENDARIO_SEMANAS } from '../periodo.js';
 import {
@@ -65,7 +66,7 @@ async function mostrarInicio(contenedor) {
     <div class="pantalla">
       <div class="barra-nav">
         <a class="volver" href="#/ajustes">${icono('izquierda', { tam: 22, grosor: 2.4 })}Ajustes</a>
-        <a class="boton-redondo" href="#/jornada" aria-label="Jornada y normas">${icono('ajustes')}</a>
+        <a class="boton-redondo" href="#/jornada" aria-label="Jornada, descansos y normas">${icono('ajustes')}</a>
       </div>
       <h1>Revisar turnos</h1>
 
@@ -173,6 +174,7 @@ async function hacerRevision(ajustesPrevios) {
   const nueva = revisar({
     periodo, clave, jornadas, fichajes, festivos, diasLibres,
     tramos: tramosDe(ajustes),
+    descansos: reglasDescanso(ajustes),
     descansoMinimoHoras: ajustes.descansoMinimoHoras ?? 12,
     turnoMinimoHoras: ajustes.turnoMinimoHoras ?? 5,
     anterior: historial.find((r) => (r.clave ?? claveFechas(diaDe(r.inicio), diaDe(r.fin))) === clave) ?? null,

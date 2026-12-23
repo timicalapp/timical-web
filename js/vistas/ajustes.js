@@ -75,7 +75,7 @@ export async function mostrar(contenedor) {
         ${filaMenu('#/horas', 'reloj', '#5856d6', 'Horas oficiales', 'Horas por código de pago frente a lo fichado')}
         ${filaMenu('#/planificador', 'sol', '#007aff', 'Planificador de vacaciones', 'Elige tus semanas y lleva la cuenta')}
         ${filaMenu('#/revisar', 'revisar', '#34a853', 'Revisar turnos', 'Descansos, turnos cortos, días libres y horas')}
-        ${filaMenu('#/jornada', 'reloj', '#5856d6', 'Jornada y normas', '')}
+        ${filaMenu('#/jornada', 'reloj', '#5856d6', 'Jornada, descansos y normas', '')}
         ${filaMenu('#/colores', 'sol', '#ff9500', 'Colores', 'Los del calendario del Listado')}
       </div>
 

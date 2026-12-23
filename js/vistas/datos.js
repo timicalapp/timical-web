@@ -3,7 +3,7 @@
 // y recalcular las etiquetas Mañana / Tarde / Noche.
 import * as api from '../api.js';
 import * as csv from '../csvFichajes.js';
-import { minutosTrabajo } from '../calendario.js';
+import { minutosTrabajo, reglas as reglasDescanso } from '../descansos.js';
 import { icono } from '../iconos.js';
 import { $, esc, aviso, abrirHoja, confirmar, mensajeError, NOMBRES_MES } from '../util.js';
 
@@ -130,6 +130,7 @@ async function importarCsv(contenedor, archivo, existentes) {
   const fechas = lectura.fichajes.map((f) => f.fecha).sort();
   const jornadas = fechas.length ? await api.jornadasEntre(fechas[0], fechas.at(-1)) : [];
   const guardadas = new Map(jornadas.map((j) => [j.fecha, j]));
+  const descansos = reglasDescanso(await api.leerAjustes());
   const { hoja, cerrar } = abrirHoja('Importar fichajes', `
     <div class="grupo">
       <div class="fila"><span>Tramos en el archivo</span><span class="valor">${lectura.fichajes.length}</span></div>
@@ -151,7 +152,7 @@ async function importarCsv(contenedor, archivo, existentes) {
     const conDescanso = $('#con-descanso', hoja)?.checked;
     const r = [];
     for (const [fecha, minutos] of lectura.previstas) {
-      const trabajo = conDescanso ? minutosTrabajo(minutos) : minutos;
+      const trabajo = conDescanso ? minutosTrabajo(minutos, fecha, descansos) : minutos;
       const ex = guardadas.get(fecha);
       if (!ex || (ex.importado_en && ex.minutos_trabajo !== trabajo)) r.push({ fecha, minutos, trabajo, conDescanso });
     }

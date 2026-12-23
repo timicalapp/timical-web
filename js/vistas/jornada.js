@@ -5,6 +5,8 @@ import * as api from '../api.js';
 import { icono } from '../iconos.js';
 import { tramosDe, nombresDias, DIAS_SEMANA, nombreDia, textoHorasAviso, isoApp } from '../revision.js';
 import { CALENDARIO_SEMANAS } from '../periodo.js';
+import * as descansos from '../descansos.js';
+import { sinActualizar } from '../calendario.js';
 import { $, $$, esc, aviso, abrirHoja, confirmar, hoyIso, deIsoDia, mensajeError } from '../util.js';
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
@@ -14,6 +16,8 @@ function fechaLarga(dia) {
   return deIsoDia(dia).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
+const minutosTexto = (m) => (m ? textoHorasAviso(m) : 'Sin descanso');
+
 const horasTexto = (h) => textoHorasAviso(Math.round(h * 60));
 
 export async function mostrar(contenedor) {
@@ -21,12 +25,15 @@ export async function mostrar(contenedor) {
   const tramos = tramosDe(ajustes);
   const descanso = ajustes.descansoMinimoHoras ?? 12;
   const turnoMinimo = ajustes.turnoMinimoHoras ?? 5;
+  const reglas = descansos.reglas(ajustes);
+  const enVigor = descansos.reglaPara(hoyIso(), reglas);
+  const resumenRegla = (r) => descansos.TIPOS.map((t) => minutosTexto(r[t.id])).join(' · ');
   const fiscal = ajustes.mesInicioFiscal ?? CALENDARIO_SEMANAS;
 
   contenedor.innerHTML = `
     <div class="pantalla">
       <div class="barra-nav"><a class="volver" href="javascript:history.back()">${icono('izquierda', { tam: 22, grosor: 2.4 })}Atrás</a></div>
-      <h1>Jornada y normas</h1>
+      <h1>Jornada, descansos y normas</h1>
 
       <h2 class="titulo-grupo">Tu jornada</h2>
       <div class="grupo">
@@ -40,6 +47,22 @@ export async function mostrar(contenedor) {
       </div>
       <button class="boton ancho" id="nuevo-tramo">${icono('mas')}${tramos.length ? 'Mi jornada cambia desde…' : 'Poner mi jornada'}</button>
       <p class="pie">Si te cambian la jornada o te dan horas, añade una nueva desde ese día: las semanas anteriores se siguen revisando con la que tenías.</p>
+
+      <h2 class="titulo-grupo">Descanso de cada turno</h2>
+      <div class="grupo">
+        ${descansos.TIPOS.map((t) => `<div class="fila"><span>${t.titulo}</span><span class="valor" data-descanso="${t.id}">${minutosTexto(enVigor[t.id])}</span></div>`).join('')}
+      </div>
+      ${reglas.length ? `<div class="grupo">
+        ${[...reglas].reverse().map((r) => `
+          <button class="fila enlace-fila" data-regla="${r.desde}">
+            <span><strong>Desde el ${esc(fechaLarga(r.desde))}</strong>
+              <small class="secundario">${resumenRegla(r)}${r === enVigor ? ' · en vigor' : r.desde > hoyIso() ? ' · aún no ha empezado' : ''}</small></span>
+            <span class="valor">${icono('derecha', { tam: 15, grosor: 2.4, clase: 'chevron' })}</span>
+          </button>`).join('')}
+        <div class="fila"><span>Antes<small class="secundario">${resumenRegla(descansos.DE_SERIE)}${enVigor === descansos.DE_SERIE ? ' · en vigor' : ''}</small></span></div>
+      </div>` : ''}
+      <button class="boton ancho" id="nueva-regla">${icono('mas')}Cambiar los descansos desde…</button>
+      <p class="pie">Es lo que se resta a la duración del turno para saber tus horas a trabajar. Cuenta en lo previsto, el Overtime, el Resumen y «Revisar turnos». Los turnos anteriores a la fecha que elijas no cambian.</p>
 
       <h2 class="titulo-grupo">Normas que se comprueban</h2>
       <div class="grupo formulario">
@@ -82,6 +105,11 @@ export async function mostrar(contenedor) {
     aviso('Guardado');
   };
 
+  $('#nueva-regla', contenedor).onclick = () => editarRegla(contenedor, { ...enVigor, desde: hoyIso() }, false);
+  for (const b of $$('[data-regla]', contenedor)) {
+    b.onclick = () => editarRegla(contenedor, reglas.find((r) => r.desde === b.dataset.regla), true);
+  }
+
   $('#nuevo-tramo', contenedor).onclick = () => {
     const ultimo = tramos[tramos.length - 1];
     editarTramo(contenedor, {
@@ -94,6 +122,54 @@ export async function mostrar(contenedor) {
   for (const b of $$('[data-tramo]', contenedor)) {
     b.onclick = () => editarTramo(contenedor, { ...tramos.find((t) => t.id === b.dataset.tramo) }, false);
   }
+}
+
+function editarRegla(contenedor, regla, guardada) {
+  const { hoja, cerrar } = abrirHoja(guardada ? 'Descansos' : 'Cambiar los descansos', `
+    <form id="form-regla">
+      <div class="grupo formulario">
+        <label class="fila"><span>Desde</span><input type="date" name="desde" value="${regla.desde}" required></label>
+      </div>
+      <h2 class="titulo-grupo">Minutos de descanso</h2>
+      <div class="grupo formulario">
+        ${descansos.TIPOS.map((t) => `
+          <label class="fila"><span>${t.titulo}</span><input type="number" inputmode="numeric" name="${t.id}" value="${regla[t.id]}" min="0" max="${descansos.MAXIMO}" step="1" required class="numero"></label>`).join('')}
+      </div>
+      <p class="pie">Pon 0 si ese turno no lleva descanso.</p>
+      <button class="boton principal ancho" type="submit">${icono('check')}Guardar</button>
+      ${guardada ? '<button class="boton peligro ancho" type="button" id="borrar-regla">Borrar este cambio</button>' : ''}
+    </form>`);
+
+  // Se guarda la regla y después se corrigen los turnos ya guardados desde la
+  // primera fecha afectada (la de antes o la nueva).
+  const aplicar = async (nueva, boton) => {
+    boton.disabled = true;
+    try {
+      await sinActualizar();
+      const lista = descansos.reglas(await api.leerAjustes({ forzar: true }))
+        .filter((r) => !(guardada && r.desde === regla.desde) && r.desde !== nueva?.desde);
+      if (nueva) lista.push(nueva);
+      await api.guardarAjustesApp({ [descansos.CLAVE]: lista.length ? JSON.stringify(lista) : null });
+      const reglas = descansos.reglas(await api.leerAjustes());
+      const desde = [guardada ? regla.desde : null, nueva?.desde].filter(Boolean).sort()[0];
+      const filas = descansos.recalcular(await api.jornadasEntre(desde, '9999-12-31'), reglas);
+      if (filas.length) await api.guardarJornadas(filas);
+      cerrar();
+      aviso(filas.length ? `Guardado. ${filas.length === 1 ? '1 turno corregido' : `${filas.length} turnos corregidos`}.` : 'Guardado');
+      mostrar(contenedor);
+    } catch (error) {
+      aviso(mensajeError(error), 'error');
+      boton.disabled = false;
+    }
+  };
+  $('#form-regla', hoja).onsubmit = (e) => {
+    e.preventDefault();
+    const datos = new FormData(e.target);
+    aplicar({ desde: String(datos.get('desde')), ...Object.fromEntries(descansos.TIPOS.map((t) => [t.id, Number(datos.get(t.id))])) }, e.submitter ?? $('[type=submit]', hoja));
+  };
+  $('#borrar-regla', hoja)?.addEventListener('click', (e) => {
+    if (confirmar('¿Borrar este cambio? Los turnos desde ese día volverán a contarse con el descanso anterior.')) aplicar(null, e.currentTarget);
+  });
 }
 
 function editarTramo(contenedor, tramo, nuevo) {
