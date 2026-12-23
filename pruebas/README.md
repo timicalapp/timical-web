@@ -12,4 +12,4 @@ bash sql.sh               # funciones de supabase/schema.sql (PostgreSQL 16 loca
 python3 copia_eq.py       # copias de seguridad automáticas (PostgreSQL 16 local)
 ```
 
-Todas las líneas deben salir con ✓. Tras cambiar la web, vuelve a ejecutar `montar.sh`.
+Todas las líneas deben salir con ✓. Si `copia_eq.py` se corta a medias, cierra su PostgreSQL (puerto 5499) antes de repetirla. Tras cambiar la web, vuelve a ejecutar `montar.sh`.
