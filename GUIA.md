@@ -168,7 +168,12 @@ Si **Sync fork** dice que hay conflictos, no pulses *Discard commits*: borraría
 
 ### Copias de seguridad
 
-Tus datos están solo en tu Supabase. Exporta una copia de vez en cuando: **Ajustes → Copia de seguridad → Exportar**. Guárdala en Archivos o en iCloud. Se puede importar tanto en la web como en la app de iPhone.
+Hay dos copias automáticas, y las dos se restauran en **Ajustes → Importar copia**:
+
+- **GitHub**: la tarea *Copia de seguridad semanal* se hace sola cada lunes y se guarda 90 días en **Actions**, cifrada con la contraseña de tu base de datos (paso 4). Sin esa contraseña no se puede abrir.
+- **Atajos**: guarda una copia cada semana en iCloud Drive. Se monta una vez con los pasos de **Ajustes → Copias automáticas**.
+
+También puedes hacerla a mano: **Ajustes → Copia de seguridad → Exportar**. Guárdala en Archivos o en iCloud. Se puede importar tanto en la web como en la app de iPhone.
 
 ### Problemas frecuentes
 

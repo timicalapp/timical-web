@@ -1,0 +1,35 @@
+# Copia de seguridad semanal de los datos. Se guarda 90 días en Actions, SIEMPRE
+# cifrada con la contraseña de la base de datos (el repositorio puede ser público).
+# Para usarla: descarga la última, descomprímela y elígela en
+# TimiCal > Ajustes > Importar copia; te pedirá esa contraseña.
+name: Copia de seguridad semanal
+
+on:
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: copia
+  cancel-in-progress: false
+
+jobs:
+  copia:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar psql
+        run: command -v psql > /dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client > /dev/null)
+      - name: Hacer, cifrar y comprobar la copia
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: python3 .github/scripts/copia.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: copia-timical-${{ github.run_number }}
+          path: copias/*.timical
+          if-no-files-found: error
+          retention-days: 90

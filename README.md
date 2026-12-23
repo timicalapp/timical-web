@@ -12,7 +12,7 @@ Ficha, revisa tus turnos, planifica las vacaciones y lleva la cuenta de tus hora
 ![Supabase](https://img.shields.io/badge/datos-Supabase-3ECF8E?style=flat-square&logo=supabase&logoColor=white)
 ![GitHub Pages](https://img.shields.io/badge/web-GitHub_Pages-222222?style=flat-square&logo=github&logoColor=white)
 ![Gratis](https://img.shields.io/badge/coste-0_€-34C759?style=flat-square)
-![Versión](https://img.shields.io/badge/versión-0.10-8E8E93?style=flat-square)
+![Versión](https://img.shields.io/badge/versión-0.11-8E8E93?style=flat-square)
 
 [**Tener tu propia copia**](GUIA.md) · [Qué incluye](#qué-incluye) · [Cómo funciona](#cómo-funciona) · [Privacidad](#privacidad-y-seguridad)
 
@@ -48,7 +48,7 @@ Usa el mismo formato de copia de seguridad que la app de iPhone, así que los da
 | 🧭 **Planificador** | Marca las semanas del año por tipo, con contadores, normas y avisos, la propuesta a la empresa y lo que te conceden, los días sin cole y el **PDF de la propuesta**. Comparte la plantilla con tus compañeros. |
 | 🧾 **Horas oficiales** | Las horas por código de pago de cada mes frente a lo fichado. A mano, pegando texto o con un atajo que lee una captura con Apple Intelligence. |
 | 🎨 **Apariencia** | Liquid Glass o Normal, claro, oscuro o automático, y barra de navegación que se contrae. Se guarda en tu cuenta para todos tus dispositivos. |
-| 🛠️ **Tus datos** | Copias de seguridad, importar fichajes desde CSV, borrar un mes o la última importación, colores del calendario y primeros pasos para empezar. |
+| 🛠️ **Tus datos** | Copias de seguridad (a mano, cada semana en iCloud con un atajo y cada semana en GitHub, cifradas), importar fichajes desde CSV, borrar un mes o la última importación, colores del calendario y primeros pasos para empezar. |
 
 <details>
 <summary><b>Más pantallas</b></summary>
@@ -124,7 +124,7 @@ En una copia solo se toca `js/config.js`. Lo que mantiene el repositorio origina
 │   ├── calculos.js, revision.js, …           Las cuentas (Resumen, Overtime, revisión)
 │   └── vistas/                               Una pantalla por archivo
 ├── supabase/schema.sql                       Tablas, reglas de seguridad y funciones
-├── .github/workflows/                        Actualizar la base de datos · mantenerla activa
+├── .github/workflows/                        Actualizar la base de datos · mantenerla activa · copia semanal cifrada
 ├── GUIA.md                                   Cómo tener tu propia copia
 └── docs/imagenes/                            Las imágenes de esta página
 ```

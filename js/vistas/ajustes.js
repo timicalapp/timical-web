@@ -8,7 +8,7 @@ import { medidas } from '../pantalla.js';
 import { apariencia, cambiar as cambiarApariencia } from '../apariencia.js';
 import { pendientes } from '../cola.js';
 import { TIPOS_DIA_LIBRE } from '../calculos.js';
-import { leerCopia, resumenCopia, restaurar, exportarCopia } from '../copia.js';
+import { leerCopia, resumenCopia, restaurar, exportarCopia, estaCifrada, descifrar } from '../copia.js';
 import {
   $, $$, esc, aviso, abrirHoja, confirmar, isoDia, deIsoDia, sumarDias, hoyIso,
   diaCorto, fijarEstiloHoras, mensajeError, ocupado
@@ -137,12 +137,21 @@ export async function mostrar(contenedor) {
 
       <h2 class="titulo-grupo">Copia de seguridad</h2>
       <div class="grupo">
-        <label class="fila enlace-fila"><span>Importar copia de la app de iPhone</span><span class="valor">${icono('derecha', { tam: 15, grosor: 2.4, clase: 'chevron' })}</span>
-          <input type="file" id="importar" accept=".json,application/json" hidden></label>
+        <label class="fila enlace-fila"><span>Importar copia<small class="secundario">De esta web, de la app de iPhone o de las automáticas</small></span><span class="valor">${icono('derecha', { tam: 15, grosor: 2.4, clase: 'chevron' })}</span>
+          <input type="file" id="importar" accept=".json,.timical,application/json,application/octet-stream" hidden></label>
         <button class="fila enlace-fila" id="exportar"><span>Exportar copia</span><span class="valor">${icono('derecha', { tam: 15, grosor: 2.4, clase: 'chevron' })}</span></button>
         <a class="fila enlace-fila" href="#/datos"><span>Gestionar datos<small class="secundario">Borrar un mes o la última importación, importar fichajes desde CSV</small></span><span class="valor">${icono('derecha', { tam: 15, grosor: 2.4, clase: 'chevron' })}</span></a>
       </div>
-      <p class="pie">La copia usa el mismo formato que la app de iPhone: se puede pasar de una a otra en los dos sentidos.</p>
+      <p class="pie">${ajustes.ultimaCopia ? `Última copia exportada: ${fechaHora(ajustes.ultimaCopia)}. ` : ''}Usa el mismo formato que la app de iPhone: se puede pasar de una a otra en los dos sentidos.</p>
+
+      <h2 class="titulo-grupo">Copias automáticas</h2>
+      <div class="grupo formulario">
+        <label class="fila"><span>Copias con el atajo<small class="secundario">Permite que tu clave de Atajos descargue tus datos</small></span>
+          <input type="checkbox" class="interruptor" id="copia-atajo" ${ajustes.copiaAtajo === true ? 'checked' : ''} ${claveCreada ? '' : 'disabled'}></label>
+        <button class="fila enlace-fila" id="ver-copia-atajo" type="button"><span class="acento">Cómo montar el atajo semanal</span><span class="valor">${icono('derecha', { tam: 15, grosor: 2.4, clase: 'chevron' })}</span></button>
+        <button class="fila enlace-fila" id="ver-copia-github" type="button"><span class="acento">Copia semanal en GitHub</span><span class="valor">${icono('derecha', { tam: 15, grosor: 2.4, clase: 'chevron' })}</span></button>
+      </div>
+      <p class="pie">${claveCreada ? 'El atajo guarda una copia en iCloud Drive cada semana, sin hacer nada.' : 'Para usar el atajo, crea antes la clave para Atajos, aquí arriba.'} La de GitHub se hace sola los lunes.</p>
 
       <h2 class="titulo-grupo">Cuenta</h2>
       <div class="grupo">
@@ -243,6 +252,19 @@ export async function mostrar(contenedor) {
       aviso(mensajeError(error), 'error');
     }
   };
+
+  $('#copia-atajo', contenedor).onchange = async (e) => {
+    const activar = e.target.checked;
+    try {
+      await api.guardarAjustes({ copiaAtajo: activar });
+      aviso(activar ? 'Copias con el atajo activadas' : 'El atajo ya no puede descargar tus datos');
+    } catch (error) {
+      e.target.checked = !activar;
+      aviso(mensajeError(error), 'error');
+    }
+  };
+  $('#ver-copia-atajo', contenedor).onclick = () => instruccionesCopiaAtajo(fichaClave?.clave ?? null);
+  $('#ver-copia-github', contenedor).onclick = instruccionesCopiaGithub;
 
   $('#diagnostico', contenedor).onclick = mostrarDiagnostico;
 
@@ -522,11 +544,91 @@ function mostrarInstruccionesAtajo(clave, { nueva = false } = {}) {
   }
 }
 
-/** Importa una copia de la app de iPhone (también desde Primeros pasos). */
+function instruccionesCopiaAtajo(clave) {
+  const copiar = (titulo, valor) => `
+    <div class="fila columna copiable"><span>${titulo}</span><code>${esc(valor)}</code>
+      <button class="enlace" type="button" data-copiar="${esc(valor)}">Copiar</button></div>`;
+  const { hoja } = abrirHoja('Copia con Atajos', `
+    <p class="pie">Se monta una vez, en unos 5 minutos. Antes, activa «Copias con el atajo» en la pantalla anterior.</p>
+    ${clave ? `<div class="grupo">
+      ${copiar('1 · Dirección', `${SUPABASE_URL}/rest/v1/rpc/copia_con_token`)}
+      ${copiar('2 · apikey', SUPABASE_KEY)}
+      ${copiar('3 · Tu clave (p_token)', clave)}
+    </div>
+    <p class="pie">La clave es solo tuya: no compartas este atajo con nadie.</p>` : '<p class="pie naranja">No se puede mostrar tu clave. Crea una nueva en Ajustes → Atajos y vuelve aquí.</p>'}
+    <h2 class="titulo-grupo">El atajo</h2>
+    <ol class="pasos">
+      <li>Atajos → <strong>+</strong> → llámalo «Copia TimiCal».</li>
+      <li>Acción <strong>Obtener contenido de URL</strong>. Pega la <strong>dirección</strong> (1).</li>
+      <li>Toca su flecha: <strong>Método</strong> POST. En <strong>Encabezados</strong>, añade <code>apikey</code> con el texto 2.</li>
+      <li><strong>Cuerpo de la solicitud</strong>: JSON. Añade un campo de tipo Texto: <code>p_token</code> con el texto 3.</li>
+      <li>Acción <strong>Formatear fecha</strong>: <em>Fecha actual</em>, formato <em>Personalizado</em> <code>yyyy-MM-dd</code>.</li>
+      <li>Acción <strong>Definir nombre</strong>: a <em>Contenido de la URL</em>, ponle <code>TimiCal-</code> seguido de la <em>Fecha formateada</em> y <code>.json</code>.</li>
+      <li>Acción <strong>Guardar archivo</strong>. Toca su flecha, desactiva <strong>Preguntar dónde guardar</strong> y elige una carpeta de iCloud Drive.</li>
+      <li>Pulsa ▶ una vez y acepta los permisos. Tiene que aparecer el archivo en esa carpeta.</li>
+    </ol>
+    <h2 class="titulo-grupo">Que se haga solo</h2>
+    <ol class="pasos">
+      <li>Atajos → <strong>Automatización</strong> → <strong>+</strong> → <strong>Hora del día</strong>.</li>
+      <li>Elige la hora, <strong>Semanalmente</strong> y un día.</li>
+      <li>Marca <strong>Ejecutar inmediatamente</strong> y elige «Copia TimiCal».</li>
+    </ol>
+    <p class="pie">Para restaurarla: Ajustes → Importar copia, y elige el archivo.</p>`);
+  for (const b of $$('[data-copiar]', hoja)) {
+    b.onclick = () => navigator.clipboard.writeText(b.dataset.copiar).then(() => aviso('Copiado'), () => aviso('No se pudo copiar: mantén pulsado el texto.', 'error'));
+  }
+}
+
+function instruccionesCopiaGithub() {
+  abrirHoja('Copia en GitHub', `
+    <p class="pie">Se hace sola cada lunes de madrugada y se guarda 90 días. Va cifrada con la <strong>contraseña de tu base de datos</strong> de Supabase: guárdala bien, porque sin ella no se puede abrir.</p>
+    <h2 class="titulo-grupo">Para restaurarla</h2>
+    <ol class="pasos">
+      <li>En GitHub, abre tu repositorio → <strong>Actions</strong> → <strong>Copia de seguridad semanal</strong>.</li>
+      <li>Abre la última con ✓ y, abajo, en <strong>Artifacts</strong>, descarga la copia. En el iPhone, hazlo desde Safari con tu sesión iniciada.</li>
+      <li>En Archivos, toca el .zip para descomprimirlo.</li>
+      <li>Aquí, <strong>Importar copia</strong>: elige el archivo <code>.timical</code> y escribe la contraseña.</li>
+    </ol>
+    <p class="pie">Si algún día cambias la contraseña de la base de datos, las copias antiguas se abren con la de entonces.</p>`);
+}
+
+/** Pide la contraseña de una copia cifrada. Devuelve el texto de la copia o null si se cancela. */
+function abrirCifrada(bytes) {
+  return new Promise((resolver) => {
+    const { hoja, cerrar } = abrirHoja('Copia cifrada', `
+      <form id="form-clave">
+        <div class="grupo formulario"><label class="fila columna"><span>Contraseña de la base de datos</span>
+          <input type="password" name="clave" autocomplete="off" required></label></div>
+        <p class="pie">La de tu proyecto de Supabase cuando se hizo la copia. No se guarda ni se envía a ningún sitio.</p>
+        <button class="boton principal ancho" type="submit">Abrir la copia</button>
+      </form>`);
+    hoja.closest('.hoja-fondo').addEventListener('click', (e) => {
+      if (e.target.matches('.hoja-fondo, [data-cerrar]')) resolver(null);
+    });
+    $('#form-clave', hoja).onsubmit = async (e) => {
+      e.preventDefault();
+      const libre = ocupado($('button[type=submit]', hoja));
+      try {
+        const texto = await descifrar(bytes, String(new FormData(e.target).get('clave')));
+        cerrar();
+        resolver(texto);
+      } catch (error) {
+        aviso(mensajeError(error), 'error');
+      } finally {
+        libre();
+      }
+    };
+  });
+}
+
+/** Importa una copia (también desde Primeros pasos). */
 export async function importarCopia(archivo, alTerminar) {
   if (!archivo) return;
   try {
-    const copia = leerCopia(await archivo.text());
+    const bytes = new Uint8Array(await archivo.arrayBuffer());
+    const contenido = estaCifrada(bytes) ? await abrirCifrada(bytes) : new TextDecoder().decode(bytes);
+    if (contenido == null) return;
+    const copia = leerCopia(contenido);
     const r = resumenCopia(copia);
     const fecha = r.creada ? r.creada.toLocaleString('es-ES') : 'fecha desconocida';
     if (!confirmar(`Copia del ${fecha}\n\n${r.fichajes} fichajes · ${r.jornadas} turnos · ${r.diasLibres} días libres · ${r.festivos} festivos · ${r.horas} registros de horas\n\nSe SUSTITUIRÁN todos los datos de la web por los de la copia. ¿Seguir?`)) return;

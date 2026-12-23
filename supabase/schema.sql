@@ -870,5 +870,132 @@ $$;
 revoke all on function public.calendario_ics(text) from public;
 grant execute on function public.calendario_ics(text) to anon, authenticated;
 
+-- ---------------------------------------------------------------------
+-- Copias de seguridad automáticas. timical_copia devuelve lo mismo que
+-- Ajustes > Exportar copia (js/copia.js, crearCopia), así que se restaura
+-- igual, en la web o en la app de iPhone. La usan:
+--   · el atajo «Copia TimiCal», con tu clave (si lo permites en Ajustes), y
+--   · la tarea semanal de GitHub, que la guarda cifrada.
+-- ---------------------------------------------------------------------
+create or replace function public.timical_iso(t timestamptz)
+returns text
+language sql
+immutable
+as $$
+  select to_char(t at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"');
+$$;
+
+-- La app guarda algunos datos como JSON en base64 dentro de la copia.
+create or replace function public.timical_b64(j jsonb)
+returns text
+language sql
+immutable
+as $$
+  select case when j is null or jsonb_typeof(j) = 'null' or (jsonb_typeof(j) = 'array' and jsonb_array_length(j) = 0) then null
+    else translate(encode(convert_to(j::text, 'UTF8'), 'base64'), E'\n', '') end;
+$$;
+
+create or replace function public.timical_copia(p_user uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  a jsonb;
+  zona text;
+  app jsonb;
+  revisiones jsonb;
+begin
+  select datos into a from public.ajustes where user_id = p_user;
+  a := coalesce(a, '{}'::jsonb);
+  zona := coalesce(nullif(a ->> 'zona', ''), 'Europe/Madrid');
+  if not exists (select 1 from pg_timezone_names where name = zona) then
+    zona := 'Europe/Madrid';
+  end if;
+  app := case when jsonb_typeof(a -> 'ajustesApp') = 'object' then a -> 'ajustesApp' else '{}'::jsonb end
+    || jsonb_strip_nulls(jsonb_build_object(
+      'trabajo.filtroTexto', a -> 'filtroTexto',
+      'trabajo.ignorarTodoElDia', a ->> 'ignorarTodoElDia',
+      'periodos.inicioAnioFiscal', a ->> 'mesInicioFiscal'));
+  select jsonb_agg(r.datos order by r.datos ->> 'hecha' desc) into revisiones
+  from public.revisiones_turnos r where r.user_id = p_user;
+
+  return jsonb_build_object(
+    'version', 1,
+    'creada', timical_iso(now()),
+    'fichajes', coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+        'fecha', timical_iso(f.fecha::timestamp at time zone zona), 'tipo', f.tipo,
+        'horaInicio', timical_iso(f.hora_inicio), 'horaFin', timical_iso(f.hora_fin),
+        'horasTrabajadas', f.horas_trabajadas, 'periodo', f.periodo, 'esFestivo', f.es_festivo,
+        'notas', f.notas, 'importadoEn', timical_iso(f.importado_en))) order by f.fecha, f.hora_inicio)
+      from public.fichajes f where f.user_id = p_user), '[]'::jsonb),
+    'festivosPersonalizados', coalesce((select jsonb_agg(jsonb_build_object(
+        'fecha', timical_iso(f.fecha::timestamp at time zone zona), 'titulo', f.titulo, 'eliminado', f.eliminado) order by f.fecha)
+      from public.festivos_personalizados f where f.user_id = p_user), '[]'::jsonb),
+    'objetivos', coalesce((select jsonb_agg(jsonb_build_object(
+        'anio', o.anio, 'horasAnuales', o.horas_anuales, 'objetivoFestivos', o.objetivo_festivos,
+        'objetivoDiasVacaciones', o.objetivo_dias_vacaciones, 'objetivoFinesDeSemana', o.objetivo_fines_de_semana,
+        'objetivoCompensacionFestivos', o.objetivo_compensacion_festivos, 'objetivoCierreEspecial', o.objetivo_cierre_especial) order by o.anio)
+      from public.objetivos o where o.user_id = p_user), '[]'::jsonb),
+    'registrosUKG', coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+        'anio', r.anio, 'mes', r.mes, 'codigo', r.codigo, 'horasDecimales', r.horas_decimales,
+        'importadoEn', timical_iso(r.importado_en))) order by r.anio, r.mes, r.codigo)
+      from public.registros_horas r where r.user_id = p_user), '[]'::jsonb),
+    'diasLibres', coalesce((select jsonb_agg(jsonb_build_object(
+        'fecha', timical_iso(d.fecha::timestamp at time zone zona), 'tipo', d.tipo) order by d.fecha, d.tipo)
+      from public.dias_libres d where d.user_id = p_user), '[]'::jsonb),
+    'jornadasPrevistas', coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+        'fecha', timical_iso(j.fecha::timestamp at time zone zona), 'minutosTrabajo', j.minutos_trabajo,
+        'minutosEvento', j.minutos_evento, 'importadoEn', timical_iso(j.importado_en),
+        'inicio', timical_iso(j.inicio), 'fin', timical_iso(j.fin))) order by j.fecha)
+      from public.jornadas_previstas j where j.user_id = p_user), '[]'::jsonb),
+    'ajustes', app
+  ) || jsonb_strip_nulls(jsonb_build_object(
+    'planificadorCalendarios', a -> 'copiaExtra' -> 'planificadorCalendarios',
+    'jornadaTramos', timical_b64(a -> 'jornadaTramos'),
+    'descansoMinimoHoras', a -> 'descansoMinimoHoras',
+    'turnoMinimoHoras', a -> 'turnoMinimoHoras',
+    'revisionesTurnos', timical_b64(revisiones),
+    'avisosRevisados', nullif(a ->> 'avisosRevisados', ''),
+    'planificador', timical_b64(a -> 'planificador'),
+    'cambiosHorario', timical_b64(a -> 'cambiosHorario')));
+end;
+$$;
+revoke all on function public.timical_copia(uuid) from public, anon, authenticated;
+
+-- Desde el atajo semanal. Solo si «Copias con el atajo» está activado en
+-- Ajustes: sin eso, la clave de los atajos no puede leer nada.
+create or replace function public.copia_con_token(p_token text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  usuario uuid;
+begin
+  if p_token is null or length(p_token) < 20 then
+    raise exception 'Clave no válida';
+  end if;
+  select user_id into usuario
+  from public.tokens_atajo
+  where token_hash = encode(extensions.digest(p_token, 'sha256'), 'hex');
+  if usuario is null then
+    raise exception 'Clave no válida';
+  end if;
+  if not exists (select 1 from public.ajustes where user_id = usuario and datos -> 'copiaAtajo' = 'true'::jsonb) then
+    raise exception 'Activa antes las copias con el atajo en Ajustes > Copia de seguridad';
+  end if;
+  update public.ajustes
+  set datos = (datos - 'copiaPospuesta') || jsonb_build_object('ultimaCopia', timical_iso(now()))
+  where user_id = usuario;
+  return public.timical_copia(usuario);
+end;
+$$;
+revoke all on function public.copia_con_token(text) from public;
+grant execute on function public.copia_con_token(text) to anon, authenticated;
+
 -- Que la API vea al momento las tablas y funciones nuevas.
 notify pgrst, 'reload schema';
