@@ -4,7 +4,8 @@ import { supabase, configurado } from './api.js';
 import { sincronizarSiToca } from './calendario.js';
 import { fijarEstiloHoras, aviso, esc, mensajeError, $ } from './util.js';
 import * as apariencia from './apariencia.js';
-import { iniciar as iniciarBarra } from './barra.js';
+import { iniciar as iniciarBarra, globo } from './barra.js';
+import { sinVer } from './cambiosHorario.js';
 import * as login from './vistas/login.js';
 import * as fichar from './vistas/fichar.js';
 import * as listado from './vistas/listado.js';
@@ -27,6 +28,13 @@ const contenido = $('#contenido');
 const barra = $('#pestanas');
 
 const movimientoBarra = iniciarBarra(contenido, barra);
+
+// Globo en «Resumen» mientras haya cambios de turnos sin ver. Se actualiza
+// cada vez que se leen o se guardan los ajustes, vengan de donde vengan.
+document.addEventListener('ajustes', (e) => {
+  const n = sinVer(e.detail).length;
+  globo(barra.querySelector('[data-vista=resumen]'), n, n === 1 ? '1 cambio de turno sin ver' : `${n} cambios de turno sin ver`);
+});
 
 let sesionLista = false;
 let pantalla = null; // el hueco de la pantalla que se ve
@@ -115,7 +123,7 @@ async function prepararSesion() {
     sincronizarSiToca().then((r) => {
       if (!r) return;
       if (r.errores?.trabajo) aviso('No se pudo leer el calendario del trabajo. Revisa la URL en Ajustes › Calendarios.', 'error');
-      refrescar('fichar');
+      refrescar('fichar', 'resumen');
     }).catch((error) => aviso(error.message, 'error'));
   } catch (error) {
     console.error(error);
@@ -164,7 +172,7 @@ async function arrancar() {
       return apariencia.sincronizar(datos);
     }).catch(() => {}).finally(() => refrescar('fichar', 'resumen', 'planificador'));
     fichar.enviarPendientes().catch(() => {});
-    if (vistaActual() === 'fichar') sincronizarSiToca().catch(() => {});
+    sincronizarSiToca().then((r) => { if (r) refrescar('fichar', 'resumen'); }).catch(() => {});
   });
   window.addEventListener('online', () => { if (sesionLista) fichar.enviarPendientes().catch(() => {}); });
 

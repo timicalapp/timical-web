@@ -110,7 +110,14 @@ export async function mostrar(contenedor) {
   const avisos = descanso.calcular(fichajes, limitesDescanso).filter((a) => a.fecha >= desde && a.fecha <= hasta);
   const cambios = cambiosH.lista(ajustes);
   const datos = { e, anual, racha, turnos, esAnio, prevision: anual ? previsionAnual(anual) : null, avisos, limitesDescanso, cambios };
-  const { orden, ocultas } = deAjustes(ajustes);
+  const { orden: elegido, ocultas } = deAjustes(ajustes);
+  // Con cambios de turnos sin ver, su tarjeta va la primera aunque esté oculta:
+  // es lo que anuncia el globo de la barra.
+  let orden = elegido;
+  if (cambios.some((c) => !c.visto)) {
+    orden = [...elegido.filter((t) => t.id === 'cambiosHorario'), ...elegido.filter((t) => t.id !== 'cambiosHorario')];
+    ocultas.delete('cambiosHorario');
+  }
   const tarjetas = orden.filter((t) => t.web !== false && !ocultas.has(t.id) && (!t.soloAnual || esAnio))
     .map((t) => TARJETA[t.id]?.(datos)).filter(Boolean).join('');
   const sinDatos = !e.diasTrabajados && !e.minutosComplementarias;
@@ -428,9 +435,8 @@ function hojaCambios(contenedor, ajustes, cambios) {
   const { hoja, cerrar } = abrirHoja('Cambios de horario', `
     <p class="pie">Al actualizar el calendario del trabajo se comparan los turnos de hoy en adelante con los que ya tenías. Un turno nuevo solo cuenta si cae antes del último turno que ya se conocía (los recién publicados no son cambios).</p>
     <div class="grupo">
-      ${cambios.map((c) => `<div class="fila"><span>${esc(fechaLarga(cambiosH.diaDe(c)))} · ${titulos[cambiosH.tipo(c)]}<small class="secundario">${esc(cambiosH.texto(c))} · visto el ${esc(new Date(c.detectado).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }))}</small></span>${c.visto ? '' : '<span class="punto-nuevo"></span>'}</div>`).join('')}
+      ${cambios.map((c) => `<div class="fila"><span>${esc(fechaLarga(cambiosH.diaDe(c)))} · ${titulos[cambiosH.tipo(c)]}<small class="secundario">${esc(cambiosH.texto(c))} · detectado el ${esc(new Date(c.detectado).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }))}</small></span>${c.visto ? '' : '<span class="punto-nuevo"></span>'}</div>`).join('')}
     </div>
-    ${cambios.some((c) => !c.visto) ? `<button class="boton principal ancho" id="marcar-vistos">${icono('check')}Marcar todos como vistos</button>` : ''}
     <button class="boton peligro ancho" id="borrar-cambios">${icono('papelera')}Borrar el historial</button>`);
   const guardar = async (lista) => {
     try {
@@ -441,6 +447,15 @@ function hojaCambios(contenedor, ajustes, cambios) {
       aviso(mensajeError(error), 'error');
     }
   };
-  $('#marcar-vistos', hoja)?.addEventListener('click', () => guardar(cambios.map((c) => ({ ...c, visto: true }))));
   $('#borrar-cambios', hoja).onclick = () => { if (window.confirm('¿Borrar todo el historial de cambios de horario?')) guardar([]); };
+
+  // Al abrir la lista quedan vistos y se quita el globo. Se parte de lo último
+  // guardado, por si mientras tanto ha llegado otro cambio (ese sigue sin ver).
+  const abiertos = new Set(cambios.filter((c) => !c.visto).map((c) => `${c.id}|${c.detectado}`));
+  if (abiertos.size) {
+    api.leerAjustes({ forzar: true })
+      .then((a) => api.guardarAjustes({ cambiosHorario: cambiosH.lista(a).map((c) => (abiertos.has(`${c.id}|${c.detectado}`) ? { ...c, visto: true } : c)) }))
+      .then(() => { if (contenedor.isConnected) return mostrar(contenedor); })
+      .catch((error) => aviso(mensajeError(error), 'error'));
+  }
 }

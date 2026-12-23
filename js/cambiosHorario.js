@@ -12,6 +12,9 @@ export function lista(ajustes) {
   return Array.isArray(v) ? v : [];
 }
 
+/** Los que aún no se han abierto: los que cuenta el globo de «Resumen». */
+export const sinVer = (ajustes) => lista(ajustes).filter((c) => !c.visto);
+
 const MAXIMO = 300;
 const iso = (d) => (d instanceof Date ? d : new Date(d)).toISOString().replace(/\.\d{3}Z$/, 'Z');
 const minuto = (x) => (x ? Math.round(new Date(x).getTime() / 60000) : null);

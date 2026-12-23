@@ -5,6 +5,24 @@ import { apariencia } from './apariencia.js';
 
 const UMBRAL = 10; // px, para no saltar con movimientos pequeños ni rebotes
 
+/** Globo de aviso en una pestaña, con el número de cosas por ver (0 lo quita). */
+export function globo(enlace, n, textoAviso) {
+  let g = enlace.querySelector('.globo');
+  if (!n) {
+    g?.remove();
+    enlace.removeAttribute('aria-label');
+    return;
+  }
+  if (!g) {
+    g = document.createElement('b');
+    g.className = 'globo';
+    g.setAttribute('aria-hidden', 'true');
+    enlace.append(g);
+  }
+  g.textContent = n > 9 ? '9+' : String(n);
+  enlace.setAttribute('aria-label', `${enlace.querySelector('span').textContent}: ${textoAviso}`);
+}
+
 export function iniciar(contenido, barra) {
   let ultimo = 0;
   let enEspera = false;

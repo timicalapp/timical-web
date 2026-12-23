@@ -60,13 +60,18 @@ function usuarioGuardado() {
 // ---------------------------------------------------------------------
 
 let cacheAjustes = null;
+/** Guarda los ajustes leídos y avisa a quien los enseña (el globo de la barra). */
+function fijarAjustes(datos) {
+  cacheAjustes = datos ?? {};
+  document.dispatchEvent(new CustomEvent('ajustes', { detail: cacheAjustes }));
+  return cacheAjustes;
+}
 const faltaFuncion = (error) => error?.code === 'PGRST202' || /Could not find the function/i.test(error?.message || '');
 
 export async function leerAjustes({ forzar = false } = {}) {
   if (cacheAjustes && !forzar) return cacheAjustes;
   const fila = comprobar(await supabase.from('ajustes').select('datos').maybeSingle());
-  cacheAjustes = fila?.datos ?? {};
-  return cacheAjustes;
+  return fijarAjustes(fila?.datos);
 }
 
 /**
@@ -89,7 +94,7 @@ export async function guardarAjustesApp(cambios) {
 
 async function fusionar(cambios, app, quitar) {
   const { data, error } = await supabase.rpc('fusionar_ajustes', { p_cambios: cambios, p_app: app, p_app_quitar: app ? quitar : null });
-  if (!error) { cacheAjustes = data ?? {}; return cacheAjustes; }
+  if (!error) return fijarAjustes(data);
   if (!faltaFuncion(error)) throw error;
   // Base de datos sin actualizar todavía: como antes, pero sobre lo último guardado.
   const actuales = await leerAjustes({ forzar: true });
@@ -99,8 +104,7 @@ async function fusionar(cambios, app, quitar) {
     for (const k of quitar) delete datos.ajustesApp[k];
   }
   comprobar(await supabase.from('ajustes').upsert({ datos, actualizado: new Date().toISOString() }));
-  cacheAjustes = datos;
-  return datos;
+  return fijarAjustes(datos);
 }
 
 export function olvidarCache() {

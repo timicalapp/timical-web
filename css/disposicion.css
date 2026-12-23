@@ -63,6 +63,7 @@ main[data-vista=planificador] .grupo, .vista-listado .grupo { -webkit-backdrop-f
   #pestanas a.activa, #pestanas a.activa .ico { color: var(--acento); }
   #pestanas.en-herramienta a.activa:not(.herramienta) { background: none; color: var(--texto); }
   #pestanas.en-herramienta a.activa:not(.herramienta) .ico { color: var(--secundario); }
+  #pestanas .globo { position: static; margin-left: auto; box-shadow: none; }
   #pestanas a:active { transform: none; }
   .hoja-fondo { padding-left: 0; }
 

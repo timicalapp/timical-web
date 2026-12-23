@@ -12,7 +12,7 @@ Ficha, revisa tus turnos, planifica las vacaciones y lleva la cuenta de tus hora
 ![Supabase](https://img.shields.io/badge/datos-Supabase-3ECF8E?style=flat-square&logo=supabase&logoColor=white)
 ![GitHub Pages](https://img.shields.io/badge/web-GitHub_Pages-222222?style=flat-square&logo=github&logoColor=white)
 ![Gratis](https://img.shields.io/badge/coste-0_€-34C759?style=flat-square)
-![Versión](https://img.shields.io/badge/versión-0.11-8E8E93?style=flat-square)
+![Versión](https://img.shields.io/badge/versión-0.12-8E8E93?style=flat-square)
 
 [**Tener tu propia copia**](GUIA.md) · [Qué incluye](#qué-incluye) · [Cómo funciona](#cómo-funciona) · [Privacidad](#privacidad-y-seguridad)
 
@@ -41,7 +41,7 @@ Usa el mismo formato de copia de seguridad que la app de iPhone, así que los da
 |---|---|
 | ⏱️ **Fichar** | Entrada y salida con un toque, o desde Atajos, Siri y el botón de Acción. Ve el turno de hoy, el tiempo en vivo y lo que llevas en la semana. Los turnos que pasan de la medianoche cuentan como uno solo, con su descanso. Se puede deshacer y funciona sin conexión: se envía al volver internet. |
 | 📅 **Listado** | Tus fichajes en lista o en calendario, con los días libres, festivos y turnos de un vistazo. Añade, edita y borra tramos. |
-| 📊 **Resumen** | Mes, trimestre fiscal o año en tarjetas que eliges y ordenas: horas y Overtime, por semanas o meses, racha de días seguidos, horario, mañanas y tardes, por día de la semana, complementarias, cambios de horario, avisos de descanso, objetivo anual y previsión. **Informe en PDF** del periodo. |
+| 📊 **Resumen** | Mes, trimestre fiscal o año en tarjetas que eliges y ordenas: horas y Overtime, por semanas o meses, racha de días seguidos, horario, mañanas y tardes, por día de la semana, complementarias, cambios de horario, avisos de descanso, objetivo anual y previsión. **Informe en PDF** del periodo. Si cambia algún turno en tu calendario, un globo en la pestaña **Resumen** te avisa hasta que lo veas. |
 | 🗓️ **Calendarios** | Turnos, vacaciones y festivos desde la dirección de suscripción de tu calendario, más los festivos de tu localidad. Y al revés: un calendario «TimiCal» para tu app Calendario que se actualiza solo. |
 | 🔍 **Revisar turnos** | Descansos cortos, turnos cortos, días libres y horas del periodo, con su PDF. |
 | 🏖️ **Vacaciones** | Importa los días libres desde el PDF de la empresa o añádelos a mano. |
@@ -126,6 +126,8 @@ En una copia solo se toca `js/config.js`. Lo que mantiene el repositorio origina
 ├── supabase/schema.sql                       Tablas, reglas de seguridad y funciones
 ├── .github/workflows/                        Actualizar la base de datos · mantenerla activa · copia semanal cifrada
 ├── GUIA.md                                   Cómo tener tu propia copia
+├── CLAUDE.md, docs/ESTADO.md                 Instrucciones y tareas para continuar el trabajo
+├── pruebas/                                  Pruebas con datos inventados
 └── docs/imagenes/                            Las imágenes de esta página
 ```
 
