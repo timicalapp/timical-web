@@ -34,6 +34,7 @@ Nada pedido sin hacer. Ideas para proponerle, no empezar sin su visto bueno:
   guardarlo se corrigen los turnos ya guardados desde esa fecha. Las revisiones de turnos guardadas no se rehacen.
 - En Fichar no se ve pasar el tiempo: ni cronómetro ni anillo que avance. No le gusta; no volver a ponerlo.
 - `mantener-activo.yml` reactiva las tareas cada día y, tras 45 días sin cambios, sube un registro vacío a `main`.
+- El alojamiento se queda en GitHub Pages. En los bloqueos de los días de fútbol usa una VPN.
 - La copia de GitHub va cifrada con la contraseña de la base de datos y se guarda 90 días.
 
 ## Historial
