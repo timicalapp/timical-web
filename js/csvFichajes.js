@@ -2,6 +2,7 @@
 // tabla Fichajes de Numbers exportada como CSV, o cualquier tabla con las
 // columnas FECHA, ENTRADA y SALIDA (y opcionalmente TIPO y PREVISTA).
 import { isoDia } from './util.js';
+import { corregirMadrugadas } from './turnoNoche.js';
 
 const MESES = { ene: 1, feb: 2, mar: 3, abr: 4, may: 5, jun: 6, jul: 7, ago: 8, sep: 9, oct: 10, nov: 11, dic: 12, jan: 1, apr: 4, aug: 8, dec: 12 };
 
@@ -115,6 +116,7 @@ export function leer(contenido) {
       if (m > 0) r.previstas.set(f, m);
     }
   }
+  corregirMadrugadas(r.fichajes); // segundo tramo de un turno de noche
   return r;
 }
 

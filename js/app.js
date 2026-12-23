@@ -2,7 +2,9 @@
 import * as api from './api.js';
 import { supabase, configurado } from './api.js';
 import { sincronizarSiToca } from './calendario.js';
-import { fijarEstiloHoras, aviso, esc, $ } from './util.js';
+import { fijarEstiloHoras, aviso, esc, mensajeError, $ } from './util.js';
+import * as apariencia from './apariencia.js';
+import { iniciar as iniciarBarra } from './barra.js';
 import * as login from './vistas/login.js';
 import * as fichar from './vistas/fichar.js';
 import * as listado from './vistas/listado.js';
@@ -24,7 +26,11 @@ const PESTANA = { revisar: 'ajustes', jornada: 'ajustes', calendarios: 'ajustes'
 const contenido = $('#contenido');
 const barra = $('#pestanas');
 
+const movimientoBarra = iniciarBarra(contenido, barra);
+
 let sesionLista = false;
+let pantalla = null; // el hueco de la pantalla que se ve
+let navegacion = 0;
 
 function vistaActual() {
   const nombre = location.hash.replace('#/', '').split('?')[0];
@@ -34,6 +40,8 @@ function vistaActual() {
 async function mostrar() {
   const usuario = await api.usuarioActual();
   if (!usuario) {
+    navegacion++;
+    contenido.classList.remove('cargando');
     barra.hidden = true;
     document.body.classList.add('sin-sesion');
     login.mostrar(contenido, mostrar);
@@ -56,17 +64,44 @@ async function mostrar() {
   for (const hoja of document.querySelectorAll('.hoja-fondo')) hoja.remove();
 
   const nombre = vistaActual();
+  let enHerramienta = false;
   for (const boton of barra.querySelectorAll('a')) {
-    boton.classList.toggle('activa', boton.dataset.vista === (PESTANA[nombre] ?? nombre));
+    const suya = boton.dataset.vista === nombre;
+    boton.classList.toggle('activa', suya || boton.dataset.vista === PESTANA[nombre]);
+    if (suya) boton.setAttribute('aria-current', 'page'); else boton.removeAttribute('aria-current');
+    if (suya && boton.classList.contains('herramienta')) enHerramienta = true;
   }
-  contenido.scrollTop = 0;
-  window.scrollTo(0, 0);
+  // En el ordenador, la barra lateral marca la herramienta y no «Ajustes».
+  barra.classList.toggle('en-herramienta', enHerramienta);
+
+  // Cada pantalla se prepara aparte y sustituye a la anterior cuando está
+  // lista: si tarda se ve que está cargando, y si se cambia de pantalla antes
+  // de que acabe, no pisa a la nueva.
+  const esta = ++navegacion;
+  const nueva = document.createElement('div');
+  const espera = setTimeout(() => contenido.classList.add('cargando'), 200);
   try {
-    await VISTAS[nombre].mostrar(contenido);
+    await VISTAS[nombre].mostrar(nueva);
   } catch (error) {
     console.error(error);
-    contenido.innerHTML = `<div class="pantalla"><div class="tarjeta error">${esc(error.message || error)}</div></div>`;
+    nueva.innerHTML = `<div class="pantalla"><div class="tarjeta error">${esc(mensajeError(error))}</div></div>`;
   }
+  clearTimeout(espera);
+  if (esta !== navegacion) return;
+  contenido.classList.remove('cargando');
+  contenido.dataset.vista = nombre;
+  contenido.replaceChildren(nueva);
+  pantalla = nueva;
+  contenido.scrollTop = 0;
+  window.scrollTo(0, 0);
+  movimientoBarra.extender();
+}
+
+/** Vuelve a pintar la pantalla actual si es una de estas y no hay nada abierto. */
+function refrescar(...vistas) {
+  const nombre = vistaActual();
+  if (!sesionLista || !pantalla?.isConnected || !vistas.includes(nombre) || document.querySelector('.hoja-fondo')) return;
+  VISTAS[nombre].mostrar(pantalla).catch((error) => console.error(error));
 }
 
 /** Una vez por sesión: zona horaria, formato y calendario. */
@@ -74,12 +109,13 @@ async function prepararSesion() {
   try {
     const datos = await api.leerAjustes({ forzar: true });
     fijarEstiloHoras(datos.formato);
+    apariencia.sincronizar(datos).catch((error) => console.warn('Apariencia sin guardar', error));
     const zona = Intl.DateTimeFormat().resolvedOptions().timeZone;
     if (zona && datos.zona !== zona) await api.guardarAjustes({ zona });
     sincronizarSiToca().then((r) => {
       if (!r) return;
       if (r.errores?.trabajo) aviso('No se pudo leer el calendario del trabajo. Revisa la URL en Ajustes › Calendarios.', 'error');
-      if (vistaActual() === 'fichar') fichar.mostrar(contenido);
+      refrescar('fichar');
     }).catch((error) => aviso(error.message, 'error'));
   } catch (error) {
     console.error(error);
@@ -111,6 +147,8 @@ async function arrancar() {
     }
     if (evento === 'SIGNED_OUT') {
       sesionLista = false;
+      navegacion++;
+      fichar.olvidarVisto();
       api.olvidarCache();
       mostrar();
     }
@@ -119,11 +157,16 @@ async function arrancar() {
   window.addEventListener('hashchange', mostrar);
   // Al volver a la app (desde otra app o al desbloquear), se refresca.
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && vistaActual() === 'fichar' && sesionLista) {
-      fichar.mostrar(contenido);
-      sincronizarSiToca().catch(() => {});
-    }
+    if (document.visibilityState !== 'visible' || !sesionLista) return;
+    // Puede haber cambios hechos desde otro dispositivo.
+    api.leerAjustes({ forzar: true }).then((datos) => {
+      fijarEstiloHoras(datos.formato);
+      return apariencia.sincronizar(datos);
+    }).catch(() => {}).finally(() => refrescar('fichar', 'resumen', 'planificador'));
+    fichar.enviarPendientes().catch(() => {});
+    if (vistaActual() === 'fichar') sincronizarSiToca().catch(() => {});
   });
+  window.addEventListener('online', () => { if (sesionLista) fichar.enviarPendientes().catch(() => {}); });
 
   await mostrar();
 }
@@ -140,7 +183,7 @@ if ('serviceWorker' in navigator) {
   });
   navigator.serviceWorker.register('./sw.js').then((registro) => {
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') registro.update().catch(() => {});
+      if (document.visibilityState === 'visible') registro?.update().catch(() => {});
     });
   }).catch((e) => console.warn('Sin modo sin conexión', e));
 }

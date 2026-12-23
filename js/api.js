@@ -1,6 +1,7 @@
 // Todo lo que habla con Supabase pasa por aquí.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
+import { esFalloDeRed } from './cola.js';
 
 export const configurado = !SUPABASE_URL.startsWith('PON_AQUI') && !SUPABASE_KEY.startsWith('PON_AQUI');
 
@@ -33,8 +34,25 @@ async function todas(consulta) {
 // ---------------------------------------------------------------------
 
 export async function usuarioActual() {
-  const { data } = await supabase.auth.getSession();
-  return data.session?.user ?? null;
+  // Sin conexión, Supabase intenta renovar la sesión durante medio minuto: se
+  // usa la guardada, para poder abrir la app y fichar.
+  if (navigator.onLine === false) return usuarioGuardado();
+  let reloj;
+  const espera = new Promise((r) => { reloj = setTimeout(() => r('tarda'), 5000); });
+  const r = await Promise.race([supabase.auth.getSession(), espera]);
+  clearTimeout(reloj);
+  if (r === 'tarda') return usuarioGuardado();
+  if (r.data.session) return r.data.session.user;
+  return r.error && esFalloDeRed(r.error) ? usuarioGuardado() : null;
+}
+
+function usuarioGuardado() {
+  try {
+    const id = new URL(SUPABASE_URL).hostname.split('.')[0];
+    return JSON.parse(localStorage.getItem(`sb-${id}-auth-token`) || 'null')?.user ?? null;
+  } catch {
+    return null;
+  }
 }
 
 // ---------------------------------------------------------------------
@@ -42,6 +60,7 @@ export async function usuarioActual() {
 // ---------------------------------------------------------------------
 
 let cacheAjustes = null;
+const faltaFuncion = (error) => error?.code === 'PGRST202' || /Could not find the function/i.test(error?.message || '');
 
 export async function leerAjustes({ forzar = false } = {}) {
   if (cacheAjustes && !forzar) return cacheAjustes;
@@ -50,10 +69,35 @@ export async function leerAjustes({ forzar = false } = {}) {
   return cacheAjustes;
 }
 
-/** Mezcla los cambios con lo que ya había y lo guarda. */
+/**
+ * Guarda solo lo que cambia. La base de datos lo mezcla con lo que haya en ese
+ * momento, así dos dispositivos abiertos a la vez no se pisan los ajustes.
+ */
 export async function guardarAjustes(cambios) {
-  const actuales = await leerAjustes();
+  const { ajustesApp, ...resto } = cambios;
+  let quitar = [];
+  // ajustesApp entero (al restaurar una copia): sustituye al que hubiera.
+  if (ajustesApp) quitar = Object.keys((await leerAjustes({ forzar: true })).ajustesApp ?? {}).filter((k) => !(k in ajustesApp));
+  return fusionar(resto, ajustesApp ?? null, quitar);
+}
+
+/** Cambia claves sueltas de ajustesApp (los ajustes de la app); null = borrarla. */
+export async function guardarAjustesApp(cambios) {
+  const entradas = Object.entries(cambios);
+  return fusionar({}, Object.fromEntries(entradas.filter(([, v]) => v != null)), entradas.filter(([, v]) => v == null).map(([k]) => k));
+}
+
+async function fusionar(cambios, app, quitar) {
+  const { data, error } = await supabase.rpc('fusionar_ajustes', { p_cambios: cambios, p_app: app, p_app_quitar: app ? quitar : null });
+  if (!error) { cacheAjustes = data ?? {}; return cacheAjustes; }
+  if (!faltaFuncion(error)) throw error;
+  // Base de datos sin actualizar todavía: como antes, pero sobre lo último guardado.
+  const actuales = await leerAjustes({ forzar: true });
   const datos = { ...actuales, ...cambios };
+  if (app) {
+    datos.ajustesApp = { ...(actuales.ajustesApp ?? {}), ...app };
+    for (const k of quitar) delete datos.ajustesApp[k];
+  }
   comprobar(await supabase.from('ajustes').upsert({ datos, actualizado: new Date().toISOString() }));
   cacheAjustes = datos;
   return datos;
@@ -67,8 +111,34 @@ export function olvidarCache() {
 // Fichajes
 // ---------------------------------------------------------------------
 
-export async function fichar() {
+/**
+ * Ficha la entrada o la salida. id: el de este toque (repetirlo no ficha dos
+ * veces). momento: solo si se hizo sin conexión. esperado: 'entrada' o 'salida'.
+ */
+export async function fichar({ id, momento = null, esperado = null }) {
+  const { data, error } = await supabase
+    .rpc('fichar_web', { p_id: id, p_momento: momento, p_esperado: esperado })
+    .abortSignal(AbortSignal.timeout(12000));
+  if (!error) return data;
+  if (!faltaFuncion(error)) throw error;
+  if (momento) throw new Error('Falta actualizar la base de datos para enviar este fichaje.');
   return comprobar(await supabase.rpc('fichar'));
+}
+
+/** Deshace el último toque: borra la entrada o vuelve a abrir el tramo. */
+export async function deshacerFichar(r) {
+  if (r.accion === 'entrada') {
+    comprobar(await supabase.from('fichajes').delete().eq('id', r.id).is('hora_fin', null));
+  } else {
+    const cambio = { hora_fin: null, horas_trabajadas: 0 };
+    if ('periodo_anterior' in r) cambio.periodo = r.periodo_anterior;
+    comprobar(await supabase.from('fichajes').update(cambio).eq('id', r.id).eq('hora_fin', r.hora));
+  }
+}
+
+/** ¿Hay algún fichaje anterior a ese día? */
+export async function hayFichajesAntes(fecha) {
+  return comprobar(await supabase.from('fichajes').select('id').lt('fecha', fecha).limit(1)).length > 0;
 }
 
 export async function fichajesEntre(desde, hasta) {

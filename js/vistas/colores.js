@@ -24,10 +24,7 @@ export async function mostrar(contenedor) {
 
   const guardar = async (cambios) => {
     try {
-      const ajustesApp = { ...(ajustes.ajustesApp ?? {}), ...cambios };
-      for (const [k, v] of Object.entries(cambios)) if (v == null) delete ajustesApp[k];
-      ajustes.ajustesApp = ajustesApp;
-      await api.guardarAjustes({ ajustesApp });
+      await api.guardarAjustesApp(cambios);
     } catch (error) {
       aviso(mensajeError(error), 'error');
     }

@@ -253,6 +253,12 @@ export async function crearCopia() {
   };
 }
 
+/** Descarga la copia y apunta la fecha, para el recordatorio de Fichar. */
+export async function exportarCopia() {
+  descargarJson(await crearCopia(), `Fichajes-copia-web-${isoDia(new Date())}.json`);
+  await api.guardarAjustes({ ultimaCopia: new Date().toISOString(), copiaPospuesta: null });
+}
+
 export function descargarJson(objeto, nombre) {
   const blob = new Blob([JSON.stringify(objeto, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);

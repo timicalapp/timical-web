@@ -6,7 +6,7 @@ import { deIsoDia, sumarDias } from '../util.js';
 import { estadisticas, resumenAnual, rachaMasLarga, turnosPeriodo, previsionAnual, TIPOS_DIA_LIBRE } from '../calculos.js';
 import { compartirArchivo } from '../exportar.js';
 import { $, $$, esc, isoDia, textoHoras, textoReloj, diaCorto, NOMBRES_MES, abrirHoja, aviso, mensajeError } from '../util.js';
-import { TARJETAS, CLAVE_ORDEN, CLAVE_OCULTAS, deAjustes } from '../tarjetasResumen.js';
+import { TARJETAS, CATEGORIAS, CLAVE_ORDEN, CLAVE_OCULTAS, deAjustes } from '../tarjetasResumen.js';
 import * as descanso from '../descanso.js';
 import * as cambiosH from '../cambiosHorario.js';
 
@@ -116,12 +116,13 @@ export async function mostrar(contenedor) {
   const sinDatos = !e.diasTrabajados && !e.minutosComplementarias;
 
   contenedor.innerHTML = `
-    <div class="pantalla">
+    <div class="pantalla ancha vista-resumen">
       <header class="cabecera fila-cabecera"><h1>Resumen</h1>
         <span class="acciones">
           <button class="boton-redondo" id="informe" aria-label="Informe en PDF">${icono('compartir')}</button>
           <button class="boton-redondo" id="personalizar" aria-label="Personalizar">${icono('ajustes')}</button>
         </span></header>
+      <div class="controles">
       <div class="segmentos tres">
         <button data-modo="mes" class="${esMes ? 'activo' : ''}">Mes</button>
         <button data-modo="trimestre" class="${esTrim ? 'activo' : ''}">Trimestre</button>
@@ -132,8 +133,9 @@ export async function mostrar(contenedor) {
         <div class="centrado"><strong>${esc(titulo)}</strong>${subtitulo ? `<br><small class="secundario">${esc(subtitulo)}</small>` : ''}</div>
         <button class="boton-redondo" id="siguiente" aria-label="Siguiente">${icono('derecha', { grosor: 2.4 })}</button>
       </div>
+      </div>
       ${sinDatos ? '<p class="pie">No hay fichajes en este periodo.</p>' : ''}
-      ${tarjetas || '<p class="pie">Todas las tarjetas están ocultas. Toca el botón de ajustes de arriba para elegirlas.</p>'}
+      ${tarjetas ? `<div class="bento">${tarjetas}</div>` : '<p class="pie">Todas las tarjetas están ocultas. Toca el botón de ajustes de arriba para elegirlas.</p>'}
     </div>`;
 
   $('#personalizar', contenedor).onclick = () => personalizar(contenedor, ajustes);
@@ -179,15 +181,27 @@ export async function mostrar(contenedor) {
 const LETRAS_SEMANA = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 const mas = (n, s1, sN) => `${n} ${n === 1 ? s1 : sN}`;
 
-function tarjeta(id, contenido, pie = '') {
+/** Tarjeta: título, una línea que explica qué enseña, los datos y, si hace falta, un pie. */
+function tarjeta(id, contenido, { pie = '', titulo, explica, clase = '' } = {}) {
   const t = TARJETAS.find((x) => x.id === id);
-  return `<section class="tarjeta-resumen">
-    <h2 class="titulo-grupo">${icono(t.icono, { tam: 14, grosor: 2.4 })}${esc(t.titulo.split(' (')[0])}</h2>
+  return `<section class="tarjeta-resumen cat-${t.categoria} ${clase}" data-tarjeta="${id}">
+    <header>
+      <span class="ico-tarjeta">${icono(t.icono, { tam: 18, grosor: 2.2 })}</span>
+      <h2>${esc(titulo ?? t.titulo.split(' (')[0])}</h2>
+      <span class="etiqueta-cat">${CATEGORIAS[t.categoria]}</span>
+      <p>${esc(explica ?? t.explica)}</p>
+    </header>
     ${contenido}${pie ? `<p class="pie">${pie}</p>` : ''}</section>`;
 }
 
-const fila = (t, v) => `<div class="fila"><span>${t}</span><span class="valor">${v}</span></div>`;
+const nota = (t) => (t ? `<small class="secundario">${t}</small>` : '');
+const fila = (t, v, explica = '') => `<div class="fila"><span>${t}${nota(explica)}</span><span class="valor">${v}</span></div>`;
+const cifra = (nombre, valor, explica = '', clase = '') => `
+  <div class="cifra-clave"><span class="etiqueta">${nombre}</span><strong class="${clase}">${valor}</strong>${nota(explica)}</div>`;
+const cifras = (...c) => `<div class="cifras">${c.join('')}</div>`;
+const lista = (contenido) => `<div class="lista-datos">${contenido}</div>`;
 const textoRacha = (r) => r.dias === 1 ? diaCorto(r.inicio) : `${diaCorto(r.inicio)} – ${diaCorto(r.fin)}`;
+const porcentaje = (v, total) => (total > 0 ? `${Math.round(v / total * 100)} %` : '–');
 
 const TARJETA = {
   cambiosHorario: ({ cambios }) => {
@@ -195,131 +209,118 @@ const TARJETA = {
     const sinVer = cambios.filter((c) => !c.visto);
     const muestra = (sinVer.length ? sinVer : cambios).slice(0, 4);
     return tarjeta('cambiosHorario', `
-      <button class="grupo enlace-grupo boton-grupo" data-abrir="cambios">
+      <button class="lista-datos boton-grupo" data-abrir="cambios">
         ${muestra.map((c) => `<div class="fila"><span>${esc(diaCorto(cambiosH.diaDe(c)))}<small class="secundario">${esc(cambiosH.texto(c))}</small></span>${c.visto ? '' : '<span class="punto-nuevo"></span>'}</div>`).join('')}
-      </button>`, sinVer.length ? `${mas(sinVer.length, 'cambio sin ver', 'cambios sin ver')}. Toca para verlos todos.` : 'Sin cambios nuevos. Toca para ver el historial.');
+      </button>`, { pie: sinVer.length ? `${mas(sinVer.length, 'cambio sin ver', 'cambios sin ver')}. Toca para verlos todos.` : 'Sin cambios nuevos. Toca para ver el historial.' });
   },
 
   avisosDescanso: ({ avisos, limitesDescanso }) => tarjeta('avisosDescanso', `
-    <button class="grupo enlace-grupo boton-grupo" data-abrir="avisos">
-      ${avisos.length ? descanso.LIMITES.map((l) => {
+    <button class="boton-grupo" data-abrir="avisos">
+      ${cifras(cifra('Avisos', avisos.length, avisos.length ? 'en este periodo' : 'Todo en orden en este periodo', avisos.length ? 'negativo' : 'positivo'))}
+      ${avisos.length ? lista(descanso.LIMITES.map((l) => {
         const n = avisos.filter((a) => a.tipo === l.id).length;
         return n ? fila(l.aviso, `<strong class="negativo">${n}</strong>`) : '';
-      }).join('') : `<div class="fila"><span class="positivo">${icono('correcto', { tam: 16 })} Ningún aviso en este periodo</span></div>`}
-    </button>`, `${descanso.textoLimites(limitesDescanso)} Toca para ver el detalle o cambiar los límites.`),
+      }).join('')) : ''}
+    </button>`, { pie: `${descanso.textoLimites(limitesDescanso)} Toca para ver el detalle o cambiar los límites.` }),
 
   revisar: ({ e }) => (e.diasSinPrevista || e.fichajesAbiertos) ? tarjeta('revisar', `
-    <a class="grupo enlace-grupo" href="#/listado">
-      ${e.diasSinPrevista ? fila(`${mas(e.diasSinPrevista, 'día', 'días')} sin jornada prevista`, '<small class="secundario">no entran en la diferencia</small>') : ''}
-      ${e.fichajesAbiertos ? fila(`${mas(e.fichajesAbiertos, 'fichaje', 'fichajes')} sin cerrar`, '') : ''}
-    </a>`, 'Toca para revisarlo en el Listado.') : '',
+    <a class="lista-datos enlace-grupo" href="#/listado">
+      ${e.diasSinPrevista ? fila('Días sin jornada prevista', `<strong class="naranja">${e.diasSinPrevista}</strong>`, 'No entran en la diferencia') : ''}
+      ${e.fichajesAbiertos ? fila('Fichajes sin cerrar', `<strong class="naranja">${e.fichajesAbiertos}</strong>`, 'Les falta la hora de salida') : ''}
+    </a>`, { pie: 'Toca para revisarlo en el Listado.' }) : '',
 
   horas: ({ e }) => tarjeta('horas', `
-    <div class="rejilla">
-      <div class="tarjeta dato"><span class="etiqueta">Fichado</span><strong>${textoHoras(e.minutosFichados)}</strong>
-        <small class="secundario">${mas(e.diasTrabajados, 'día', 'días')}</small></div>
-      <div class="tarjeta dato"><span class="etiqueta">Overtime</span>
-        <strong class="${claseSigno(e.minutosDiferencia)}">${textoHoras(e.minutosDiferencia, { conSigno: true })}</strong>
-        <small class="secundario">${mas(e.diasComparados, 'día comparado', 'días comparados')}</small></div>
-    </div>
-    <div class="grupo">
-      ${fila('Fichado en esos días', textoHoras(e.minutosFichadosComparados))}
-      ${fila('Previsto', textoHoras(e.minutosPrevistos))}
-    </div>`, 'Solo se comparan los días con jornada prevista y todos sus fichajes cerrados.'),
+    ${cifras(
+      cifra('Fichado', textoHoras(e.minutosFichados), `Total trabajado en ${mas(e.diasTrabajados, 'día', 'días')}, sin complementarias`),
+      cifra('Overtime', textoHoras(e.minutosDiferencia, { conSigno: true }), 'Fichado menos previsto: + de más, − de menos', claseSigno(e.minutosDiferencia)))}
+    ${lista(
+      fila('Fichado en esos días', textoHoras(e.minutosFichadosComparados), `Solo los ${mas(e.diasComparados, 'día', 'días')} que se pueden comparar`)
+      + fila('Previsto', textoHoras(e.minutosPrevistos), 'Lo que marcaba tu calendario esos días'))}`,
+    { pie: 'Solo se comparan los días con jornada prevista y todos sus fichajes cerrados.', clase: 'ancha-2' }),
 
   comparativa: ({ e, esAnio }) => {
     const filas = e.comparativa.filter((c) => c.minutosFichados || c.minutosPrevistos);
     const max = Math.max(1, ...filas.map((c) => Math.max(c.minutosFichados, c.minutosPrevistos)));
-    return tarjeta('comparativa', `
-      <div class="grupo">
-        ${filas.map((c) => `
-          <div class="fila columna">
-            <div class="fila-interior"><span>${esc(c.titulo)}</span>
-              <span class="valor">${textoHoras(c.minutosFichados)}${c.minutosPrevistos ? ` <small class="${claseSigno(c.minutosDiferencia)}">${textoHoras(c.minutosDiferencia, { conSigno: true })}</small>` : ''}</span></div>
-            <div class="barras-doble"><i style="width:${Math.round(c.minutosFichados / max * 100)}%"></i><i class="prevista" style="width:${Math.round(c.minutosPrevistos / max * 100)}%"></i></div>
-          </div>`).join('') || '<div class="fila"><span class="secundario">Sin datos</span></div>'}
-      </div>`, `Barras: lo fichado (azul) y lo previsto (gris). Al lado, la diferencia de cada ${esAnio ? 'mes' : 'semana'}.`);
+    return tarjeta('comparativa', lista(filas.map((c) => `
+      <div class="fila columna">
+        <div class="fila-interior"><span>${esc(c.titulo)}</span>
+          <span class="valor">${textoHoras(c.minutosFichados)}${c.minutosPrevistos ? ` <small class="${claseSigno(c.minutosDiferencia)}">${textoHoras(c.minutosDiferencia, { conSigno: true })}</small>` : ''}</span></div>
+        <div class="barras-doble"><i style="width:${Math.round(c.minutosFichados / max * 100)}%"></i><i class="prevista" style="width:${Math.round(c.minutosPrevistos / max * 100)}%"></i></div>
+      </div>`).join('') || '<div class="fila"><span class="secundario">Sin datos</span></div>'), {
+      titulo: esAnio ? 'Por meses' : 'Por semanas',
+      explica: `Horas de cada ${esAnio ? 'mes' : 'semana'} y su diferencia con lo previsto.`,
+      pie: 'Barra: lo fichado. Línea fina de debajo: lo previsto.', clase: filas.length > 4 ? 'alta' : ''
+    });
   },
 
   dias: ({ e, racha }) => tarjeta('dias', `
-    <div class="grupo">
-      ${fila('Trabajados', e.diasTrabajados)}
-      ${fila('Festivos trabajados', e.festivosTrabajados)}
-      ${fila('Media por día', e.mediaPorDia != null ? textoHoras(e.mediaPorDia) : '–')}
-      ${racha ? `<div class="fila"><span>Más días seguidos sin descanso<small class="secundario">${esc(textoRacha(racha))}</small></span><span class="valor"><strong>${mas(racha.dias, 'día', 'días')}</strong></span></div>` : ''}
-    </div>`),
+    ${cifras(
+      cifra('Trabajados', e.diasTrabajados, 'Días con fichajes'),
+      racha ? cifra('Racha más larga', mas(racha.dias, 'día', 'días'), `Seguidos: ${esc(textoRacha(racha))}`) : '')}
+    ${lista(
+      fila('Festivos trabajados', e.festivosTrabajados, 'Días fichados que eran festivo')
+      + fila('Media por día', e.mediaPorDia != null ? textoHoras(e.mediaPorDia) : '–', 'Horas fichadas entre días trabajados'))}`),
 
   horario: ({ e }) => tarjeta('horario', `
-    <div class="grupo">
-      ${fila('Entrada media', textoReloj(e.mediaEntrada))}
-      ${fila('Salida media', textoReloj(e.mediaSalida))}
-      ${e.diaMasLargo ? fila('Día más largo', `${esc(diaCorto(e.diaMasLargo.dia))} · ${textoHoras(e.diaMasLargo.minutos)}`) : ''}
-    </div>`, 'Entrada media: la hora media de la primera entrada de cada día. Salida media: la de la última salida.'),
+    ${cifras(
+      cifra('Entrada media', textoReloj(e.mediaEntrada), 'Primera entrada del día'),
+      cifra('Salida media', textoReloj(e.mediaSalida), 'Última salida del día'))}
+    ${e.diaMasLargo ? lista(fila('Día más largo', `${esc(diaCorto(e.diaMasLargo.dia))} · ${textoHoras(e.diaMasLargo.minutos)}`, 'El día con más horas fichadas')) : ''}`),
 
   turnos: ({ turnos: t }) => t.hayDatos ? tarjeta('turnos', `
-    <div class="rejilla">
-      <div class="tarjeta dato"><span class="etiqueta">Mañanas</span><strong>${t.diasManana}</strong><small class="secundario">días${t.previstosManana ? ` · ${t.previstosManana} previstos` : ''}</small></div>
-      <div class="tarjeta dato"><span class="etiqueta">Tardes</span><strong>${t.diasTarde}</strong><small class="secundario">días${t.previstosTarde ? ` · ${t.previstosTarde} previstos` : ''}</small></div>
-    </div>
-    <div class="grupo">
-      ${fila('Semanas de mañana', t.semanasManana)}
-      ${fila('Semanas de tarde', t.semanasTarde)}
-      ${t.semanasMixtas ? fila('Semanas mixtas', t.semanasMixtas) : ''}
-    </div>`, `De tarde si el turno empieza a las 12:00 o después. Una semana cuenta en el periodo que tiene su jueves.${t.semanasPrevistas ? ` ${mas(t.semanasPrevistas, 'semana aún no ha llegado', 'semanas aún no han llegado')} (previstas en el calendario).` : ''}`) : '',
+    ${cifras(
+      cifra('Mañanas', mas(t.diasManana, 'día', 'días'), t.previstosManana ? `${t.previstosManana} aún por llegar` : 'Empiezan antes de las 12:00'),
+      cifra('Tardes', mas(t.diasTarde, 'día', 'días'), t.previstosTarde ? `${t.previstosTarde} aún por llegar` : 'Empiezan a las 12:00 o después'))}
+    ${lista(
+      fila('Semanas de mañana', t.semanasManana) + fila('Semanas de tarde', t.semanasTarde)
+      + (t.semanasMixtas ? fila('Semanas mixtas', t.semanasMixtas, 'Tantos días de mañana como de tarde') : ''))}`,
+    { pie: `Una semana cuenta en el periodo que tiene su jueves.${t.semanasPrevistas ? ` ${mas(t.semanasPrevistas, 'semana aún no ha llegado', 'semanas aún no han llegado')} (previstas en el calendario).` : ''}` }) : '',
 
   diaSemana: ({ e }) => {
-    const lista = e.porDiaSemana.map((d) => ({ ...d, media: d.dias ? Math.round(d.minutos / d.dias) : 0 }));
-    if (!lista.some((d) => d.dias)) return '';
-    const max = Math.max(...lista.map((d) => d.media));
-    const largo = lista.reduce((m, d) => (d.media > (m?.media ?? -1) ? d : m), null);
-    return tarjeta('diaSemana', `
-      <div class="grupo">
-        ${lista.map((d) => `
-          <div class="fila columna">
-            <div class="fila-interior"><span>${LETRAS_SEMANA[d.indice]}</span><span class="valor">${d.dias ? `${textoHoras(d.media)} <small class="secundario">· ${mas(d.dias, 'día', 'días')}</small>` : '<small class="secundario">–</small>'}</span></div>
-            ${d.dias ? `<div class="barras-doble"><i style="width:${Math.round(d.media / max * 100)}%"></i></div>` : ''}
-          </div>`).join('')}
-      </div>`, `Los ${LETRAS_SEMANA[largo.indice].toLowerCase()}${largo.indice < 5 ? '' : 's'} son tu día más largo: ${textoHoras(largo.media)} de media.`.replace('ss son', 's son'));
+    const dias = e.porDiaSemana.map((d) => ({ ...d, media: d.dias ? Math.round(d.minutos / d.dias) : 0 }));
+    if (!dias.some((d) => d.dias)) return '';
+    const max = Math.max(...dias.map((d) => d.media));
+    const largo = dias.reduce((m, d) => (d.media > (m?.media ?? -1) ? d : m), null);
+    return tarjeta('diaSemana', lista(dias.map((d) => `
+      <div class="fila columna">
+        <div class="fila-interior"><span>${LETRAS_SEMANA[d.indice]}</span><span class="valor">${d.dias ? `${textoHoras(d.media)} <small class="secundario">· ${mas(d.dias, 'día', 'días')}</small>` : '<small class="secundario">–</small>'}</span></div>
+        ${d.dias ? `<div class="barras-doble"><i style="width:${Math.round(d.media / max * 100)}%"></i></div>` : ''}
+      </div>`).join('')), {
+      pie: `Tu día más largo es el ${LETRAS_SEMANA[largo.indice].toLowerCase()}: ${textoHoras(largo.media)} de media.`, clase: 'alta'
+    });
   },
 
-  complementarias: ({ e }) => e.minutosComplementarias ? tarjeta('complementarias', `
-    <div class="grupo">${fila('Horas', `${textoHoras(e.minutosComplementarias)} · ${mas(e.diasComplementarias, 'día', 'días')}`)}</div>`,
-    'Van aparte: no suman en las horas fichadas ni en la diferencia.') : '',
+  complementarias: ({ e }) => e.minutosComplementarias ? tarjeta('complementarias',
+    cifras(cifra('Horas', textoHoras(e.minutosComplementarias), `En ${mas(e.diasComplementarias, 'día', 'días')}`))) : '',
 
   objetivoAnual: ({ anual }) => anual ? tarjeta('objetivoAnual', `
-    <div class="grupo">
-      <div class="fila columna">
-        <div class="fila-interior"><span>Horas</span><span class="valor">${textoHoras(anual.minutosReales)} de ${textoHoras(anual.minutosObjetivo)}</span></div>
-        ${barra(anual.minutosReales, anual.minutosObjetivo)}
-      </div>
-      ${fila('Te faltan', textoHoras(anual.minutosRestantes))}
-      ${fila('Ya previstas en el calendario', textoHoras(anual.minutosPlanificados))}
-    </div>`, 'Horas fichadas en el año (sin complementarias) frente al objetivo de Ajustes.') : '',
+    ${cifras(cifra('Llevas', porcentaje(anual.minutosReales, anual.minutosObjetivo), `${textoHoras(anual.minutosReales)} de ${textoHoras(anual.minutosObjetivo)}`))}
+    ${barra(anual.minutosReales, anual.minutosObjetivo)}
+    ${lista(
+      fila('Te faltan', textoHoras(anual.minutosRestantes), 'Horas para llegar al objetivo')
+      + fila('Ya previstas en el calendario', textoHoras(anual.minutosPlanificados), 'Turnos pendientes, aún sin fichar'))}`,
+    { pie: 'No cuentan las complementarias.' }) : '',
 
   prevision: ({ anual, prevision: p }) => p && (p.porSemana != null || p.alRitmo != null || p.conPlanificado != null) ? tarjeta('prevision', `
-    <div class="grupo">
-      ${p.porSemana != null ? `<div class="fila"><span>Necesitas por semana<small class="secundario">Lo que te falta en las ${Math.floor(p.semanasRestantes)} semanas que quedan</small></span><span class="valor">${textoHoras(p.porSemana)}</span></div>` : ''}
-      ${p.alRitmo != null ? `<div class="fila"><span>Si sigues a este ritmo<small class="secundario">${frenteObjetivo(p.alRitmo - anual.minutosObjetivo)}</small></span><span class="valor">${textoHoras(p.alRitmo)}</span></div>` : ''}
-      ${p.conPlanificado != null ? `<div class="fila"><span>Con los turnos ya en el calendario<small class="secundario">${frenteObjetivo(p.conPlanificado - anual.minutosObjetivo)}</small></span><span class="valor">${textoHoras(p.conPlanificado)}</span></div>` : ''}
-    </div>`, 'Son estimaciones: «a este ritmo» reparte lo que llevas entre los días que han pasado del año, vacaciones incluidas.') : '',
+    ${p.porSemana != null ? cifras(cifra('Necesitas por semana', textoHoras(p.porSemana), Math.floor(p.semanasRestantes) === 1 ? 'Lo que te falta en la semana que queda' : `Lo que te falta en las ${Math.floor(p.semanasRestantes)} semanas que quedan`)) : ''}
+    ${lista(
+      (p.alRitmo != null ? fila('Si sigues a este ritmo', textoHoras(p.alRitmo), frenteObjetivo(p.alRitmo - anual.minutosObjetivo)) : '')
+      + (p.conPlanificado != null ? fila('Con los turnos ya en el calendario', textoHoras(p.conPlanificado), frenteObjetivo(p.conPlanificado - anual.minutosObjetivo)) : ''))}`,
+    { pie: '«A este ritmo» reparte lo que llevas entre los días que han pasado del año, vacaciones incluidas.' }) : '',
 
   festivosObjetivo: ({ anual }) => anual?.objetivoFestivos ? tarjeta('festivosObjetivo', `
-    <div class="grupo"><div class="fila columna">
-      <div class="fila-interior"><span>Festivos trabajados</span><span class="valor">${anual.festivosTrabajados} de ${anual.objetivoFestivos}</span></div>
-      ${barra(anual.festivosTrabajados, anual.objetivoFestivos)}
-    </div></div>`) : '',
+    ${cifras(cifra('Festivos trabajados', `${anual.festivosTrabajados} de ${anual.objetivoFestivos}`, anual.festivosTrabajados >= anual.objetivoFestivos ? 'Objetivo cumplido' : `Te quedan ${anual.objetivoFestivos - anual.festivosTrabajados}`))}
+    ${barra(anual.festivosTrabajados, anual.objetivoFestivos)}`) : '',
 
-  diasLibres: ({ anual }) => anual ? tarjeta('diasLibres', `
-    <div class="grupo">
-      ${[['vacaciones', anual.vacaciones, 'días'], ['finDeSemana', anual.finesDeSemana, 'fines de semana'],
-         ['festivo', anual.compensacionFestivos, 'días'], ['cierreEspecial', anual.cierreEspecial, 'días']].filter(([, r]) => r.objetivo || r.disfrutados || r.planificados).map(([tipo, r, unidad]) => `
-        <div class="fila columna">
-          <div class="fila-interior"><span>${TIPOS_DIA_LIBRE[tipo]}</span>
-            <span class="valor">${r.disfrutados} de ${r.objetivo}${r.planificados ? ` <small class="secundario">+${r.planificados} previstos</small>` : ''}</span></div>
-          ${barra(r.disfrutados, r.objetivo)}
-          <small class="secundario">Te quedan ${r.restantes} ${unidad}</small>
-        </div>`).join('') || '<div class="fila"><span class="secundario">Sin objetivos ni días libres este año</span></div>'}
-    </div>`) : ''
+  diasLibres: ({ anual }) => anual ? tarjeta('diasLibres', lista(
+    [['vacaciones', anual.vacaciones, 'días'], ['finDeSemana', anual.finesDeSemana, 'fines de semana'],
+      ['festivo', anual.compensacionFestivos, 'días'], ['cierreEspecial', anual.cierreEspecial, 'días']].filter(([, r]) => r.objetivo || r.disfrutados || r.planificados).map(([tipo, r, unidad]) => `
+      <div class="fila columna">
+        <div class="fila-interior"><span>${TIPOS_DIA_LIBRE[tipo]}</span>
+          <span class="valor"><strong>${r.disfrutados} de ${r.objetivo}</strong></span></div>
+        ${barra(r.disfrutados, r.objetivo)}
+        <small class="secundario">Te quedan ${r.restantes} ${unidad}${r.planificados ? ` · ${r.planificados} ya previstos` : ''}</small>
+      </div>`).join('') || '<div class="fila"><span class="secundario">Sin objetivos ni días libres este año</span></div>')) : ''
 };
 
 function frenteObjetivo(dif) {
@@ -366,9 +367,8 @@ function personalizar(contenedor, ajustes) {
   pintar();
   $('#restablecer', hoja).onclick = () => { lista = TARJETAS.map((t) => t.id); ocultasSet.clear(); pintar(); };
   $('#guardar-tarjetas', hoja).onclick = async () => {
-    const ajustesApp = { ...(ajustes.ajustesApp ?? {}), [CLAVE_ORDEN]: lista.join(','), [CLAVE_OCULTAS]: [...ocultasSet].join(',') };
     try {
-      await api.guardarAjustes({ ajustesApp });
+      await api.guardarAjustesApp({ [CLAVE_ORDEN]: lista.join(','), [CLAVE_OCULTAS]: [...ocultasSet].join(',') });
       cerrar();
       mostrar(contenedor);
     } catch (error) {
@@ -406,15 +406,15 @@ function hojaAvisos(contenedor, ajustes, avisos, l, titulo) {
   for (const c of $$('[data-activo]', hoja)) c.onchange = poner;
   poner();
   $('#guardar-limites', hoja).onclick = async () => {
-    const ajustesApp = { ...(ajustes.ajustesApp ?? {}) };
+    const cambios = {};
     for (const x of descanso.LIMITES) {
       const n = Number(String($(`[data-valor="${x.id}"]`, hoja).value).replace(',', '.'));
       if (!(n > 0)) { aviso(`Revisa el valor de «${x.titulo}».`, 'error'); return; }
-      ajustesApp[x.activo] = $(`[data-activo="${x.id}"]`, hoja).checked;
-      ajustesApp[x.valor] = x.enMinutos ? Math.round(n * 60) : Math.round(n);
+      cambios[x.activo] = $(`[data-activo="${x.id}"]`, hoja).checked;
+      cambios[x.valor] = x.enMinutos ? Math.round(n * 60) : Math.round(n);
     }
     try {
-      await api.guardarAjustes({ ajustesApp });
+      await api.guardarAjustesApp(cambios);
       cerrar();
       mostrar(contenedor);
     } catch (error) {

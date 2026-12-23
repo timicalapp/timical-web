@@ -109,6 +109,15 @@ create table if not exists public.revisiones_turnos (
 );
 create index if not exists revisiones_usuario_hecha on public.revisiones_turnos (user_id, hecha desc);
 
+-- Toques de Fichar ya recibidos, para no repetirlos si se corta internet.
+create table if not exists public.fichajes_recibidos (
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  id uuid not null,
+  resultado jsonb not null,
+  creado timestamptz not null default now(),
+  primary key (user_id, id)
+);
+
 -- Clave para fichar desde Atajos. Se comprueba por su huella (hash); la clave
 -- se guarda también para que su dueño pueda volver a verla (solo él, por RLS).
 create table if not exists public.tokens_atajo (
@@ -137,7 +146,7 @@ begin
   foreach t in array array[
     'fichajes', 'jornadas_previstas', 'dias_libres', 'festivos_personalizados',
     'objetivos', 'registros_horas', 'ajustes', 'tokens_atajo', 'revisiones_turnos',
-    'tokens_calendario'
+    'tokens_calendario', 'fichajes_recibidos'
   ] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('grant select, insert, update, delete on public.%I to authenticated', t);
@@ -150,6 +159,41 @@ begin
     );
   end loop;
 end $$;
+
+-- ---------------------------------------------------------------------
+-- Guardar ajustes: solo se cambia lo que se envía, sobre lo que haya en ese
+-- momento. Así dos dispositivos abiertos a la vez no se pisan. «ajustesApp»
+-- se mezcla clave a clave (p_app) y p_app_quitar son las claves que se borran.
+-- La apariencia (estilo, tema y barra) va en la clave «apariencia».
+-- ---------------------------------------------------------------------
+create or replace function public.fusionar_ajustes(p_cambios jsonb, p_app jsonb default null, p_app_quitar text[] default null)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  r jsonb;
+begin
+  if auth.uid() is null then
+    raise exception 'Sin sesión';
+  end if;
+  insert into public.ajustes (user_id) values (auth.uid()) on conflict (user_id) do nothing;
+  update public.ajustes a
+  set actualizado = now(),
+      datos = a.datos || (coalesce(p_cambios, '{}'::jsonb) - 'ajustesApp')
+        || case when p_app is null and p_app_quitar is null then '{}'::jsonb
+           else jsonb_build_object('ajustesApp',
+             (case when jsonb_typeof(a.datos -> 'ajustesApp') = 'object' then a.datos -> 'ajustesApp' else '{}'::jsonb end
+               || coalesce(p_app, '{}'::jsonb)) - coalesce(p_app_quitar, '{}'::text[]))
+           end
+  where a.user_id = auth.uid()
+  returning datos into r;
+  return r;
+end;
+$$;
+revoke all on function public.fusionar_ajustes(jsonb, jsonb, text[]) from public, anon;
+grant execute on function public.fusionar_ajustes(jsonb, jsonb, text[]) to authenticated;
 
 -- ---------------------------------------------------------------------
 -- Fichar (Services/FichajeEngine.swift + Services/EtiquetaTurno.swift)
@@ -206,17 +250,64 @@ as $$
   end;
 $$;
 
+-- ¿A qué día pertenece lo que se ficha en este momento? Casi siempre, a hoy.
+-- Pasada la medianoche, puede ser todavía el turno que empezó ayer:
+--   · si sigue abierto y se entró hace 12 h o menos (22:00 → 3:00), o
+--   · si se cerró hace 3 h o menos: es la vuelta del descanso (22:00–2:00 y
+--     3:00–7:00 son dos tramos del mismo turno).
+-- Si el calendario tiene un turno de hoy que empieza a menos de 2 h, es ese.
+-- La misma regla está en js/turnoNoche.js (para la pantalla de Fichar).
+create or replace function public.timical_dia_turno(p_user uuid, p_momento timestamptz, p_zona text)
+returns date
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  hoy date := (p_momento at time zone p_zona)::date;
+  ultimo public.fichajes%rowtype;
+begin
+  if exists (select 1 from public.fichajes where user_id = p_user and fecha = hoy and hora_inicio <= p_momento) then
+    return hoy;
+  end if;
+  if exists (
+    select 1 from public.jornadas_previstas
+    where user_id = p_user and fecha = hoy
+      and inicio between p_momento - interval '2 hours' and p_momento + interval '2 hours'
+  ) then
+    return hoy;
+  end if;
+  select * into ultimo from public.fichajes
+  where user_id = p_user and fecha = hoy - 1 and hora_inicio <= p_momento
+  order by hora_inicio desc
+  limit 1;
+  if not found then
+    return hoy;
+  end if;
+  if ultimo.hora_fin is null then
+    return case when p_momento - ultimo.hora_inicio <= interval '12 hours' then hoy - 1 else hoy end;
+  end if;
+  return case when p_momento >= ultimo.hora_fin and p_momento - ultimo.hora_fin <= interval '3 hours'
+    then hoy - 1 else hoy end;
+end;
+$$;
+revoke all on function public.timical_dia_turno(uuid, timestamptz, text) from public, anon, authenticated;
+
 -- La lógica de verdad. No se puede llamar directamente desde fuera.
-create or replace function public.timical_fichar_usuario(p_user uuid)
+--   p_momento:  null = ahora; con valor, un fichaje hecho sin conexión.
+--   p_esperado: 'entrada' o 'salida', lo que la pantalla creía que tocaba.
+--               Si no coincide, no se ficha (null = no se comprueba).
+create or replace function public.timical_fichar(p_user uuid, p_momento timestamptz, p_esperado text)
 returns jsonb
 language plpgsql
 security definer
 set search_path = public
 as $$
 declare
-  ahora timestamptz := date_trunc('minute', now());
+  ahora timestamptz := date_trunc('minute', least(coalesce(p_momento, now()), now()));
   zona text;
-  hoy date;
+  dia date;
   abierto public.fichajes%rowtype;
   minutos integer;
   franja text;
@@ -229,6 +320,8 @@ begin
   if p_user is null then
     raise exception 'Sin sesión';
   end if;
+  -- De uno en uno: dos toques a la vez no pueden crear dos fichajes.
+  perform pg_advisory_xact_lock(hashtextextended('timical:' || p_user::text, 0));
 
   -- Zona horaria de la persona (la guarda la web; por defecto, Madrid).
   select coalesce(nullif(datos ->> 'zona', ''), 'Europe/Madrid') into zona
@@ -237,17 +330,29 @@ begin
   if not exists (select 1 from pg_timezone_names where name = zona) then
     zona := 'Europe/Madrid';
   end if;
-  hoy := (now() at time zone zona)::date;
+  dia := public.timical_dia_turno(p_user, ahora, zona);
+
+  -- Un fichaje atrasado no puede caer dentro ni antes de otro ya guardado.
+  if p_momento is not null and exists (
+    select 1 from public.fichajes
+    where user_id = p_user and (hora_inicio > ahora or (hora_inicio <= ahora and hora_fin > ahora))
+      and fecha between dia - 1 and dia + 1
+  ) then
+    raise exception 'No coincide: ya hay un fichaje posterior a las %', to_char(ahora at time zone zona, 'HH24:MI');
+  end if;
 
   select * into abierto
   from public.fichajes
-  where user_id = p_user and fecha = hoy
-    and hora_inicio is not null and hora_fin is null
+  where user_id = p_user and fecha = dia
+    and hora_inicio is not null and hora_inicio <= ahora and hora_fin is null
   order by hora_inicio desc
   limit 1
   for update;
 
   if found then
+    if p_esperado = 'entrada' then
+      raise exception 'No coincide: la entrada ya estaba fichada a las %', to_char(abierto.hora_inicio at time zone zona, 'HH24:MI');
+    end if;
     -- Salida: se cierra el tramo abierto.
     minutos := greatest(round(extract(epoch from (ahora - date_trunc('minute', abierto.hora_inicio))) / 60)::integer, 0);
     franja := public.timical_franja(abierto.hora_inicio, ahora, zona);
@@ -266,32 +371,39 @@ begin
       'accion', 'salida',
       'id', abierto.id,
       'hora', ahora,
+      'fecha', dia,
       'minutos', minutos,
       'periodo', nuevo_periodo,
+      'periodo_anterior', abierto.periodo,
       'mensaje', format('Salida %s · %s:%s h',
         to_char(ahora at time zone zona, 'HH24:MI'),
         minutos / 60, lpad((minutos % 60)::text, 2, '0'))
     );
   end if;
 
+  if p_esperado = 'salida' then
+    raise exception 'No coincide: la salida ya estaba fichada';
+  end if;
+
   -- Entrada: festivo y número de tramos (más de 6 h de evento = 2 tramos).
-  festivo := public.timical_es_festivo(p_user, hoy);
+  festivo := public.timical_es_festivo(p_user, dia);
   select j.minutos_evento into minutos_evento
   from public.jornadas_previstas j
-  where j.user_id = p_user and j.fecha = hoy;
+  where j.user_id = p_user and j.fecha = dia;
   tramos := case when coalesce(minutos_evento, 0) > 360 then 2 else 1 end;
 
   franja := public.timical_franja(ahora, null, zona);
   nuevo_periodo := case when tramos <= 1 and franja <> 'Noche' then 'Turno' else franja end;
 
   insert into public.fichajes (user_id, fecha, tipo, hora_inicio, periodo, es_festivo)
-  values (p_user, hoy, case when festivo then 'Festivo' else 'Turno' end, ahora, nuevo_periodo, festivo)
+  values (p_user, dia, case when festivo then 'Festivo' else 'Turno' end, ahora, nuevo_periodo, festivo)
   returning id into nuevo_id;
 
   return jsonb_build_object(
     'accion', 'entrada',
     'id', nuevo_id,
     'hora', ahora,
+    'fecha', dia,
     'periodo', nuevo_periodo,
     'festivo', festivo,
     'mensaje', format('Entrada %s · %s%s',
@@ -300,8 +412,52 @@ begin
   );
 end;
 $$;
+revoke all on function public.timical_fichar(uuid, timestamptz, text) from public, anon, authenticated;
 
+create or replace function public.timical_fichar_usuario(p_user uuid)
+returns jsonb
+language sql
+security definer
+set search_path = public
+as $$
+  select public.timical_fichar(p_user, null, null);
+$$;
 revoke all on function public.timical_fichar_usuario(uuid) from public, anon, authenticated;
+
+-- Desde la web: cada toque lleva su propio id. Si se corta internet y el
+-- mismo toque llega dos veces, solo cuenta una (devuelve lo de la primera).
+create or replace function public.fichar_web(p_id uuid, p_momento timestamptz default null, p_esperado text default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  usuario uuid := auth.uid();
+  r jsonb;
+begin
+  if usuario is null then
+    raise exception 'Sin sesión';
+  end if;
+  if p_id is null then
+    raise exception 'Falta el identificador';
+  end if;
+  if p_momento is not null and p_momento < now() - interval '7 days' then
+    raise exception 'No coincide: el fichaje es de hace más de 7 días';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('timical:' || usuario::text, 0));
+  select resultado into r from public.fichajes_recibidos where user_id = usuario and id = p_id;
+  if found then
+    return r;
+  end if;
+  r := public.timical_fichar(usuario, p_momento, p_esperado);
+  insert into public.fichajes_recibidos (user_id, id, resultado) values (usuario, p_id, r);
+  delete from public.fichajes_recibidos where user_id = usuario and creado < now() - interval '30 days';
+  return r;
+end;
+$$;
+revoke all on function public.fichar_web(uuid, timestamptz, text) from public, anon;
+grant execute on function public.fichar_web(uuid, timestamptz, text) to authenticated;
 
 -- Desde la web (con la sesión iniciada).
 create or replace function public.fichar()

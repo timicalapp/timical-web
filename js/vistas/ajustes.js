@@ -5,11 +5,13 @@ import { SUPABASE_URL, SUPABASE_KEY } from '../config.js';
 import { VERSION_WEB, ATAJO_FICHAR, ATAJO_HORAS } from '../info.js';
 import { icono, iconoCirculo } from '../iconos.js';
 import { medidas } from '../pantalla.js';
+import { apariencia, cambiar as cambiarApariencia } from '../apariencia.js';
+import { pendientes } from '../cola.js';
 import { TIPOS_DIA_LIBRE } from '../calculos.js';
-import { leerCopia, resumenCopia, restaurar, crearCopia, descargarJson } from '../copia.js';
+import { leerCopia, resumenCopia, restaurar, exportarCopia } from '../copia.js';
 import {
   $, $$, esc, aviso, abrirHoja, confirmar, isoDia, deIsoDia, sumarDias, hoyIso,
-  diaCorto, fijarEstiloHoras, mensajeError
+  diaCorto, fijarEstiloHoras, mensajeError, ocupado
 } from '../util.js';
 
 /** Fila con icono de color, título, detalle y flechita (como Ajustes de iOS). */
@@ -59,9 +61,11 @@ export async function mostrar(contenedor) {
   const tramos = agruparTramos(libres.filter((d) => d.origen !== 'calendario'));
 
   contenedor.innerHTML = `
-    <div class="pantalla">
+    <div class="pantalla ancha vista-ajustes">
       <header class="cabecera"><h1>Ajustes</h1></header>
 
+      <div class="dos-columnas">
+      <div>
       <div class="grupo">
         ${filaMenu('#/bienvenida', 'info', '#8e8e93', 'Primeros pasos', 'Lo que conviene configurar al empezar')}
         ${filaMenu('#/calendarios', 'calendario', '#ff3b30', 'Calendarios',
@@ -74,6 +78,8 @@ export async function mostrar(contenedor) {
         ${filaMenu('#/jornada', 'reloj', '#5856d6', 'Jornada y normas', '')}
         ${filaMenu('#/colores', 'sol', '#ff9500', 'Colores', 'Los del calendario del Listado')}
       </div>
+
+      ${seccionApariencia()}
 
       <h2 class="titulo-grupo">Objetivos de ${anio}</h2>
       <form id="form-objetivos">
@@ -92,6 +98,17 @@ export async function mostrar(contenedor) {
         <button class="boton ancho" type="submit">Guardar objetivos</button>
       </form>
 
+      <h2 class="titulo-grupo">Formato de las horas</h2>
+      <div class="grupo formulario">
+        <label class="fila"><span>Mostrar</span>
+          <select id="formato">
+            <option value="horasMinutos" ${ajustes.formato !== 'decimal' ? 'selected' : ''}>Horas y minutos (7h 30min)</option>
+            <option value="decimal" ${ajustes.formato === 'decimal' ? 'selected' : ''}>Decimal (7,50 h)</option>
+          </select></label>
+      </div>
+
+      </div>
+      <div>
       <h2 class="titulo-grupo fila-titulo"><span>Días libres</span><span class="acciones-titulo"><a class="enlace" href="#/vacaciones">Importar PDF</a><button class="enlace" id="anadir-libres">Añadir</button></span></h2>
       <div class="grupo">
         ${tramos.length ? tramos.map((t, i) => `
@@ -108,15 +125,6 @@ export async function mostrar(contenedor) {
           : '<div class="fila"><span class="secundario">Ninguno puesto a mano</span></div>'}
       </div>
       <p class="pie">Un fichaje en un día festivo se marca como Festivo automáticamente.</p>
-
-      <h2 class="titulo-grupo">Formato de las horas</h2>
-      <div class="grupo formulario">
-        <label class="fila"><span>Mostrar</span>
-          <select id="formato">
-            <option value="horasMinutos" ${ajustes.formato !== 'decimal' ? 'selected' : ''}>Horas y minutos (7h 30min)</option>
-            <option value="decimal" ${ajustes.formato === 'decimal' ? 'selected' : ''}>Decimal (7,50 h)</option>
-          </select></label>
-      </div>
 
       <h2 class="titulo-grupo">Atajos: fichar y horas oficiales</h2>
       <div class="grupo">
@@ -145,7 +153,11 @@ export async function mostrar(contenedor) {
         <button class="fila enlace-fila" id="diagnostico"><span>Diagnóstico de pantalla<small class="secundario">Medidas de este dispositivo, por si algo se ve mal</small></span><span class="valor">${icono('derecha', { tam: 15, grosor: 2.4, clase: 'chevron' })}</span></button>
       </div>
       <p class="pie centrado">TimiCal Web ${VERSION_WEB}</p>
+      </div>
+      </div>
     </div>`;
+
+  enlazarApariencia(contenedor);
 
   // Objetivos
   $('#form-objetivos', contenedor).onsubmit = async (e) => {
@@ -153,11 +165,14 @@ export async function mostrar(contenedor) {
     const datos = new FormData(e.target);
     const fila = { anio };
     for (const [k, v] of datos) fila[k] = k === 'horas_anuales' ? Number(v) : Math.round(Number(v));
+    const libre = ocupado($('button[type=submit]', e.target));
     try {
       await api.guardarObjetivos(fila);
       aviso('Objetivos guardados');
     } catch (error) {
       aviso(mensajeError(error), 'error');
+    } finally {
+      libre();
     }
   };
 
@@ -191,9 +206,13 @@ export async function mostrar(contenedor) {
 
   // Formato
   $('#formato', contenedor).onchange = async (e) => {
-    await api.guardarAjustes({ formato: e.target.value });
-    fijarEstiloHoras(e.target.value);
-    aviso('Formato cambiado');
+    try {
+      await api.guardarAjustes({ formato: e.target.value });
+      fijarEstiloHoras(e.target.value);
+      aviso('Formato cambiado');
+    } catch (error) {
+      aviso(mensajeError(error), 'error');
+    }
   };
 
   // Atajos
@@ -218,8 +237,8 @@ export async function mostrar(contenedor) {
   $('#importar', contenedor).onchange = (e) => importarCopia(e.target.files?.[0], () => mostrar(contenedor));
   $('#exportar', contenedor).onclick = async () => {
     try {
-      const copia = await crearCopia();
-      descargarJson(copia, `Fichajes-copia-web-${hoyIso()}.json`);
+      await exportarCopia();
+      aviso('Copia exportada');
     } catch (error) {
       aviso(mensajeError(error), 'error');
     }
@@ -228,9 +247,60 @@ export async function mostrar(contenedor) {
   $('#diagnostico', contenedor).onclick = mostrarDiagnostico;
 
   $('#salir', contenedor).onclick = async () => {
-    if (!confirmar('¿Cerrar sesión?')) return;
+    const n = pendientes(usuario?.id).length;
+    if (!confirmar(n ? `Hay ${n === 1 ? 'un fichaje' : `${n} fichajes`} sin enviar: se enviará${n === 1 ? '' : 'n'} cuando vuelvas a entrar en este dispositivo. ¿Cerrar sesión?` : '¿Cerrar sesión?')) return;
     await supabase.auth.signOut();
   };
+}
+
+// ---------------------------------------------------------------------
+// Apariencia
+// ---------------------------------------------------------------------
+
+function seccionApariencia() {
+  const a = apariencia();
+  const opcion = (grupo, valor, nombre, detalle) => `
+    <label class="opcion-estilo"><input type="radio" name="${grupo}" value="${valor}" ${a[grupo] === valor ? 'checked' : ''}>
+      <span class="muestra-estilo ${valor}" aria-hidden="true"><i></i><i></i><b></b></span>
+      <span class="nombre-estilo">${nombre}<small class="secundario">${detalle}</small></span></label>`;
+  return `
+      <h2 class="titulo-grupo">Apariencia</h2>
+      <div class="grupo formulario" id="apariencia">
+        <div class="fila columna"><span id="rotulo-estilo">Estilo visual</span>
+          <div class="opciones-estilo" role="radiogroup" aria-labelledby="rotulo-estilo">
+            ${opcion('estilo', 'cristal', 'Liquid Glass', 'Translúcido')}
+            ${opcion('estilo', 'normal', 'Normal', 'Limpio y ligero')}
+          </div></div>
+        <div class="fila columna"><span id="rotulo-tema">Tema</span>
+          <div class="segmentos tres" role="radiogroup" aria-labelledby="rotulo-tema">
+            ${[['claro', 'Claro'], ['oscuro', 'Oscuro'], ['auto', 'Automático']].map(([v, n]) => `<button type="button" role="radio" data-tema-elegido="${v}" aria-checked="${a.tema === v}" class="${a.tema === v ? 'activo' : ''}">${n}</button>`).join('')}
+          </div></div>
+        <label class="fila"><span>Contraer barra de navegación al desplazarse<small class="secundario">En móvil y iPad: se encoge al bajar y vuelve al subir</small></span>
+          <input type="checkbox" class="interruptor" id="contraer" ${a.contraer ? 'checked' : ''}></label>
+      </div>
+      <p class="pie">Se aplica al momento y se guarda en tu cuenta para todos tus dispositivos. Automático sigue el modo claro u oscuro del sistema.</p>`;
+}
+
+function enlazarApariencia(contenedor) {
+  const guardar = async (cambio) => {
+    try {
+      await cambiarApariencia(cambio);
+      aviso('Apariencia guardada');
+    } catch (error) {
+      aviso(`Aplicado en este dispositivo. Se guardará en tu cuenta la próxima vez que abras la app. ${mensajeError(error)}`, 'espera');
+    }
+  };
+  for (const r of $$('input[name=estilo]', contenedor)) r.onchange = () => guardar({ estilo: r.value });
+  for (const b of $$('[data-tema-elegido]', contenedor)) {
+    b.onclick = () => {
+      for (const x of $$('[data-tema-elegido]', contenedor)) {
+        x.classList.toggle('activo', x === b);
+        x.setAttribute('aria-checked', x === b);
+      }
+      guardar({ tema: b.dataset.temaElegido });
+    };
+  }
+  $('#contraer', contenedor).onchange = (e) => guardar({ contraer: e.target.checked });
 }
 
 function mostrarDiagnostico() {

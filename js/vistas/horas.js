@@ -12,9 +12,8 @@ const mesAnterior = () => { const d = new Date(); d.setDate(1); d.setMonth(d.get
 const decimal = (n) => Number(n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 async function guardarAjustesApp(ajustes, cambios) {
-  const ajustesApp = { ...(ajustes.ajustesApp ?? {}), ...cambios };
-  ajustes.ajustesApp = ajustesApp;
-  await api.guardarAjustes({ ajustesApp });
+  ajustes.ajustesApp = { ...(ajustes.ajustesApp ?? {}), ...cambios };
+  await api.guardarAjustesApp(cambios);
 }
 
 export async function mostrar(contenedor) {

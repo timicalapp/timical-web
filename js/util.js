@@ -108,6 +108,12 @@ export function textoHoras(minutos, { conSigno = false } = {}) {
   return `${signo}${Math.floor(abs / 60)}h ${String(abs % 60).padStart(2, '0')}min`;
 }
 
+/** 18753 segundos → "05:12:33". */
+export function textoCronometro(segundos) {
+  const dos = (n) => String(n).padStart(2, '0');
+  return `${dos(Math.floor(segundos / 3600))}:${dos(Math.floor(segundos / 60) % 60)}:${dos(segundos % 60)}`;
+}
+
 /** Minutos desde las 00:00 → "8:05". */
 export function textoReloj(minutos) {
   if (minutos == null) return '–';
@@ -141,17 +147,35 @@ export function $$(selector, raiz = document) {
 // ---------------------------------------------------------------------
 
 let temporizadorAviso;
-export function aviso(texto, tipo = 'ok') {
+const ICONO_AVISO = { ok: 'correcto', error: 'aviso', espera: 'recargar' };
+
+/** Aviso flotante. accion: { texto, hacer } pone un botón (p. ej. Deshacer). */
+export function aviso(texto, tipo = 'ok', accion = null) {
   let el = document.getElementById('aviso');
   if (!el) {
     el = document.createElement('div');
     el.id = 'aviso';
+    el.setAttribute('role', 'status');
     document.body.appendChild(el);
   }
-  el.textContent = texto;
+  el.innerHTML = `${icono(ICONO_AVISO[tipo] ?? 'info', { tam: 20 })}<span>${esc(texto)}</span>${accion ? `<button class="enlace">${esc(accion.texto)}</button>` : ''}`;
+  if (accion) {
+    const boton = el.querySelector('button');
+    boton.onclick = () => { boton.disabled = true; el.className = 'aviso'; accion.hacer(); };
+  }
   el.className = `aviso visible ${tipo}`;
   clearTimeout(temporizadorAviso);
-  temporizadorAviso = setTimeout(() => { el.className = 'aviso'; }, tipo === 'error' ? 6000 : 3000);
+  temporizadorAviso = setTimeout(() => { el.className = 'aviso'; }, accion ? 9000 : tipo === 'error' ? 6000 : tipo === 'espera' ? 5000 : 3000);
+}
+
+/**
+ * Bloquea un botón mientras se espera y, si tarda, enseña que está trabajando.
+ * Devuelve la función que lo libera.
+ */
+export function ocupado(boton) {
+  boton.disabled = true;
+  const reloj = setTimeout(() => boton.classList.add('ocupado'), 250);
+  return () => { clearTimeout(reloj); boton.disabled = false; boton.classList.remove('ocupado'); };
 }
 
 /** Abre una hoja desde abajo. Devuelve el elemento y una función para cerrarla. */
@@ -185,7 +209,7 @@ export function confirmar(texto) {
 
 export function mensajeError(error) {
   const texto = error?.message || String(error);
-  if (/Failed to fetch|NetworkError|Load failed/i.test(texto)) {
+  if (/Failed to fetch|NetworkError|Load failed|TimeoutError|AbortError|timed out/i.test(texto)) {
     return 'Sin conexión. Comprueba internet e inténtalo de nuevo.';
   }
   return texto;

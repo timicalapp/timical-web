@@ -15,9 +15,9 @@ let anio = anioInicial();
 const descargando = new Set();
 const LETRAS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 const ESTADOS = {
-  borrador: { nombre: 'Borrador', color: '#8E8E93' },
-  enviada: { nombre: 'Enviada a la empresa', color: '#007AFF' },
-  respondida: { nombre: 'La empresa ha respondido', color: '#34C759' }
+  borrador: { nombre: 'Borrador', color: 'var(--secundario)' },
+  enviada: { nombre: 'Enviada a la empresa', color: 'var(--acento)' },
+  respondida: { nombre: 'La empresa ha respondido', color: 'var(--verde)' }
 };
 
 async function cargar() {
@@ -47,7 +47,7 @@ export async function mostrar(contenedor) {
   const anios = [inicial - 1, inicial, inicial + 1, inicial + 2];
 
   contenedor.innerHTML = `
-    <div class="pantalla">
+    <div class="pantalla ancha vista-planificador">
       <div class="barra-nav">
         <a class="volver" href="#/ajustes">${icono('izquierda', { tam: 22, grosor: 2.4 })}Ajustes</a>
         <button class="boton-redondo" id="menu-plan" aria-label="Más opciones">${icono('ajustes')}</button>
@@ -92,8 +92,8 @@ export async function mostrar(contenedor) {
       <p class="pie">Al enviarla se guarda lo que pides; cuando la empresa responda, marca las semanas que te ha puesto o cambiado y verás qué te han concedido.</p>
 
       <p class="pie">Toca una semana para marcarla.</p>
-      ${mesesDelAnio(anio).map((mes) => `
-        <h2 class="titulo-grupo">${mes.nombre}</h2>
+      <div class="meses-plan">${mesesDelAnio(anio).map((mes) => `
+        <section><h2 class="titulo-grupo">${mes.nombre}</h2>
         <div class="grupo">
           ${mes.semanas.map((s) => {
             const t = plan.tipo(s), m = plan.marca(s);
@@ -117,7 +117,7 @@ export async function mostrar(contenedor) {
               ${nivel ? `<span class="nivel-plan" style="background:${NIVELES[nivel].color}" title="${NIVELES[nivel].nombre}"></span>` : ''}
             </button>`;
           }).join('')}
-        </div>`).join('')}
+        </div></section>`).join('')}</div>
 
       <div class="leyenda">
         ${plan.d.bolsas.map((b) => `<span><i class="cuadro" style="--c:${colorCss(b.color)}"></i>${esc(b.nombre)}</span>`).join('')}

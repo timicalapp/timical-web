@@ -4,9 +4,10 @@ import { paletaListado } from '../colores.js';
 import { icono } from '../iconos.js';
 import { mapaFestivos } from '../calendario.js';
 import { TIPOS_DIA_LIBRE } from '../calculos.js';
+import { empiezaDiaSiguiente, horasDeTramo } from '../turnoNoche.js';
 import {
   $, $$, esc, aviso, abrirHoja, confirmar, isoDia, hoyIso, diaCorto, horaTexto, horaInput,
-  unirDiaHora, textoHoras, minutosDeHoras, minutosEntre, NOMBRES_MES, mensajeError
+  textoHoras, minutosDeHoras, minutosEntre, NOMBRES_MES, mensajeError
 } from '../util.js';
 
 let mesVisto = null; // Date del día 1 del mes que se está viendo
@@ -23,6 +24,7 @@ function cabecera() {
         <h1>Listado</h1>
         <button class="boton-redondo" id="nuevo" aria-label="Añadir fichaje">${icono('mas', { grosor: 2.4 })}</button>
       </header>
+      <div class="controles">
       <div class="segmentos">
         <button data-modo="lista" class="${modo === 'lista' ? 'activo' : ''}">Lista</button>
         <button data-modo="calendario" class="${modo === 'calendario' ? 'activo' : ''}">Calendario</button>
@@ -31,6 +33,7 @@ function cabecera() {
         <button class="boton-redondo" id="mes-anterior" aria-label="Mes anterior">${icono('izquierda', { grosor: 2.4 })}</button>
         <strong>${NOMBRES_MES[mesVisto.getMonth()]} ${mesVisto.getFullYear()}</strong>
         <button class="boton-redondo" id="mes-siguiente" aria-label="Mes siguiente">${icono('derecha', { grosor: 2.4 })}</button>
+      </div>
       </div>`;
 }
 
@@ -91,19 +94,19 @@ async function pintar(contenedor) {
     .reduce((s, f) => s + minutosDeHoras(f.horas_trabajadas), 0);
 
   contenedor.innerHTML = `
-    <div class="pantalla">
+    <div class="pantalla ancha vista-listado">
       ${cabecera()}
       <div class="tarjeta resumen-mes">
         <span>${dias.length} ${dias.length === 1 ? 'día' : 'días'} con fichajes</span>
         <strong>${textoHoras(total)}</strong>
       </div>
-      ${dias.length ? dias.map((d) => {
+      ${dias.length ? `<div class="dias-listado">${dias.map((d) => {
         const delDia = porDia.get(d);
         const minutosDia = delDia.filter((f) => f.hora_fin && f.tipo !== 'Complementarias')
           .reduce((s, f) => s + minutosDeHoras(f.horas_trabajadas), 0);
         const prevista = previstas.get(d);
         const diferencia = prevista && delDia.every((f) => f.hora_fin) ? minutosDia - prevista.minutos_trabajo : null;
-        return `
+        return `<section>
           <h2 class="titulo-grupo fila-titulo"><span>${esc(diaCorto(d))}</span>
             <span>${textoHoras(minutosDia)}${diferencia != null && diferencia !== 0
               ? ` <small class="${diferencia > 0 ? 'positivo' : 'negativo'}">${textoHoras(diferencia, { conSigno: true })}</small>` : ''}</span></h2>
@@ -111,11 +114,11 @@ async function pintar(contenedor) {
             ${delDia.map((f) => `
               <button class="fila enlace-fila" data-id="${f.id}">
                 <span>${horaTexto(f.hora_inicio)} – ${f.hora_fin ? horaTexto(f.hora_fin) : '…'}
-                  <small class="secundario">${esc(f.periodo || '')}${f.tipo !== 'Turno' ? ` · ${esc(f.tipo)}` : ''}${f.notas ? ' · con nota' : ''}</small></span>
+                  <small class="secundario">${esc(f.periodo || '')}${empiezaDiaSiguiente(f) ? ' · de madrugada' : ''}${f.tipo !== 'Turno' ? ` · ${esc(f.tipo)}` : ''}${f.notas ? ' · con nota' : ''}</small></span>
                 <span class="valor">${f.hora_fin ? textoHoras(minutosDeHoras(f.horas_trabajadas)) : 'abierto'}</span>
               </button>`).join('')}
-          </div>`;
-      }).join('') : '<p class="vacio">No hay fichajes este mes.</p>'}
+          </div></section>`;
+      }).join('')}</div>` : '<p class="vacio">No hay fichajes este mes.</p>'}
     </div>`;
 
   enlazarCabecera(contenedor);
@@ -183,14 +186,18 @@ async function pintarCalendario(contenedor) {
   ];
 
   contenedor.innerHTML = `
-    <div class="pantalla">
+    <div class="pantalla ancha vista-calendario">
       ${cabecera()}
+      <div class="dos-columnas">
+      <div>
       <div class="tarjeta calendario">
         <div class="cal-semana">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((x) => `<span>${x}</span>`).join('')}</div>
         <div class="cal-rejilla">${celdas.join('')}</div>
       </div>
       <div class="leyenda">${leyenda.map(([c, t, cuadro]) => `<span><i class="${cuadro ? 'cuadro' : ''}" style="--c:${c}"></i>${t}</span>`).join('')}</div>
 
+      </div>
+      <div>
       <h2 class="titulo-grupo">${esc(diaCorto(d))} ${NOMBRES_MES[mes].toLowerCase()}</h2>
       <div class="grupo">
         <div class="fila"><span>Turno</span><span class="valor">${turno?.inicio ? `${horaTexto(turno.inicio)} – ${horaTexto(turno.fin)} · ${textoHoras(turno.minutos_trabajo)}` : (turno ? textoHoras(turno.minutos_trabajo) : 'Sin turno')}</span></div>
@@ -199,12 +206,14 @@ async function pintarCalendario(contenedor) {
         ${delDia.map((f) => `
           <button class="fila enlace-fila" data-id="${f.id}">
             <span>${horaTexto(f.hora_inicio)} – ${f.hora_fin ? horaTexto(f.hora_fin) : '…'}
-              <small class="secundario">${esc(f.periodo || '')}${f.tipo !== 'Turno' ? ` · ${esc(f.tipo)}` : ''}</small></span>
+              <small class="secundario">${esc(f.periodo || '')}${empiezaDiaSiguiente(f) ? ' · de madrugada' : ''}${f.tipo !== 'Turno' ? ` · ${esc(f.tipo)}` : ''}</small></span>
             <span class="valor">${f.hora_fin ? textoHoras(minutosDeHoras(f.horas_trabajadas)) : 'abierto'}${icono('derecha', { tam: 15, grosor: 2.4, clase: 'chevron' })}</span>
           </button>`).join('')}
         ${delDia.length > 1 ? `<div class="fila"><span>Total del día</span><span class="valor"><strong>${textoHoras(minutosDia)}</strong></span></div>` : ''}
       </div>
       <button class="boton ancho" id="fichaje-dia">${icono('mas')}Añadir fichaje este día</button>
+      </div>
+      </div>
     </div>`;
 
   enlazarCabecera(contenedor);
@@ -229,8 +238,9 @@ function editar(fichaje, contenedor, fechaNueva = null) {
         <label class="fila"><span>Día</span><input type="date" name="fecha" value="${f.fecha}" required></label>
         <label class="fila"><span>Entrada</span><input type="time" name="inicio" value="${horaInput(f.hora_inicio)}" required></label>
         <label class="fila"><span>Salida</span><input type="time" name="fin" value="${horaInput(f.hora_fin)}"></label>
+        <label class="fila"><span>Empieza de madrugada<small class="secundario">2.º tramo de un turno de noche, ya pasada la medianoche</small></span><input type="checkbox" name="madrugada" class="interruptor" ${empiezaDiaSiguiente(f) ? 'checked' : ''}></label>
       </div>
-      <p class="pie">Si la salida es anterior a la entrada, se entiende que es del día siguiente. Deja la salida vacía si sigue abierto.</p>
+      <p class="pie">El día es el del comienzo del turno. Si la salida es anterior a la entrada, se entiende que es del día siguiente. Deja la salida vacía si sigue abierto.</p>
       <div class="grupo formulario">
         <label class="fila"><span>Tipo</span>
           <select name="tipo">${['Turno', 'Festivo', 'Complementarias'].map((t) =>
@@ -253,9 +263,7 @@ function editar(fichaje, contenedor, fechaNueva = null) {
     e.preventDefault();
     const datos = new FormData(e.target);
     const fecha = String(datos.get('fecha'));
-    const inicio = unirDiaHora(fecha, String(datos.get('inicio')));
-    let fin = datos.get('fin') ? unirDiaHora(fecha, String(datos.get('fin'))) : null;
-    if (fin && fin <= inicio) fin = new Date(fin.getTime() + 24 * 3600 * 1000);
+    const { inicio, fin } = horasDeTramo(fecha, String(datos.get('inicio')), String(datos.get('fin') || ''), datos.get('madrugada') === 'on');
     const minutos = fin ? Math.max(minutosEntre(inicio, fin), 0) : 0;
     try {
       await api.guardarFichaje({
