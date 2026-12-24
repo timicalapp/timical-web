@@ -1,15 +1,16 @@
 # TimiCal Web · estado y tareas
 
-Última actualización: 23 de diciembre de 2026. Quien cambie algo, lo deja al día (ver `CLAUDE.md`).
+Última actualización: 24 de diciembre de 2026. Quien cambie algo, lo deja al día (ver `CLAUDE.md`).
 
 ## Ahora mismo
 
-- **Publicada:** 0.14.0, en `main`.
+- **Publicada:** 0.14.1, en `main`.
 - **A medias:** nada.
 - **Para volver atrás:** rama `version-0.9.0` (antes del rediseño); las demás versiones, por su commit.
 
 ## Espera algo de ella
 
+- Confirmar qué horario sale en la web para el turno del 7 de enero (la app sí marcó el cambio y la web no).
 - Montar el atajo semanal «Copia TimiCal»: Ajustes → Copias automáticas → «Copias con el atajo».
 - Probar en su iPhone el diseño (0.10), el atajo de copia (0.11), el globo (0.12) y los descansos (0.13): solo se han probado en
   Chrome con tamaños de iPhone, no en Safari de un iPhone de verdad.
@@ -19,7 +20,7 @@
 Nada pedido sin hacer. Ideas para proponerle, no empezar sin su visto bueno:
 
 1. Detectar los cambios de turnos también con la app cerrada (tarea programada en la base de datos). Ahora se
-   miran al abrir o volver a la app, si han pasado 6 horas desde la última vez.
+   miran al abrir o volver a la app (salvo que se acabe de hacer: 2 minutos de margen).
 2. Número en el icono de la pantalla de inicio cuando haya cambios (iOS pide permiso de notificaciones).
 3. Actualizar las capturas de `docs/imagenes/` con el diseño nuevo.
 4. Poder cambiar también los límites de 6 h y 8 h de los descansos, si la empresa los cambiara.
@@ -39,6 +40,8 @@ Nada pedido sin hacer. Ideas para proponerle, no empezar sin su visto bueno:
 
 ## Historial
 
+- **0.14.1** (24-12-2026): el calendario se comprueba cada vez que se abre la app y los cambios se guardan
+  antes que los turnos, para que un corte a medias no los pierda.
 - **0.14.0** (23-12-2026): Fichar sin cronómetro. Las tareas programadas de GitHub se mantienen activas solas.
 - **0.13.0** (23-12-2026): descanso de cada turno configurable y con fecha en Ajustes → Jornada, descansos y normas.
 - **0.12.0** (23-12-2026): globo de cambios de turnos en «Resumen»; se comprueban al volver a la app en

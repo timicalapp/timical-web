@@ -145,12 +145,27 @@ async function sincronizarTrabajo(ajustes) {
   // horario y para saber qué turnos se han quitado.
   const hoy = hoyIso();
   const guardadas = await api.jornadasEntre(hoy, isoDia(hasta));
+  const hayFuturos = filas.some((f) => f.fecha >= hoy);
+
+  // Cambios de horario: solo si es el mismo calendario con el mismo filtro
+  // que la vez anterior (si no, no serían cambios de verdad). Se apuntan
+  // ANTES de tocar los turnos: si la app se cierra a medias, la próxima vez
+  // se vuelven a detectar en vez de perderse.
+  const firma = `${ajustes.ignorarTodoElDia ?? true}|${(ajustes.filtroTexto || '').trim().toLowerCase()}`;
+  let nuevosCambios = 0;
+  if (ajustes.cambiosFirma === firma) {
+    const nuevos = detectarCambios({ guardadas, nuevas: turnos, hoy, hayFuturos });
+    nuevosCambios = nuevos.length;
+    if (nuevos.length) {
+      const actuales = listaCambios(await api.leerAjustes({ forzar: true }));
+      await api.guardarAjustes({ cambiosHorario: registrarCambios(actuales, nuevos) });
+    }
+  }
   await api.guardarJornadas(filas);
 
   // Turnos quitados del calendario: solo de mañana en adelante y solo si
   // el calendario trae algún turno futuro (si viene vacío por un fallo, no
   // se toca nada). Los días pasados nunca se borran.
-  const hayFuturos = filas.some((f) => f.fecha >= hoy);
   let quitados = 0;
   if (hayFuturos) {
     const sobran = guardadas
@@ -162,17 +177,7 @@ async function sincronizarTrabajo(ajustes) {
     }
   }
 
-  // Cambios de horario: solo si es el mismo calendario con el mismo filtro
-  // que la vez anterior (si no, no serían cambios de verdad).
-  const firma = `${ajustes.ignorarTodoElDia ?? true}|${(ajustes.filtroTexto || '').trim().toLowerCase()}`;
-  let cambiosHorario;
-  let nuevosCambios = 0;
-  if (ajustes.cambiosFirma === firma) {
-    const nuevos = detectarCambios({ guardadas, nuevas: turnos, hoy, hayFuturos });
-    nuevosCambios = nuevos.length;
-    if (nuevos.length) cambiosHorario = registrarCambios(listaCambios(ajustes), nuevos);
-  }
-  return { turnos: filas.length, quitados, firma, cambiosHorario, nuevosCambios };
+  return { turnos: filas.length, quitados, firma, nuevosCambios };
 }
 
 /** Calendario de vacaciones → días libres (origen 'calendario'). */
@@ -272,7 +277,6 @@ async function sincronizarTodo(forzarLocalidad) {
       cambios.calendarioError = null;
       cambios.calendarioTurnos = resultado.trabajo.turnos;
       cambios.cambiosFirma = resultado.trabajo.firma;
-      if (resultado.trabajo.cambiosHorario) cambios.cambiosHorario = resultado.trabajo.cambiosHorario;
     } catch (e) {
       errores.trabajo = cambios.calendarioError = e.message;
     }
@@ -313,11 +317,11 @@ async function sincronizarTodo(forzarLocalidad) {
   return { resultado, errores };
 }
 
-/** Sincroniza si hace más de unas horas de la última vez. */
-export async function sincronizarSiToca(horas = 6) {
+/** Sincroniza al abrir o volver a la app, salvo que se acabe de hacer. */
+export async function sincronizarSiToca(minutos = 2) {
   const ajustes = await api.leerAjustes();
   if (!ajustes.icsUrl && !ajustes.icsUrlVacaciones && !ajustes.icsUrlFestivos && !ajustes.localidad) return null;
   const ultima = ajustes.ultimaSincronizacion ? new Date(ajustes.ultimaSincronizacion) : null;
-  if (ultima && Date.now() - ultima.getTime() < horas * 3600 * 1000) return null;
+  if (ultima && Date.now() - ultima.getTime() < minutos * 60 * 1000) return null;
   return sincronizar();
 }
