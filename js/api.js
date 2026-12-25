@@ -260,8 +260,10 @@ export async function borrarFestivo(id) {
 }
 
 export async function objetivosDe(anio) {
-  const fila = comprobar(await supabase.from('objetivos').select('*').eq('anio', anio).maybeSingle());
-  return fila ?? {
+  const filas = comprobar(await supabase.from('objetivos').select('*')) ?? [];
+  // Un año sin guardar hereda los del último año anterior que sí lo esté.
+  const fila = filas.filter((f) => f.anio <= anio).sort((a, b) => b.anio - a.anio)[0];
+  return fila ? { ...fila, anio } : {
     anio,
     horas_anuales: 1328,
     objetivo_festivos: 7,

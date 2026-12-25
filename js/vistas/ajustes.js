@@ -49,7 +49,7 @@ function textoTramo(t) {
 // Ajustes es un índice; cada apartado se abre en su propia pantalla
 // (#/ajustes?s=nombre) para no tener una sola página interminable.
 const APARTADOS = {
-  objetivos: 'Objetivos del año',
+  objetivos: 'Objetivos anuales',
   libres: 'Días libres y festivos',
   apariencia: 'Apariencia y formato',
   atajos: 'Atajos',
@@ -65,10 +65,12 @@ function apartadoActual() {
 export async function mostrar(contenedor) {
   const anio = new Date().getFullYear();
   const apartado = apartadoActual();
+  // Los objetivos se guardan por año: se puede preparar el siguiente.
+  const anioObjetivos = location.hash.includes(`a=${anio + 1}`) ? anio + 1 : anio;
   const [ajustes, usuario, objetivos, libres, festivos, fichaClave] = await Promise.all([
     api.leerAjustes({ forzar: true }),
     api.usuarioActual(),
-    api.objetivosDe(anio),
+    api.objetivosDe(anioObjetivos),
     api.diasLibresEntre(`${anio}-01-01`, `${anio + 1}-12-31`),
     api.festivosEntre(`${anio}-01-01`, `${anio + 1}-12-31`),
     api.claveAtajo().catch(() => null)
@@ -95,7 +97,7 @@ export async function mostrar(contenedor) {
         ${filaMenu('#/calendarios', 'calendario', '#ff3b30', 'Calendarios',
           errorCalendario ? '<span class="negativo">Hay un calendario que no se puede leer</span>' : `Actualizados ${fechaHora(ajustes.ultimaSincronizacion)}`)}
         ${filaMenu('#/jornada', 'reloj', '#5856d6', 'Jornada, descansos y normas', '')}
-        ${filaMenu('#/ajustes?s=objetivos', 'correcto', '#34a853', `Objetivos de ${anio}`, `${Number(objetivos.horas_anuales).toLocaleString('es-ES')} h al año`)}
+        ${filaMenu('#/ajustes?s=objetivos', 'correcto', '#34a853', 'Objetivos anuales', `${Number(objetivos.horas_anuales).toLocaleString('es-ES')} h en ${anio}`)}
         ${filaMenu('#/ajustes?s=libres', 'cama', '#007aff', 'Días libres y festivos', `${nLibres} ${nLibres === 1 ? 'día libre' : 'días libres'} en ${anio}`)}
       </div>
 
@@ -123,6 +125,9 @@ export async function mostrar(contenedor) {
 
   const paginas = {
     objetivos: () => `
+      <div class="segmentos" role="radiogroup" aria-label="Año">
+        ${[anio, anio + 1].map((x) => `<button type="button" role="radio" data-anio="${x}" aria-checked="${x === anioObjetivos}" class="${x === anioObjetivos ? 'activo' : ''}">${x}</button>`).join('')}
+      </div>
             <form id="form-objetivos">
         <div class="grupo formulario">
           ${[
@@ -138,7 +143,7 @@ export async function mostrar(contenedor) {
         </div>
         <button class="boton ancho" type="submit">Guardar objetivos</button>
       </form>
-      <p class="pie">Se usan en el Resumen y en el Planificador.</p>`,
+      <p class="pie">Se usan en el Resumen y en el Planificador. Un año nuevo empieza con los del anterior hasta que los cambies.</p>`,
     libres: () => `
       <h2 class="titulo-grupo fila-titulo"><span>Días libres</span><span class="acciones-titulo"><a class="enlace" href="#/vacaciones">Importar PDF</a><button class="enlace" id="anadir-libres">Añadir</button></span></h2>
       <div class="grupo">
@@ -219,10 +224,13 @@ export async function mostrar(contenedor) {
   if (apartado === 'apariencia') enlazarApariencia(contenedor);
 
   // Objetivos
+  for (const b of $$('[data-anio]', contenedor)) {
+    b.onclick = () => location.replace(`#/ajustes?s=objetivos&a=${b.dataset.anio}`);
+  }
   el('#form-objetivos').onsubmit = async (e) => {
     e.preventDefault();
     const datos = new FormData(e.target);
-    const fila = { anio };
+    const fila = { anio: anioObjetivos };
     for (const [k, v] of datos) fila[k] = k === 'horas_anuales' ? Number(v) : Math.round(Number(v));
     const libre = ocupado($('button[type=submit]', e.target));
     try {

@@ -4,14 +4,13 @@
 
 ## Ahora mismo
 
-- **Publicada:** 0.15.1, en `main`.
-- **A medias:** en curso, rama `ajustes-nuevos`: Ajustes por apartados (`#/ajustes?s=…`) y calendarios en tarjetas. Pruebas pasadas.
-  Siguiente paso: cuando dé el visto bueno, fusionar en `main` y publicar como 0.16.0 (`js/info.js`, `sw.js`, insignia del README).
+- **Publicada:** 0.16.0, en `main`.
+- **A medias:** nada.
 - **Para volver atrás:** rama `version-0.9.0` (antes del rediseño); las demás versiones, por su commit.
 
 ## Espera algo de ella
 
-- Ver las capturas del nuevo Ajustes (rama `ajustes-nuevos`) y decir si se publica.
+- Ver en su iPhone el nuevo Ajustes y las tarjetas de calendario (0.16).
 - Probar en su iPhone «Horas → Traer del portal» (0.15): el script de Userscripts y el atajo, y decir cuál le
   va bien. Probado solo con una ventana de Totales inventada.
 - Confirmar qué horario sale en la web para el turno del 7 de enero (la app sí marcó el cambio y la web no).
@@ -44,6 +43,7 @@ Nada pedido sin hacer. Ideas para proponerle, no empezar sin su visto bueno:
 
 ## Historial
 
+- 0.16.0: Ajustes por apartados, calendarios en tarjetas y objetivos anuales con selector de año. Antes: `version-0.15.1`.
 - **0.15.1** (25-12-2026): Ajustes → Días libres enseña también los del calendario; «Pasar a mis días libres»
   dice cuántos se añaden y cuántos ya estaban.
 - **0.15.0** (25-12-2026): Horas → Traer del portal: dirección configurable, botón «Abrir portal», script para

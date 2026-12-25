@@ -2,7 +2,7 @@
 // este archivo en una copia (fork): tus datos van en js/config.js, y así
 // «Sync fork» trae las versiones nuevas sin conflictos.
 
-export const VERSION_WEB = '0.15.1';
+export const VERSION_WEB = '0.16.0';
 
 // Enlaces de iCloud de los atajos (Atajos → atajo → Compartir → Copiar enlace
 // de iCloud). Sirven para cualquier copia de TimiCal Web: al instalarlos,
