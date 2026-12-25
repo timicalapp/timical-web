@@ -168,8 +168,16 @@ export async function mostrar(contenedor) {
     if (!confirmar(`Se añadirán a tus días libres de ${anio}:\n\n${texto}\n\n¿Seguir?`)) return;
     try {
       await api.borrarDiasImportados({ origen: `planificador:${anio}` });
-      await api.anadirDiasImportados(dias.map((d) => ({ ...d, origen: `planificador:${anio}` })));
-      aviso(`${dias.length} días pasados a tus días libres`);
+      // Los que ya estén (del calendario, a mano o de un PDF) no se repiten.
+      const fechas = dias.map((d) => d.fecha).sort();
+      const hay = new Set((await api.diasLibresEntre(fechas[0], fechas.at(-1))).map((d) => `${d.fecha}|${d.tipo}`));
+      const nuevos = dias.filter((d) => !hay.has(`${d.fecha}|${d.tipo}`));
+      await api.anadirDiasImportados(nuevos.map((d) => ({ ...d, origen: `planificador:${anio}` })));
+      const yaEstaban = dias.length - nuevos.length;
+      aviso([
+        nuevos.length === 1 ? '1 día añadido' : `${nuevos.length} días añadidos`,
+        ...(yaEstaban ? [yaEstaban === 1 ? '1 ya lo tenías' : `${yaEstaban} ya los tenías`] : [])
+      ].join(' · '));
     } catch (error) {
       aviso(mensajeError(error), 'error');
     }

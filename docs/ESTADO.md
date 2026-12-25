@@ -4,7 +4,7 @@
 
 ## Ahora mismo
 
-- **Publicada:** 0.15.0, en `main`.
+- **Publicada:** 0.15.1, en `main`.
 - **A medias:** nada.
 - **Para volver atrás:** rama `version-0.9.0` (antes del rediseño); las demás versiones, por su commit.
 
@@ -42,6 +42,8 @@ Nada pedido sin hacer. Ideas para proponerle, no empezar sin su visto bueno:
 
 ## Historial
 
+- **0.15.1** (25-12-2026): Ajustes → Días libres enseña también los del calendario; «Pasar a mis días libres»
+  dice cuántos se añaden y cuántos ya estaban.
 - **0.15.0** (25-12-2026): Horas → Traer del portal: dirección configurable, botón «Abrir portal», script para
   Userscripts y código para el atajo (`js/portal.js`).
 - **0.14.1** (24-12-2026): el calendario se comprueba cada vez que se abre la app y los cambios se guardan

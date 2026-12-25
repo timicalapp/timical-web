@@ -57,8 +57,13 @@ export async function mostrar(contenedor) {
     api.claveAtajo().catch(() => null)
   ]);
   const claveCreada = fichaClave?.creado ?? null;
-  // Solo los puestos a mano: los del calendario de vacaciones se gestionan allí.
-  const tramos = agruparTramos(libres.filter((d) => d.origen !== 'calendario'));
+  // Los del calendario de vacaciones van aparte y marcados: se gestionan en el
+  // calendario, así que solo se pueden quitar aquí si ya no hay dirección.
+  const delCalendario = (d) => d.origen === 'calendario';
+  const tramos = [
+    ...agruparTramos(libres.filter((d) => !delCalendario(d))),
+    ...agruparTramos(libres.filter(delCalendario)).map((t) => ({ ...t, calendario: true, fijo: !!ajustes.icsUrlVacaciones }))
+  ].sort((a, b) => a.desde.localeCompare(b.desde));
 
   contenedor.innerHTML = `
     <div class="pantalla ancha vista-ajustes">
@@ -112,8 +117,8 @@ export async function mostrar(contenedor) {
       <h2 class="titulo-grupo fila-titulo"><span>Días libres</span><span class="acciones-titulo"><a class="enlace" href="#/vacaciones">Importar PDF</a><button class="enlace" id="anadir-libres">Añadir</button></span></h2>
       <div class="grupo">
         ${tramos.length ? tramos.map((t, i) => `
-          <div class="fila"><span>${esc(TIPOS_DIA_LIBRE[t.tipo])}<small class="secundario">${esc(textoTramo(t))}</small></span>
-            <button class="enlace peligro" data-borrar-tramo="${i}">Quitar</button></div>`).join('')
+          <div class="fila"><span>${esc(TIPOS_DIA_LIBRE[t.tipo])}<small class="secundario">${esc(textoTramo(t))}${t.calendario ? ' · del calendario' : ''}</small></span>
+            ${t.fijo ? '' : `<button class="enlace peligro" data-borrar-tramo="${i}">Quitar</button>`}</div>`).join('')
           : '<div class="fila"><span class="secundario">Ninguno este año ni el que viene</span></div>'}
       </div>
 
