@@ -46,8 +46,25 @@ function textoTramo(t) {
     : `${deIsoDia(t.desde).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} – ${deIsoDia(t.hasta).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} · ${t.fechas.length} días`;
 }
 
+// Ajustes es un índice; cada apartado se abre en su propia pantalla
+// (#/ajustes?s=nombre) para no tener una sola página interminable.
+const APARTADOS = {
+  objetivos: 'Objetivos del año',
+  libres: 'Días libres y festivos',
+  apariencia: 'Apariencia y formato',
+  atajos: 'Atajos',
+  copias: 'Copias y datos',
+  cuenta: 'Cuenta'
+};
+
+function apartadoActual() {
+  const s = new URLSearchParams(location.hash.split('?')[1] || '').get('s');
+  return APARTADOS[s] ? s : null;
+}
+
 export async function mostrar(contenedor) {
   const anio = new Date().getFullYear();
+  const apartado = apartadoActual();
   const [ajustes, usuario, objetivos, libres, festivos, fichaClave] = await Promise.all([
     api.leerAjustes({ forzar: true }),
     api.usuarioActual(),
@@ -65,29 +82,48 @@ export async function mostrar(contenedor) {
     ...agruparTramos(libres.filter(delCalendario)).map((t) => ({ ...t, calendario: true, fijo: !!ajustes.icsUrlVacaciones }))
   ].sort((a, b) => a.desde.localeCompare(b.desde));
 
-  contenedor.innerHTML = `
-    <div class="pantalla ancha vista-ajustes">
-      <header class="cabecera"><h1>Ajustes</h1></header>
+  const errorCalendario = ajustes.calendarioError || ajustes.vacacionesError || ajustes.festivosError || ajustes.localidadError;
+  const nLibres = libres.filter((d) => d.fecha.startsWith(String(anio))).length;
+  const nombreTema = { claro: 'Claro', oscuro: 'Oscuro', auto: 'Automático' }[apariencia().tema] ?? '';
 
+  const indice = () => `
+      <header class="cabecera"><h1>Ajustes</h1></header>
       <div class="dos-columnas">
       <div>
+      <h2 class="titulo-grupo">Mi trabajo</h2>
       <div class="grupo">
-        ${filaMenu('#/bienvenida', 'info', '#8e8e93', 'Primeros pasos', 'Lo que conviene configurar al empezar')}
         ${filaMenu('#/calendarios', 'calendario', '#ff3b30', 'Calendarios',
-          ajustes.calendarioError || ajustes.vacacionesError || ajustes.festivosError || ajustes.localidadError
-            ? '<span class="negativo">Hay un calendario que no se puede leer</span>'
-            : `Actualizados ${fechaHora(ajustes.ultimaSincronizacion)}`)}
-        ${filaMenu('#/horas', 'reloj', '#5856d6', 'Horas oficiales', 'Horas por código de pago frente a lo fichado')}
-        ${filaMenu('#/planificador', 'sol', '#007aff', 'Planificador de vacaciones', 'Elige tus semanas y lleva la cuenta')}
-        ${filaMenu('#/revisar', 'revisar', '#34a853', 'Revisar turnos', 'Descansos, turnos cortos, días libres y horas')}
+          errorCalendario ? '<span class="negativo">Hay un calendario que no se puede leer</span>' : `Actualizados ${fechaHora(ajustes.ultimaSincronizacion)}`)}
         ${filaMenu('#/jornada', 'reloj', '#5856d6', 'Jornada, descansos y normas', '')}
-        ${filaMenu('#/colores', 'sol', '#ff9500', 'Colores', 'Los del calendario del Listado')}
+        ${filaMenu('#/ajustes?s=objetivos', 'correcto', '#34a853', `Objetivos de ${anio}`, `${Number(objetivos.horas_anuales).toLocaleString('es-ES')} h al año`)}
+        ${filaMenu('#/ajustes?s=libres', 'cama', '#007aff', 'Días libres y festivos', `${nLibres} ${nLibres === 1 ? 'día libre' : 'días libres'} en ${anio}`)}
       </div>
 
-      ${seccionApariencia()}
+      <h2 class="titulo-grupo">Herramientas</h2>
+      <div class="grupo">
+        ${filaMenu('#/horas', 'grafico', '#5856d6', 'Horas oficiales', 'Frente a lo fichado')}
+        ${filaMenu('#/planificador', 'sol', '#007aff', 'Planificador de vacaciones', 'Elige tus semanas')}
+        ${filaMenu('#/revisar', 'revisar', '#34a853', 'Revisar turnos', 'Descansos, turnos cortos y horas')}
+      </div>
+      </div>
+      <div>
+      <h2 class="titulo-grupo">La app</h2>
+      <div class="grupo">
+        ${filaMenu('#/ajustes?s=apariencia', 'paleta', '#ff9500', 'Apariencia y formato', nombreTema)}
+        ${filaMenu('#/colores', 'sol', '#ff2d55', 'Colores del calendario', 'Los del Listado')}
+        ${filaMenu('#/ajustes?s=atajos', 'enlace', '#5856d6', 'Atajos', claveCreada ? 'Clave creada' : 'Sin clave')}
+        ${filaMenu('#/ajustes?s=copias', 'descargar', '#007aff', 'Copias y datos', ajustes.ultimaCopia ? `Última copia: ${fechaHora(ajustes.ultimaCopia)}` : 'Importar, exportar y borrar')}
+      </div>
+      <div class="grupo">
+        ${filaMenu('#/ajustes?s=cuenta', 'persona', '#8e8e93', 'Cuenta', esc(usuario?.email || ''))}
+      </div>
+      <p class="pie centrado">TimiCal Web ${VERSION_WEB}</p>
+      </div>
+      </div>`;
 
-      <h2 class="titulo-grupo">Objetivos de ${anio}</h2>
-      <form id="form-objetivos">
+  const paginas = {
+    objetivos: () => `
+            <form id="form-objetivos">
         <div class="grupo formulario">
           ${[
             ['horas_anuales', 'Horas al año', 'any'],
@@ -102,18 +138,8 @@ export async function mostrar(contenedor) {
         </div>
         <button class="boton ancho" type="submit">Guardar objetivos</button>
       </form>
-
-      <h2 class="titulo-grupo">Formato de las horas</h2>
-      <div class="grupo formulario">
-        <label class="fila"><span>Mostrar</span>
-          <select id="formato">
-            <option value="horasMinutos" ${ajustes.formato !== 'decimal' ? 'selected' : ''}>Horas y minutos (7h 30min)</option>
-            <option value="decimal" ${ajustes.formato === 'decimal' ? 'selected' : ''}>Decimal (7,50 h)</option>
-          </select></label>
-      </div>
-
-      </div>
-      <div>
+      <p class="pie">Se usan en el Resumen y en el Planificador.</p>`,
+    libres: () => `
       <h2 class="titulo-grupo fila-titulo"><span>Días libres</span><span class="acciones-titulo"><a class="enlace" href="#/vacaciones">Importar PDF</a><button class="enlace" id="anadir-libres">Añadir</button></span></h2>
       <div class="grupo">
         ${tramos.length ? tramos.map((t, i) => `
@@ -129,17 +155,26 @@ export async function mostrar(contenedor) {
             <button class="enlace peligro" data-borrar-festivo="${f.id}">Quitar</button></div>`).join('')
           : '<div class="fila"><span class="secundario">Ninguno puesto a mano</span></div>'}
       </div>
-      <p class="pie">Un fichaje en un día festivo se marca como Festivo automáticamente.</p>
-
-      <h2 class="titulo-grupo">Atajos: fichar y horas oficiales</h2>
-      <div class="grupo">
+      <p class="pie">Un fichaje en un día festivo se marca como Festivo automáticamente.</p>`,
+    apariencia: () => `
+      ${seccionApariencia()}
+      <h2 class="titulo-grupo">Formato de las horas</h2>
+      <div class="grupo formulario">
+        <label class="fila"><span>Mostrar</span>
+          <select id="formato">
+            <option value="horasMinutos" ${ajustes.formato !== 'decimal' ? 'selected' : ''}>Horas y minutos (7h 30min)</option>
+            <option value="decimal" ${ajustes.formato === 'decimal' ? 'selected' : ''}>Decimal (7,50 h)</option>
+          </select></label>
+      </div>`,
+    atajos: () => `
+            <div class="grupo">
         <div class="fila"><span>Clave personal</span><span class="valor">${claveCreada ? `creada el ${fechaHora(claveCreada)}` : 'sin crear'}</span></div>
         ${claveCreada ? `<button class="fila enlace-fila" id="ver-clave"><span class="acento">Ver clave e instrucciones</span><span class="valor">${icono('derecha', { tam: 15, grosor: 2.4, clase: 'chevron' })}</span></button>` : ''}
       </div>
       <p class="pie">Una sola clave para los dos atajos: «Fichar» (también con Siri o el botón de Acción) y «Horas», que guarda las horas oficiales desde Safari.</p>
       <button class="boton ancho" id="crear-clave">${claveCreada ? 'Crear una clave nueva' : 'Crear clave para Atajos'}</button>
-      ${claveCreada ? '<button class="boton peligro ancho" id="borrar-clave">Desactivar la clave</button>' : ''}
-
+      ${claveCreada ? '<button class="boton peligro ancho" id="borrar-clave">Desactivar la clave</button>' : ''}`,
+    copias: () => `
       <h2 class="titulo-grupo">Copia de seguridad</h2>
       <div class="grupo">
         <label class="fila enlace-fila"><span>Importar copia<small class="secundario">De esta web, de la app de iPhone o de las automáticas</small></span><span class="valor">${icono('derecha', { tam: 15, grosor: 2.4, clase: 'chevron' })}</span>
@@ -156,25 +191,35 @@ export async function mostrar(contenedor) {
         <button class="fila enlace-fila" id="ver-copia-atajo" type="button"><span class="acento">Cómo montar el atajo semanal</span><span class="valor">${icono('derecha', { tam: 15, grosor: 2.4, clase: 'chevron' })}</span></button>
         <button class="fila enlace-fila" id="ver-copia-github" type="button"><span class="acento">Copia semanal en GitHub</span><span class="valor">${icono('derecha', { tam: 15, grosor: 2.4, clase: 'chevron' })}</span></button>
       </div>
-      <p class="pie">${claveCreada ? 'El atajo guarda una copia en iCloud Drive cada semana, sin hacer nada.' : 'Para usar el atajo, crea antes la clave para Atajos, aquí arriba.'} La de GitHub se hace sola los lunes.</p>
-
-      <h2 class="titulo-grupo">Cuenta</h2>
+      <p class="pie">${claveCreada ? 'El atajo guarda una copia en iCloud Drive cada semana, sin hacer nada.' : 'Para usar el atajo, crea antes la clave para Atajos, aquí arriba.'} La de GitHub se hace sola los lunes.</p>`,
+    cuenta: () => `
+      <div class="grupo">
+        ${filaMenu('#/bienvenida', 'info', '#8e8e93', 'Primeros pasos', 'Lo que conviene configurar al empezar')}
+      </div>
       <div class="grupo">
         <div class="fila"><span>Correo</span><span class="valor">${esc(usuario?.email || '')}</span></div>
         <button class="fila enlace-fila peligro" id="salir"><span>Cerrar sesión</span></button>
       </div>
       <div class="grupo">
         <button class="fila enlace-fila" id="diagnostico"><span>Diagnóstico de pantalla<small class="secundario">Medidas de este dispositivo, por si algo se ve mal</small></span><span class="valor">${icono('derecha', { tam: 15, grosor: 2.4, clase: 'chevron' })}</span></button>
-      </div>
-      <p class="pie centrado">TimiCal Web ${VERSION_WEB}</p>
-      </div>
-      </div>
+      </div>`
+  };
+
+  contenedor.innerHTML = apartado ? `
+    <div class="pantalla vista-ajustes">
+      <div class="barra-nav"><a class="volver" href="#/ajustes">${icono('izquierda', { tam: 22, grosor: 2.4 })}Ajustes</a></div>
+      <h1>${APARTADOS[apartado]}</h1>
+      ${paginas[apartado]()}
+    </div>` : `
+    <div class="pantalla ancha vista-ajustes">${indice()}
     </div>`;
 
-  enlazarApariencia(contenedor);
+  // Cada apartado solo tiene sus botones: los que no están se ignoran.
+  const el = (selector) => $(selector, contenedor) ?? {};
+  if (apartado === 'apariencia') enlazarApariencia(contenedor);
 
   // Objetivos
-  $('#form-objetivos', contenedor).onsubmit = async (e) => {
+  el('#form-objetivos').onsubmit = async (e) => {
     e.preventDefault();
     const datos = new FormData(e.target);
     const fila = { anio };
@@ -191,7 +236,7 @@ export async function mostrar(contenedor) {
   };
 
   // Días libres
-  $('#anadir-libres', contenedor).onclick = () => anadirLibres(contenedor);
+  el('#anadir-libres').onclick = () => anadirLibres(contenedor);
   for (const b of $$('[data-borrar-tramo]', contenedor)) {
     b.onclick = async () => {
       const t = tramos[Number(b.dataset.borrarTramo)];
@@ -206,7 +251,7 @@ export async function mostrar(contenedor) {
   }
 
   // Festivos
-  $('#anadir-festivo', contenedor).onclick = () => anadirFestivo(contenedor);
+  el('#anadir-festivo').onclick = () => anadirFestivo(contenedor);
   for (const b of $$('[data-borrar-festivo]', contenedor)) {
     b.onclick = async () => {
       try {
@@ -219,7 +264,7 @@ export async function mostrar(contenedor) {
   }
 
   // Formato
-  $('#formato', contenedor).onchange = async (e) => {
+  el('#formato').onchange = async (e) => {
     try {
       await api.guardarAjustes({ formato: e.target.value });
       fijarEstiloHoras(e.target.value);
@@ -230,7 +275,7 @@ export async function mostrar(contenedor) {
   };
 
   // Atajos
-  $('#crear-clave', contenedor).onclick = async () => {
+  el('#crear-clave').onclick = async () => {
     if (claveCreada && !confirmar('La clave anterior dejará de funcionar en tus atajos. ¿Crear una nueva?')) return;
     try {
       const clave = await api.crearClaveAtajo();
@@ -248,8 +293,8 @@ export async function mostrar(contenedor) {
   });
 
   // Copias
-  $('#importar', contenedor).onchange = (e) => importarCopia(e.target.files?.[0], () => mostrar(contenedor));
-  $('#exportar', contenedor).onclick = async () => {
+  el('#importar').onchange = (e) => importarCopia(e.target.files?.[0], () => mostrar(contenedor));
+  el('#exportar').onclick = async () => {
     try {
       await exportarCopia();
       aviso('Copia exportada');
@@ -258,7 +303,7 @@ export async function mostrar(contenedor) {
     }
   };
 
-  $('#copia-atajo', contenedor).onchange = async (e) => {
+  el('#copia-atajo').onchange = async (e) => {
     const activar = e.target.checked;
     try {
       await api.guardarAjustes({ copiaAtajo: activar });
@@ -268,12 +313,12 @@ export async function mostrar(contenedor) {
       aviso(mensajeError(error), 'error');
     }
   };
-  $('#ver-copia-atajo', contenedor).onclick = () => instruccionesCopiaAtajo(fichaClave?.clave ?? null);
-  $('#ver-copia-github', contenedor).onclick = instruccionesCopiaGithub;
+  el('#ver-copia-atajo').onclick = () => instruccionesCopiaAtajo(fichaClave?.clave ?? null);
+  el('#ver-copia-github').onclick = instruccionesCopiaGithub;
 
-  $('#diagnostico', contenedor).onclick = mostrarDiagnostico;
+  el('#diagnostico').onclick = mostrarDiagnostico;
 
-  $('#salir', contenedor).onclick = async () => {
+  el('#salir').onclick = async () => {
     const n = pendientes(usuario?.id).length;
     if (!confirmar(n ? `Hay ${n === 1 ? 'un fichaje' : `${n} fichajes`} sin enviar: se enviará${n === 1 ? '' : 'n'} cuando vuelvas a entrar en este dispositivo. ¿Cerrar sesión?` : '¿Cerrar sesión?')) return;
     await supabase.auth.signOut();

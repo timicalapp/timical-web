@@ -631,3 +631,26 @@ a.enlace-grupo { display: block; color: inherit; text-decoration: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* Tarjetas de calendario (Ajustes › Calendarios) */
+.cal-tarjeta { margin: 0 0 16px; }
+.cal-cabecera { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 0.5px solid var(--separador); }
+.cal-titulo { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+.cal-titulo h2 { font-size: 17px; margin: 0; }
+.cal-titulo small { overflow-wrap: anywhere; }
+.chip { flex: none; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 99px; background: var(--relleno-suave); color: var(--secundario); }
+.chip.bien { background: var(--verde-suave); color: var(--verde); }
+.chip.mal { background: var(--rojo-suave); color: var(--rojo); }
+.cal-tarjeta summary, .plegable summary { cursor: pointer; list-style: none; }
+.cal-tarjeta summary::-webkit-details-marker, .plegable summary::-webkit-details-marker { display: none; }
+.cal-url summary > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.cal-url[open] summary .valor { visibility: hidden; }
+.cal-url .cuerpo { padding: 0 16px 8px; }
+.cal-url textarea { word-break: break-all; }
+.cal-url .enlace { padding: 8px 0; font-size: 15px; }
+.cal-url, .cal-tarjeta > button.fila { border-bottom: 0.5px solid var(--separador); }
+.cal-tarjeta > :last-child { border-bottom: 0; }
+.cal-nota { font-size: 13px; color: var(--secundario); margin: 0; padding: 10px 16px 12px; }
+.plegable { margin-top: 26px; }
+.plegable summary { justify-content: flex-start; }
+.plegable .cuerpo { padding: 0 16px 4px; }

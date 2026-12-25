@@ -49,7 +49,7 @@ async def main():
     c,g=await nueva(b); await g.goto(U+'#/fichar'); await g.wait_for_selector('#boton-fichar'); await g.evaluate("globalThis.__sinRed=true"); await g.evaluate("location.hash='#/listado'"); await g.wait_for_timeout(400); ok('otra pestaña sin red: mensaje claro','Sin conexión' in await g.inner_text('main'))
     await g.evaluate("location.hash='#/fichar'"); await g.wait_for_timeout(500); t=await g.inner_text('main'); ok('Fichar sin red enseña lo último','Sin conexión' in t and 'Fichar salida' in t,t); await c.close()
     # apariencia
-    c,g=await nueva(b); await g.goto(U+'#/ajustes'); await g.wait_for_selector('#apariencia'); at=lambda:g.evaluate("[document.documentElement.dataset.estilo,document.documentElement.dataset.tema].join()")
+    c,g=await nueva(b); await g.goto(U+'#/ajustes?s=apariencia'); await g.wait_for_selector('#apariencia'); at=lambda:g.evaluate("[document.documentElement.dataset.estilo,document.documentElement.dataset.tema].join()")
     ok('de serie cristal claro',await at()=='cristal,claro'); await g.check('input[value=normal]',force=True); await g.click('[data-tema-elegido=oscuro]'); await g.check('#contraer'); ok('cambio inmediato',await at()=='normal,oscuro'); await g.wait_for_timeout(300)
     ok('guardado en la cuenta',await g.evaluate("JSON.stringify(__T.ajustes[0].datos.apariencia)")=='{"estilo":"normal","tema":"oscuro","contraer":true}'); ok('no pisa otros ajustes',await g.evaluate("!!__T.ajustes[0].datos.icsUrl"))
     st=await c.storage_state(); await c.close()
