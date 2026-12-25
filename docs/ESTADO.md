@@ -5,11 +5,13 @@
 ## Ahora mismo
 
 - **Publicada:** 0.15.1, en `main`.
-- **A medias:** nada.
+- **A medias:** en curso, rama `ajustes-nuevos`: Ajustes por apartados (`#/ajustes?s=…`) y calendarios en tarjetas. Pruebas pasadas.
+  Siguiente paso: cuando dé el visto bueno, fusionar en `main` y publicar como 0.16.0 (`js/info.js`, `sw.js`, insignia del README).
 - **Para volver atrás:** rama `version-0.9.0` (antes del rediseño); las demás versiones, por su commit.
 
 ## Espera algo de ella
 
+- Ver las capturas del nuevo Ajustes (rama `ajustes-nuevos`) y decir si se publica.
 - Probar en su iPhone «Horas → Traer del portal» (0.15): el script de Userscripts y el atajo, y decir cuál le
   va bien. Probado solo con una ventana de Totales inventada.
 - Confirmar qué horario sale en la web para el turno del 7 de enero (la app sí marcó el cambio y la web no).
