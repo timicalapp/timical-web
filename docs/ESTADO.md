@@ -1,6 +1,6 @@
 # TimiCal Web · estado y tareas
 
-Última actualización: 24 de diciembre de 2026. Quien cambie algo, lo deja al día (ver `CLAUDE.md`).
+Última actualización: 25 de diciembre de 2026. Quien cambie algo, lo deja al día (ver `CLAUDE.md`).
 
 ## Ahora mismo
 
@@ -10,6 +10,10 @@
 
 ## Espera algo de ella
 
+- Elegir cómo traer las horas reales desde el portal de horarios (una vez al mes, sin capturas): se le ha
+  propuesto un script en la extensión «Userscripts» de Safari que las envíe solo (dirección configurable en
+  la web) y, como alternativa sin instalar nada, una extensión descrita en Safari de iOS 27 que copie el texto
+  para pegarlo en Horas. No empezar sin su respuesta.
 - Confirmar qué horario sale en la web para el turno del 7 de enero (la app sí marcó el cambio y la web no).
 - Montar el atajo semanal «Copia TimiCal»: Ajustes → Copias automáticas → «Copias con el atajo».
 - Probar en su iPhone el diseño (0.10), el atajo de copia (0.11), el globo (0.12) y los descansos (0.13): solo se han probado en
