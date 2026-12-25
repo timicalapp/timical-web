@@ -35,7 +35,7 @@ export async function mostrar(contenedor) {
   contenedor.innerHTML = `
     <div class="pantalla">
       <div class="barra-nav">
-        <a class="volver" href="#/ajustes">${icono('izquierda', { tam: 22, grosor: 2.4 })}Ajustes</a>
+        <a class="volver" href="#/ajustes?s=atajos">${icono('izquierda', { tam: 22, grosor: 2.4 })}Ajustes</a>
         <span class="acciones">
           <button class="boton-redondo" id="importar" aria-label="Importar horas">${icono('descargar')}</button>
           <button class="boton-redondo" id="nuevo" aria-label="Añadir horas">${icono('mas')}</button>
@@ -163,7 +163,7 @@ function importar(contenedor, ajustes, conocidos) {
     <button class="boton ancho" id="deshacer">${icono('deshacer')}Deshacer la última importación</button>
 
     <h2 class="titulo-grupo">Desde tu atajo de Safari</h2>
-    <p class="pie">Con el atajo «Códigos de pago» haces una captura de la ventana de Totales y Apple Intelligence la lee y guarda las horas aquí, en el mes que elijas. Tu configuración y los pasos para montarlo están en <a href="#/ajustes" data-cerrar>Ajustes → Atajos → Ver clave e instrucciones</a>.</p>
+    <p class="pie">Con el atajo «Códigos de pago» haces una captura de la ventana de Totales y Apple Intelligence la lee y guarda las horas aquí, en el mes que elijas. Tu configuración y los pasos para montarlo están en <a href="#/ajustes?s=atajos" data-cerrar>Ajustes → Atajos → Ver clave e instrucciones</a>.</p>
     ${ATAJO_HORAS ? `<a class="boton principal ancho" href="${esc(ATAJO_HORAS)}">${icono('descargar')}Instalar el atajo «Códigos de pago»</a>
     <p class="pie">Al instalarlo te pide tu configuración: cópiala antes en Ajustes → Atajos → Ver clave e instrucciones.</p>` : ''}`);
 
@@ -223,7 +223,7 @@ async function hojaPortal(contenedor, ajustes) {
       <button class="boton principal ancho" type="submit">${icono('check')}Guardar dirección</button>
     </form>
 
-    ${!clave ? `<p class="pie naranja">${ficha ? 'Tu clave de Atajos no se puede volver a mostrar.' : 'Falta tu clave de Atajos.'} Créala en <a href="#/ajustes" data-cerrar>Ajustes → Atajos</a> y vuelve aquí.</p>`
+    ${!clave ? `<p class="pie naranja">${ficha ? 'Tu clave de Atajos no se puede volver a mostrar.' : 'Falta tu clave de Atajos.'} Créala en <a href="#/ajustes?s=atajos" data-cerrar>Ajustes → Atajos</a> y vuelve aquí.</p>`
       : !direccion ? '<p class="pie">Guarda la dirección para copiar el script.</p>' : `
     <h2 class="titulo-grupo">Script (botón en el portal)</h2>
     <button class="boton ancho" type="button" data-copiar="script">Copiar script</button>

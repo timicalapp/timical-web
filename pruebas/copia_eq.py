@@ -12,7 +12,7 @@ async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch(executable_path='/usr/bin/google-chrome'); c=await b.new_context(service_workers='block',locale='es-ES',timezone_id='Europe/Madrid',viewport={'width':390,'height':844},accept_downloads=True); g=await c.new_page(); er=[]; g.on('pageerror',lambda e:er.append(str(e))); g.on('dialog',lambda d:asyncio.ensure_future(d.accept()))
     await c.add_init_script("globalThis.__ajustes={mesInicioFiscal:0,ignorarTodoElDia:true,filtroTexto:'a,b',jornadaTramos:[{id:'x',desde:'2026-01-01T00:00:00Z',horasSemanales:30,diasFijos:[3],diasLibresSemana:2}],descansoMinimoHoras:12,planificador:{bolsas:[{id:'ñ'}]},ajustesApp:{'color.turno':'#112233'}}")
-    await g.goto('http://127.0.0.1:8124/index.html#/ajustes'); await g.wait_for_selector('#exportar')
+    await g.goto('http://127.0.0.1:8124/index.html#/ajustes?s=copias'); await g.wait_for_selector('#exportar')
     await g.evaluate("""()=>{__T.fichajes[3].notas='Ñandú «x»';const user_id='00000000-0000-4000-8000-000000000001';__T.festivos_personalizados.push({user_id,id:crypto.randomUUID(),fecha:'2026-07-01',titulo:'Mío',eliminado:false});__T.revisiones_turnos.push({user_id,id:1,datos:{hecha:'2026-02-01T00:00:00Z',a:1}},{user_id,id:2,datos:{hecha:'2026-03-01T00:00:00Z',a:2}})}""")
     js=await g.evaluate("(async()=>await (await import('./js/copia.js')).crearCopia())()"); T=await g.evaluate("__T")
     q=["insert into auth.users values('%s') on conflict do nothing;"%U]
