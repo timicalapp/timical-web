@@ -6,6 +6,7 @@ Todo usa datos inventados: nunca toca la base de datos de verdad. Hace falta Pyt
 cd pruebas
 bash montar.sh            # monta la web con una base de datos en memoria (puerto 8123)
 python3 funciona.py       # fichar, turnos de noche, deshacer, sin conexión, apariencia, barra
+python3 portal.py          # script y atajo que leen las horas del portal
 python3 globo.py          # globo de cambios de turnos en «Resumen»
 python3 descansos.py      # descanso de cada turno según su duración y la fecha
 python3 contraste.py      # contraste en los cuatro temas

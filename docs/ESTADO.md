@@ -4,16 +4,14 @@
 
 ## Ahora mismo
 
-- **Publicada:** 0.14.1, en `main`.
+- **Publicada:** 0.15.0, en `main`.
 - **A medias:** nada.
 - **Para volver atrás:** rama `version-0.9.0` (antes del rediseño); las demás versiones, por su commit.
 
 ## Espera algo de ella
 
-- Elegir cómo traer las horas reales desde el portal de horarios (una vez al mes, sin capturas): se le ha
-  propuesto un script en la extensión «Userscripts» de Safari que las envíe solo (dirección configurable en
-  la web) y, como alternativa sin instalar nada, una extensión descrita en Safari de iOS 27 que copie el texto
-  para pegarlo en Horas. No empezar sin su respuesta.
+- Probar en su iPhone «Horas → Traer del portal» (0.15): el script de Userscripts y el atajo, y decir cuál le
+  va bien. Probado solo con una ventana de Totales inventada.
 - Confirmar qué horario sale en la web para el turno del 7 de enero (la app sí marcó el cambio y la web no).
 - Montar el atajo semanal «Copia TimiCal»: Ajustes → Copias automáticas → «Copias con el atajo».
 - Probar en su iPhone el diseño (0.10), el atajo de copia (0.11), el globo (0.12) y los descansos (0.13): solo se han probado en
@@ -44,6 +42,8 @@ Nada pedido sin hacer. Ideas para proponerle, no empezar sin su visto bueno:
 
 ## Historial
 
+- **0.15.0** (25-12-2026): Horas → Traer del portal: dirección configurable, botón «Abrir portal», script para
+  Userscripts y código para el atajo (`js/portal.js`).
 - **0.14.1** (24-12-2026): el calendario se comprueba cada vez que se abre la app y los cambios se guardan
   antes que los turnos, para que un corte a medias no los pierda.
 - **0.14.0** (23-12-2026): Fichar sin cronómetro. Las tareas programadas de GitHub se mantienen activas solas.

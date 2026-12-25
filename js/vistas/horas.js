@@ -2,6 +2,8 @@
 // que constan en el sistema de la empresa cada mes, comparadas con lo fichado.
 import * as api from '../api.js';
 import { ATAJO_HORAS } from '../info.js';
+import { SUPABASE_URL, SUPABASE_KEY } from '../config.js';
+import * as portal from '../portal.js';
 import * as h from '../horas.js';
 import { icono } from '../iconos.js';
 import { $, $$, esc, aviso, abrirHoja, confirmar, mensajeError, textoHoras, minutosDeHoras } from '../util.js';
@@ -41,7 +43,9 @@ export async function mostrar(contenedor) {
       </div>
       <h1>Horas oficiales</h1>
       <p class="pie">Las horas que constan cada mes en el sistema de la empresa, por código de pago, comparadas con lo que has fichado.</p>
+      ${ajustes.portalUrl ? `<a class="boton principal ancho" id="abrir-portal" href="${esc(ajustes.portalUrl)}" target="_blank" rel="noopener">${icono('derecha')}Abrir portal</a>` : ''}
       <div class="grupo">
+        <button class="fila enlace-fila" id="portal"><span>Traer del portal<small class="secundario">${ajustes.portalUrl ? esc(new URL(ajustes.portalUrl).hostname) : 'Pon la dirección de tu portal de horarios'}</small></span><span class="valor">${flecha()}</span></button>
         <button class="fila enlace-fila" id="codigos"><span>Códigos de pago<small class="secundario">Cuáles cuentan como horas reales</small></span><span class="valor">${flecha()}</span></button>
       </div>
 
@@ -67,6 +71,7 @@ export async function mostrar(contenedor) {
   $('#nuevo', contenedor).onclick = () => editar(contenedor, null, conocidos);
   $('#importar', contenedor).onclick = () => importar(contenedor, ajustes, conocidos);
   $('#codigos', contenedor).onclick = () => codigos(contenedor, ajustes, conocidos);
+  $('#portal', contenedor).onclick = () => hojaPortal(contenedor, ajustes).catch((error) => aviso(mensajeError(error), 'error'));
   for (const b of $$('[data-registro]', contenedor)) b.onclick = () => editar(contenedor, porId.get(b.dataset.registro), conocidos);
 }
 
@@ -202,4 +207,78 @@ function importar(contenedor, ajustes, conocidos) {
     mostrar(contenedor);
   };
 
+}
+
+async function hojaPortal(contenedor, ajustes) {
+  const ficha = await api.claveAtajo();
+  const clave = ficha?.clave ?? null;
+  const direccion = ajustes.portalUrl ?? '';
+  const config = clave ? `${SUPABASE_URL}|${SUPABASE_KEY}|${clave}` : null;
+  const { hoja, cerrar } = abrirHoja('Traer del portal', `
+    <form id="form-portal">
+      <div class="grupo formulario">
+        <label class="fila"><span>Dirección</span><input type="text" inputmode="url" name="direccion" value="${esc(direccion)}" placeholder="https://…" autocapitalize="off" autocorrect="off" autocomplete="off"></label>
+      </div>
+      <p class="pie">La página por la que entras en tu portal de horarios. Tu usuario y contraseña los pones allí: TimiCal no los ve.</p>
+      <button class="boton principal ancho" type="submit">${icono('check')}Guardar dirección</button>
+    </form>
+
+    ${!clave ? `<p class="pie naranja">${ficha ? 'Tu clave de Atajos no se puede volver a mostrar.' : 'Falta tu clave de Atajos.'} Créala en <a href="#/ajustes" data-cerrar>Ajustes → Atajos</a> y vuelve aquí.</p>`
+      : !direccion ? '<p class="pie">Guarda la dirección para copiar el script.</p>' : `
+    <h2 class="titulo-grupo">Script (botón en el portal)</h2>
+    <button class="boton ancho" type="button" data-copiar="script">Copiar script</button>
+    <ol class="pie">
+      <li>Instala la app gratuita <strong>Userscripts</strong> (App Store).</li>
+      <li>Ajustes del iPhone → Apps → Safari → Extensiones → Userscripts: actívala y permite la web de tu portal.</li>
+      <li>En Safari, menú de página → Userscripts → abre su editor, crea un script de JavaScript, borra lo que traiga, pega y guarda.</li>
+      <li>Entra en el portal, abre Totales y toca <strong>Enviar a TimiCal</strong>.</li>
+    </ol>
+    <p class="pie">El script lleva tu clave dentro: no lo compartas.</p>`}
+
+    ${config ? `
+    <h2 class="titulo-grupo">Atajo (menú Compartir)</h2>
+    <button class="boton ancho" type="button" data-copiar="js">Copiar JavaScript</button>
+    <button class="boton ancho" type="button" data-copiar="config">Copiar configuración</button>
+    <ol class="pie">
+      <li>Atajo nuevo «Horas del portal». En su información, activa <strong>Mostrar en la hoja para compartir</strong> y deja solo <strong>Páginas web de Safari</strong>.</li>
+      <li><strong>Ejecutar JavaScript en la página web</strong> (sobre la Entrada del atajo): pega el JavaScript.</li>
+      <li><strong>Texto</strong>: pega la configuración.</li>
+      <li><strong>Dividir texto</strong> por separador personalizado <code>|</code>.</li>
+      <li>Tres veces <strong>Obtener ítem de la lista</strong> (ítems 1, 2 y 3 del texto dividido): Proyecto, Apikey y Clave.</li>
+      <li><strong>Obtener contenido de URL</strong>: <code>Proyecto/rest/v1/rpc/importar_horas_con_token</code>, método POST, cabecera <code>apikey</code> = Apikey, cuerpo JSON con <code>p_token</code> = Clave y <code>p_datos</code> = Resultado de JavaScript.</li>
+      <li><strong>Obtener valor del diccionario</strong> <code>mensaje</code> y <strong>Mostrar resultado</strong>.</li>
+    </ol>
+    <p class="pie">Ejecutar JavaScript necesita Ajustes → Apps → Atajos → Avanzado → Permitir ejecutar scripts. Si al terminar no sale nada, muestra el «Contenido de URL» para ver el error.</p>` : ''}`);
+
+  $('#form-portal', hoja).onsubmit = async (e) => {
+    e.preventDefault();
+    const escrito = e.target.direccion.value.trim();
+    const url = portal.direccionPortal(escrito);
+    if (escrito && !url) { aviso('Esa dirección no es válida.', 'error'); return; }
+    try {
+      await api.guardarAjustes({ portalUrl: url });
+      ajustes.portalUrl = url;
+      cerrar();
+      await mostrar(contenedor);
+      if (url) await hojaPortal(contenedor, ajustes);
+    } catch (error) {
+      aviso(mensajeError(error), 'error');
+    }
+  };
+
+  const textos = {
+    script: () => portal.scriptPortal({ portal: direccion, url: SUPABASE_URL, apikey: SUPABASE_KEY, clave }),
+    js: portal.codigoAtajo,
+    config: () => config
+  };
+  for (const b of $$('[data-copiar]', hoja)) {
+    b.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(textos[b.dataset.copiar]());
+        aviso('Copiado');
+      } catch {
+        aviso('No se ha podido copiar.', 'error');
+      }
+    };
+  }
 }
