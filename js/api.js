@@ -206,8 +206,14 @@ export async function diasLibresEntre(desde, hasta) {
 
 /** Permisos y ausencias que tocan el periodo. */
 export async function ausenciasEntre(desde, hasta) {
-  return todas(() => supabase.from('ausencias').select('*')
-    .lte('desde', hasta).gte('hasta', desde).order('desde'));
+  try {
+    return await todas(() => supabase.from('ausencias').select('*')
+      .lte('desde', hasta).gte('hasta', desde).order('desde'));
+  } catch (error) {
+    // Mientras la base de datos no tenga la tabla, la app sigue funcionando.
+    if (error.code === '42P01' || error.code === 'PGRST205') return [];
+    throw error;
+  }
 }
 
 export async function guardarAusencia(fila) {

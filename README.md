@@ -12,7 +12,7 @@ Ficha, revisa tus turnos, planifica las vacaciones y lleva la cuenta de tus hora
 ![Supabase](https://img.shields.io/badge/datos-Supabase-3ECF8E?style=flat-square&logo=supabase&logoColor=white)
 ![GitHub Pages](https://img.shields.io/badge/web-GitHub_Pages-222222?style=flat-square&logo=github&logoColor=white)
 ![Gratis](https://img.shields.io/badge/coste-0_€-34C759?style=flat-square)
-![Versión](https://img.shields.io/badge/versión-0.16-8E8E93?style=flat-square)
+![Versión](https://img.shields.io/badge/versión-0.17-8E8E93?style=flat-square)
 
 [**Tener tu propia copia**](GUIA.md) · [Qué incluye](#qué-incluye) · [Cómo funciona](#cómo-funciona) · [Privacidad](#privacidad-y-seguridad)
 

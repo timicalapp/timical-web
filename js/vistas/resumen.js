@@ -154,7 +154,7 @@ export async function mostrar(contenedor) {
     boton.disabled = true;
     try {
       const { pdfResumen } = await import('../pdfResumen.js');
-      const blob = await pdfResumen({ titulo, subtitulo, modo, desde, hasta, fichajes, jornadas, datos });
+      const blob = await pdfResumen({ titulo, subtitulo, modo, desde, hasta, fichajes, jornadas, datos, ausencias });
       const nombre = `Resumen ${titulo}${subtitulo ? ' ' + subtitulo : ''}`.replace(/[^\p{L}\p{N} ._-]/gu, '-');
       await compartirArchivo(blob, `${nombre}.pdf`, 'application/pdf');
     } catch (error) {

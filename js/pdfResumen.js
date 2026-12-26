@@ -2,6 +2,7 @@
 // resumen y después la lista de fichajes del periodo.
 import { textoHoras, textoReloj, deIsoDia, diaCorto, minutosDeHoras } from './util.js';
 import { TIPOS_DIA_LIBRE } from './calculos.js';
+import { diaEntero, textoCuando } from './ausencias.js';
 
 const JSPDF = 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/+esm';
 const limpio = (t) => String(t ?? '').replace(/[−–—]/g, '-').replace(/…/g, '...').replace(/[^\x20-\xff]/g, '');
@@ -13,7 +14,7 @@ const fecha = (iso) => { const d = deIsoDia(iso); return `${String(d.getDate()).
 const diaSemana = (iso) => { const t = deIsoDia(iso).toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', ''); return t[0].toUpperCase() + t.slice(1); };
 const generado = () => { const d = new Date(); return `Generado el ${d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '')} a las ${hora(d.toISOString())}`; };
 
-export async function pdfResumen({ titulo, subtitulo, modo, desde, hasta, fichajes, jornadas, datos }) {
+export async function pdfResumen({ titulo, subtitulo, modo, desde, hasta, fichajes, jornadas, datos, ausencias = [] }) {
   const { jsPDF } = await import(JSPDF);
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const { e, anual, racha, turnos } = datos;
@@ -81,7 +82,7 @@ export async function pdfResumen({ titulo, subtitulo, modo, desde, hasta, fichaj
   if (racha) extras.push(`Más días seguidos sin descanso: ${racha.dias} (${racha.dias === 1 ? diaCorto(racha.inicio) : `${diaCorto(racha.inicio)} - ${diaCorto(racha.fin)}`})`);
   if (turnos.hayDatos) extras.push(`Mañanas: ${turnos.diasManana} días (${turnos.semanasManana} semanas) · Tardes: ${turnos.diasTarde} días (${turnos.semanasTarde} semanas)${turnos.semanasMixtas ? ` · ${turnos.semanasMixtas} semanas mixtas` : ''}`);
   for (const t of extras) y = parrafo(y, t, { tam: 9.5, color: NEGRO }) - 2;
-  y = parrafo(y + 4, `En esos ${e.diasComparados} días fichaste ${textoHoras(e.minutosFichadosComparados)}: ${textoHoras(e.minutosFichadosComparados)} - ${textoHoras(e.minutosPrevistos)} = ${textoHoras(e.minutosDiferencia, { conSigno: true })}. Solo se comparan los días con jornada prevista y todos sus fichajes cerrados. Las horas complementarias / extra van aparte.`);
+  y = parrafo(y + 4, `En esos ${e.diasComparados} días fichaste ${textoHoras(e.minutosFichadosComparados)}: ${textoHoras(e.minutosFichadosComparados)}${e.minutosPermisos ? ` + ${textoHoras(e.minutosPermisos)} de permisos` : ''} - ${textoHoras(e.minutosPrevistos)} = ${textoHoras(e.minutosDiferencia, { conSigno: true })}. Solo se comparan los días con jornada prevista y todos sus fichajes cerrados. Las horas complementarias / extra van aparte.`);
   const avisos = [];
   if (e.diasSinPrevista) avisos.push(`${e.diasSinPrevista} día(s) sin jornada prevista no entran en la diferencia`);
   if (e.fichajesAbiertos) avisos.push(`${e.fichajesAbiertos} fichaje(s) sin cerrar`);
@@ -93,6 +94,15 @@ export async function pdfResumen({ titulo, subtitulo, modo, desde, hasta, fichaj
     ...comp.map((c) => [c.titulo, textoHoras(c.minutosFichados), c.minutosPrevistos ? textoHoras(c.minutosPrevistos) : '-', c.minutosPrevistos ? conSigno(c.minutosDiferencia) : '-'])],
     [150, 110, 110, 110], { alinear: ['l', 'r', 'r', 'r'] });
   y = parrafo(y - 2, '* Todas las horas fichadas; la diferencia solo cuenta los días con jornada prevista.', { tam: 7.5 });
+
+  const enPeriodo = ausencias.filter((a) => a.desde <= hasta && a.hasta >= desde);
+  if (enPeriodo.length) {
+    if (y > H - 80 - 16 * (enPeriodo.length + 2)) { doc.addPage(); y = cabecera('Permisos y ausencias'); }
+    y = seccion(y + 4, `Permisos y ausencias${e.minutosPermisos ? ` (cuentan ${textoHoras(e.minutosPermisos)})` : ''}`);
+    y = tabla(y, [['Día', 'Motivo', 'Cuándo', 'Cuenta'],
+      ...enPeriodo.map((a) => [fecha(a.desde), a.motivo, diaEntero(a) && a.desde === a.hasta ? 'Día completo' : textoCuando(a), a.cuenta ? 'Sí' : 'No'])],
+      [70, 190, 180, 40], { alinear: ['l', 'l', 'l', 'r'] });
+  }
 
   const semana = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
   const porDia = e.porDiaSemana.filter((d) => d.dias);

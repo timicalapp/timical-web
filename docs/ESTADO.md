@@ -4,16 +4,13 @@
 
 ## Ahora mismo
 
-- **Publicada:** 0.16.0, en `main`.
-- **A medias:** permisos y ausencias, en la rama `ausencias`; versión de prueba publicada en `/prueba/` (datos
-  inventados, se genera con `pruebas/montar-prueba.sh`). Siguiente paso: recoger sus cambios. Antes de fusionar:
-  copia de seguridad (`js/copia.js` y la función SQL de copia), PDF del Resumen, pruebas propias, rama
-  `version-0.16.0`, versión 0.17.0 y borrar `prueba/`.
+- **Publicada:** 0.17.0, en `main`.
+- **A medias:** nada.
 - **Para volver atrás:** rama `version-0.9.0` (antes del rediseño); las demás versiones, por su commit.
 
 ## Espera algo de ella
 
-- Probar los permisos en `/prueba/` y decir qué cambiar o si se incorporan.
+- Ver en su iPhone los permisos (0.17) y que la base de datos quedó actualizada.
 - Ver en su iPhone el nuevo Ajustes y las tarjetas de calendario (0.16).
 - Probar en su iPhone «Horas → Traer del portal» (0.15): el script de Userscripts y el atajo, y decir cuál le
   va bien. Probado solo con una ventana de Totales inventada.
@@ -49,6 +46,7 @@ Ideas para proponerle, no empezar sin su visto bueno:
 
 ## Historial
 
+- 0.17.0: permisos y ausencias (Listado, Resumen, PDF y copia de seguridad), sin avisos y con botón visible. Antes: `version-0.16.0`.
 - 0.16.0: Ajustes por apartados, calendarios en tarjetas y objetivos anuales con selector de año. Antes: `version-0.15.1`.
 - **0.15.1** (25-12-2026): Ajustes → Días libres enseña también los del calendario; «Pasar a mis días libres»
   dice cuántos se añaden y cuántos ya estaban.

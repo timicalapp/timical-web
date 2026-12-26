@@ -966,8 +966,14 @@ begin
         'minutosEvento', j.minutos_evento, 'importadoEn', timical_iso(j.importado_en),
         'inicio', timical_iso(j.inicio), 'fin', timical_iso(j.fin))) order by j.fecha)
       from public.jornadas_previstas j where j.user_id = p_user), '[]'::jsonb),
-    'ajustes', app
+    'ajustes', app,
+    'ausencias', coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+        'desde', timical_iso(x.desde::timestamp at time zone zona), 'hasta', timical_iso(x.hasta::timestamp at time zone zona),
+        'inicio', timical_iso(x.inicio), 'fin', timical_iso(x.fin),
+        'motivo', x.motivo, 'cuenta', x.cuenta, 'nota', x.nota)) order by x.desde, x.inicio)
+      from public.ausencias x where x.user_id = p_user), '[]'::jsonb)
   ) || jsonb_strip_nulls(jsonb_build_object(
+    'motivosAusencia', a -> 'motivosAusencia',
     'planificadorCalendarios', a -> 'copiaExtra' -> 'planificadorCalendarios',
     'jornadaTramos', timical_b64(a -> 'jornadaTramos'),
     'descansoMinimoHoras', a -> 'descansoMinimoHoras',

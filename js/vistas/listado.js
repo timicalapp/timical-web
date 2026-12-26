@@ -235,7 +235,7 @@ async function pintarCalendario(contenedor) {
         ${delDia.length > 1 ? `<div class="fila"><span>Total del día</span><span class="valor"><strong>${textoHoras(minutosDia)}</strong></span></div>` : ''}
       </div>
       <button class="boton ancho" id="fichaje-dia">${icono('mas')}Añadir fichaje este día</button>
-      <p class="centrado"><button type="button" class="enlace secundario" id="permiso-dia">Marcar permiso o ausencia</button></p>
+      <button type="button" class="boton ancho" id="permiso-dia">${icono('calendarioX')}Marcar permiso o ausencia</button>
       </div>
       </div>
     </div>`;
@@ -279,7 +279,7 @@ function editar(fichaje, contenedor, fechaNueva = null) {
       </div>
       <button class="boton principal ancho" type="submit">Guardar</button>
       ${nuevo ? '' : '<button class="boton peligro ancho" type="button" id="borrar">Borrar fichaje</button>'}
-      <p class="centrado"><button type="button" class="enlace secundario" id="permiso">Marcar permiso o ausencia</button></p>
+      <button type="button" class="boton ancho" id="permiso">${icono('calendarioX')}Marcar permiso o ausencia</button>
     </form>`);
 
   $('#permiso', hoja).onclick = async () => {

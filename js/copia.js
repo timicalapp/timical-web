@@ -169,6 +169,7 @@ function ajustesDeCopia(copia) {
   if (copia.avisosRevisados != null) cambios.avisosRevisados = copia.avisosRevisados;
   const plan = deBase64Json(copia.planificador);
   if (plan && Array.isArray(plan.bolsas)) cambios.planificador = plan;
+  if (Array.isArray(copia.motivosAusencia)) cambios.motivosAusencia = copia.motivosAusencia;
   const cambiosHorario = deBase64Json(copia.cambiosHorario);
   if (Array.isArray(cambiosHorario)) cambios.cambiosHorario = cambiosHorario;
   const extras = {};
@@ -198,17 +199,27 @@ export async function restaurar(copia, alAvanzar = () => {}) {
       if (tabla !== 'revisiones_turnos') throw error;
     }
   }
+  // Las copias de la app de iPhone no llevan permisos: entonces no se tocan.
+  if (Array.isArray(copia.ausencias)) {
+    alAvanzar('Guardando permisos y ausencias…');
+    await api.vaciarTabla('ausencias');
+    await api.insertarFilas('ausencias', copia.ausencias.map((a) => ({
+      desde: diaDe(a.desde), hasta: diaDe(a.hasta), inicio: a.inicio ?? null, fin: a.fin ?? null,
+      motivo: a.motivo, cuenta: a.cuenta !== false, nota: a.nota ?? null
+    })));
+  }
   await api.guardarAjustes(ajustesDeCopia(copia));
   return filas;
 }
 
 /** Crea una copia con el mismo formato que la app de iPhone. */
 export async function crearCopia() {
-  const [fichajes, jornadas, libres, festivos, objetivos, horas, ajustes, revisiones] = await Promise.all([
+  const [fichajes, jornadas, libres, festivos, objetivos, horas, ajustes, revisiones, ausencias] = await Promise.all([
     api.leerTabla('fichajes'), api.leerTabla('jornadas_previstas'), api.leerTabla('dias_libres'),
     api.leerTabla('festivos_personalizados'), api.leerTabla('objetivos'), api.leerTabla('registros_horas'),
     api.leerAjustes({ forzar: true }),
-    api.leerTabla('revisiones_turnos').catch(() => [])
+    api.leerTabla('revisiones_turnos').catch(() => []),
+    api.ausenciasEntre('0001-01-01', '9999-12-31')
   ]);
 
   const ajustesApp = { ...(ajustes.ajustesApp ?? {}) };
@@ -257,8 +268,14 @@ export async function crearCopia() {
       fin: j.fin ? isoApp(j.fin) : undefined
     })),
     ajustes: ajustesApp,
+    ausencias: ausencias.map((a) => limpio({
+      desde: isoApp(a.desde), hasta: isoApp(a.hasta),
+      inicio: a.inicio ? isoApp(a.inicio) : undefined, fin: a.fin ? isoApp(a.fin) : undefined,
+      motivo: a.motivo, cuenta: a.cuenta, nota: a.nota
+    })),
     ...Object.fromEntries(Object.entries(ajustes.copiaExtra ?? {}).filter(([k]) => EXTRAS.includes(k))),
     ...limpio({
+      motivosAusencia: ajustes.motivosAusencia?.length ? ajustes.motivosAusencia : undefined,
       jornadaTramos: ajustes.jornadaTramos?.length ? aBase64Json(ajustes.jornadaTramos) : undefined,
       descansoMinimoHoras: ajustes.descansoMinimoHoras,
       turnoMinimoHoras: ajustes.turnoMinimoHoras,
