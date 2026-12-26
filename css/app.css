@@ -654,3 +654,7 @@ a.enlace-grupo { display: block; color: inherit; text-decoration: none; }
 .plegable { margin-top: 26px; }
 .plegable summary { justify-content: flex-start; }
 .plegable .cuerpo { padding: 0 16px 4px; }
+
+/* Permisos y ausencias */
+.marca-ausencia { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #a2845e; margin-right: 7px; }
+[data-solo][hidden], #fila-nuevo[hidden] { display: none; }

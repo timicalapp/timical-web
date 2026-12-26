@@ -1,5 +1,6 @@
 // Las cuentas del Resumen (Services/EstadisticasPeriodo.swift y
 // Services/CalculosAnuales.swift). Todo en minutos enteros.
+import { minutosPermiso, enDia } from './ausencias.js';
 import { minutosDeHoras, deIsoDia, isoDia, hoyIso, sumarDias } from './util.js';
 
 const abierto = (f) => f.hora_inicio && !f.hora_fin;
@@ -11,7 +12,7 @@ const minutos = (f) => minutosDeHoras(f.horas_trabajadas);
  *   están cerrados y tiene horas de Turno o Festivo.
  * - Las Complementarias van aparte.
  */
-export function estadisticas({ desde, hasta, fichajes, jornadas, subdivisiones = [] }) {
+export function estadisticas({ desde, hasta, fichajes, jornadas, subdivisiones = [], ausencias = [] }) {
   const previstos = new Map();
   for (const j of jornadas) {
     if (j.fecha >= desde && j.fecha <= hasta) previstos.set(j.fecha, j.minutos_trabajo);
@@ -22,6 +23,11 @@ export function estadisticas({ desde, hasta, fichajes, jornadas, subdivisiones =
     if (f.fecha < desde || f.fecha > hasta) continue;
     if (!porDia.has(f.fecha)) porDia.set(f.fecha, []);
     porDia.get(f.fecha).push(f);
+  }
+
+  // Los días con permiso entran aunque no haya fichajes.
+  for (const dia of diasConAusencia(ausencias, desde, hasta)) {
+    if (!porDia.has(dia) && previstos.has(dia)) porDia.set(dia, []);
   }
 
   const dias = [];
@@ -42,8 +48,10 @@ export function estadisticas({ desde, hasta, fichajes, jornadas, subdivisiones =
       ultimaSalida: salidas.length ? new Date(Math.max(...salidas)) : null
     };
     d.tieneNormales = d.minutosNormales > 0 || d.primeraEntrada != null;
-    d.comparable = d.previstos != null && !d.abierto && d.tieneNormales;
-    d.diferencia = d.minutosNormales - (d.previstos ?? 0);
+    const permiso = minutosPermiso({ ausencias, dia, previsto: d.previstos, fichado: d.minutosNormales, abierto: d.abierto });
+    d.permiso = permiso.minutos;
+    d.comparable = d.previstos != null && !d.abierto && (d.tieneNormales || permiso.hay);
+    d.diferencia = d.minutosNormales + d.permiso - (d.previstos ?? 0);
     dias.push(d);
   }
 
@@ -71,6 +79,7 @@ export function estadisticas({ desde, hasta, fichajes, jornadas, subdivisiones =
     minutosFichadosComparados: suma(comparables, 'minutosNormales'),
     minutosPrevistos: suma(comparables, (d) => d.previstos ?? 0),
     minutosDiferencia: suma(comparables, 'diferencia'),
+    minutosPermisos: suma(dias, 'permiso'),
     diasTrabajados: trabajados.length,
     diasComparados: comparables.length,
     diasSinPrevista: trabajados.filter((d) => d.previstos == null && !d.abierto).length,
@@ -125,13 +134,13 @@ export function resumenDiasLibres(diasLibres, tipo, objetivo, anio) {
 }
 
 /** Las cuentas del año (CalculosAnuales.calcular). */
-export function resumenAnual({ anio, fichajes, jornadas, diasLibres, objetivos }) {
+export function resumenAnual({ anio, fichajes, jornadas, diasLibres, objetivos, ausencias = [] }) {
   const desde = `${anio}-01-01`;
   const hasta = `${anio}-12-31`;
   const delAnio = fichajes.filter((f) => f.fecha >= desde && f.fecha <= hasta);
   const normales = delAnio.filter((f) => f.tipo !== 'Complementarias');
 
-  const minutosReales = normales.reduce((s, f) => s + minutos(f), 0);
+  let minutosReales = normales.reduce((s, f) => s + minutos(f), 0);
   const minutosObjetivo = minutosDeHoras(objetivos.horas_anuales);
 
   // Overtime por mes, con signo, solo en días evaluables.
@@ -143,13 +152,20 @@ export function resumenAnual({ anio, fichajes, jornadas, diasLibres, objetivos }
     porDia.get(f.fecha).push(f);
   }
   const extraPorMes = Array(12).fill(0);
-  for (const [dia, delDia] of porDia) {
-    if (!previstos.has(dia) || delDia.some(abierto)) continue;
-    const norm = delDia.filter((f) => f.tipo !== 'Complementarias');
-    if (!norm.length) continue;
-    const mes = Number(dia.slice(5, 7)) - 1;
-    extraPorMes[mes] += norm.reduce((s, f) => s + minutos(f), 0) - previstos.get(dia);
+  for (const dia of diasConAusencia(ausencias, desde, hasta)) {
+    if (!porDia.has(dia)) porDia.set(dia, []);
   }
+  let minutosPermisos = 0;
+  for (const [dia, delDia] of porDia) {
+    const norm = delDia.filter((f) => f.tipo !== 'Complementarias');
+    const fichado = norm.reduce((s, f) => s + (abierto(f) ? 0 : minutos(f)), 0);
+    const permiso = minutosPermiso({ ausencias, dia, previsto: previstos.get(dia) ?? null, fichado, abierto: delDia.some(abierto) });
+    minutosPermisos += permiso.minutos;
+    if (!previstos.has(dia) || delDia.some(abierto) || (!norm.length && !permiso.hay)) continue;
+    const mes = Number(dia.slice(5, 7)) - 1;
+    extraPorMes[mes] += fichado + permiso.minutos - previstos.get(dia);
+  }
+  minutosReales += minutosPermisos;
 
   const hoy = hoyIso();
   const conFichajes = new Set(delAnio.map((f) => f.fecha));
@@ -163,6 +179,7 @@ export function resumenAnual({ anio, fichajes, jornadas, diasLibres, objetivos }
     anio,
     minutosObjetivo,
     minutosReales,
+    minutosPermisos,
     minutosRestantes: Math.max(minutosObjetivo - minutosReales, 0),
     minutosExtra: extraPorMes.reduce((a, b) => a + b, 0),
     extraPorMes,
@@ -177,6 +194,18 @@ export function resumenAnual({ anio, fichajes, jornadas, diasLibres, objetivos }
     compensacionFestivos: resumenDiasLibres(diasLibres, 'festivo', objetivos.objetivo_compensacion_festivos, anio),
     cierreEspecial: resumenDiasLibres(diasLibres, 'cierreEspecial', objetivos.objetivo_cierre_especial, anio)
   };
+}
+
+/** Los días (hasta hoy) del periodo que tienen algún permiso. */
+function diasConAusencia(ausencias, desde, hasta) {
+  const dias = new Set();
+  const tope = hasta < hoyIso() ? hasta : hoyIso();
+  for (const a of ausencias) {
+    for (let d = a.desde > desde ? a.desde : desde; d <= a.hasta && d <= tope; d = isoDia(sumarDias(deIsoDia(d), 1))) {
+      if (enDia([a], d).length) dias.add(d);
+    }
+  }
+  return dias;
 }
 
 export const TIPOS_DIA_LIBRE = {

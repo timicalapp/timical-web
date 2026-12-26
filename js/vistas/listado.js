@@ -1,6 +1,7 @@
 // Listado de fichajes por mes, con edición.
 import * as api from '../api.js';
 import { paletaListado } from '../colores.js';
+import { hojaAusencia, filaAusencia, enDia, diaEntero, COLOR_AUSENCIA } from '../ausencias.js';
 import { icono } from '../iconos.js';
 import { mapaFestivos } from '../calendario.js';
 import { TIPOS_DIA_LIBRE } from '../calculos.js';
@@ -64,6 +65,8 @@ export async function mostrar(contenedor) {
   if (dia) {
     const [a, m] = dia.split('-').map(Number);
     mesVisto = new Date(a, m - 1, 1);
+    diaElegido = dia;
+    if (location.hash.includes('vista=calendario')) modo = 'calendario';
   }
   if (!mesVisto) {
     const hoy = new Date();
@@ -76,9 +79,10 @@ async function pintar(contenedor) {
   if (modo === 'calendario') return pintarCalendario(contenedor);
   const desde = isoDia(mesVisto);
   const hasta = isoDia(new Date(mesVisto.getFullYear(), mesVisto.getMonth() + 1, 0));
-  const [fichajes, jornadas] = await Promise.all([
+  const [fichajes, jornadas, ausencias] = await Promise.all([
     api.fichajesEntre(desde, hasta),
-    api.jornadasEntre(desde, hasta)
+    api.jornadasEntre(desde, hasta),
+    api.ausenciasEntre(desde, hasta)
   ]);
   const previstas = new Map(jornadas.map((j) => [j.fecha, j]));
 
@@ -100,6 +104,8 @@ async function pintar(contenedor) {
         <span>${dias.length} ${dias.length === 1 ? 'día' : 'días'} con fichajes</span>
         <strong>${textoHoras(total)}</strong>
       </div>
+      ${ausencias.length ? `<h2 class="titulo-grupo">Permisos y ausencias</h2>
+      <div class="grupo">${ausencias.map((a) => filaAusencia(a, { conDia: true })).join('')}</div>` : ''}
       ${dias.length ? `<div class="dias-listado">${dias.map((d) => {
         const delDia = porDia.get(d);
         const minutosDia = delDia.filter((f) => f.hora_fin && f.tipo !== 'Complementarias')
@@ -125,6 +131,16 @@ async function pintar(contenedor) {
   for (const fila of $$('[data-id]', contenedor)) {
     fila.onclick = () => editar(fichajes.find((f) => f.id === fila.dataset.id), contenedor);
   }
+  enlazarAusencias(contenedor, ausencias);
+}
+
+function enlazarAusencias(contenedor, ausencias) {
+  for (const fila of $$('[data-ausencia]', contenedor)) {
+    fila.onclick = () => {
+      const a = ausencias.find((x) => x.id === fila.dataset.ausencia);
+      hojaAusencia({ ausencia: a, alGuardar: () => pintar(contenedor) });
+    };
+  }
 }
 
 // ---------------------------------------------------------------------
@@ -136,9 +152,10 @@ async function pintarCalendario(contenedor) {
   const anio = mesVisto.getFullYear(), mes = mesVisto.getMonth();
   const desde = isoDia(mesVisto);
   const hasta = isoDia(new Date(anio, mes + 1, 0));
-  const [fichajes, jornadas, libres, personalizados, ajustes] = await Promise.all([
+  const [fichajes, jornadas, libres, personalizados, ajustes, ausencias] = await Promise.all([
     api.fichajesEntre(desde, hasta), api.jornadasEntre(desde, hasta),
-    api.diasLibresEntre(desde, hasta), api.festivosEntre(desde, hasta), api.leerAjustes()
+    api.diasLibresEntre(desde, hasta), api.festivosEntre(desde, hasta), api.leerAjustes(),
+    api.ausenciasEntre(desde, hasta)
   ]);
   const festivos = mapaFestivos(ajustes, personalizados);
   COLORES = paletaListado(ajustes);
@@ -165,10 +182,14 @@ async function pintarCalendario(contenedor) {
     const puntos = [
       turnos.get(dia)?.inicio ? COLORES.turno : null,
       festivos.has(dia) ? COLORES.festivoDia : null,
-      fichados.has(dia) ? COLORES.fichado : null
+      fichados.has(dia) ? COLORES.fichado : null,
+      enDia(ausencias, dia).some((a) => !diaEntero(a)) ? COLOR_AUSENCIA : null
     ].filter(Boolean);
+    // Día entero de ausencia: solo en los días con turno (los libres siguen igual).
+    const falta = turnos.has(dia) && enDia(ausencias, dia).some(diaEntero);
+    const fondo = falta ? COLOR_AUSENCIA : (tipo ? COLORES[tipo] : null);
     celdas.push(`<button class="cal-dia ${dia === hoy ? 'hoy' : ''} ${dia === diaElegido ? 'elegido' : ''}" data-dia="${dia}"
-        ${tipo ? `style="--fondo-dia:${COLORES[tipo]}"` : ''} aria-label="${esc(diaCorto(dia))}">
+        ${fondo ? `style="--fondo-dia:${fondo}"` : ''} aria-label="${esc(diaCorto(dia))}">
       <span class="cal-num">${n}</span>
       <span class="cal-puntos">${puntos.map((c) => `<i style="background:${c}"></i>`).join('')}</span>
     </button>`);
@@ -182,7 +203,8 @@ async function pintarCalendario(contenedor) {
   const leyenda = [
     [COLORES.vacaciones, 'Vacaciones', true], [COLORES.finDeSemana, 'Fin de semana libre', true],
     [COLORES.festivo, 'Compensación de festivos', true], [COLORES.cierreEspecial, 'Cierre especial', true],
-    [COLORES.turno, 'Turno', false], [COLORES.festivoDia, 'Festivo', false], [COLORES.fichado, 'Fichado', false]
+    [COLORES.turno, 'Turno', false], [COLORES.festivoDia, 'Festivo', false], [COLORES.fichado, 'Fichado', false],
+    ...(ausencias.length ? [[COLOR_AUSENCIA, 'Permiso o ausencia', true]] : [])
   ];
 
   contenedor.innerHTML = `
@@ -209,9 +231,11 @@ async function pintarCalendario(contenedor) {
               <small class="secundario">${esc(f.periodo || '')}${empiezaDiaSiguiente(f) ? ' · de madrugada' : ''}${f.tipo !== 'Turno' ? ` · ${esc(f.tipo)}` : ''}</small></span>
             <span class="valor">${f.hora_fin ? textoHoras(minutosDeHoras(f.horas_trabajadas)) : 'abierto'}${icono('derecha', { tam: 15, grosor: 2.4, clase: 'chevron' })}</span>
           </button>`).join('')}
+        ${enDia(ausencias, d).map((a) => filaAusencia(a)).join('')}
         ${delDia.length > 1 ? `<div class="fila"><span>Total del día</span><span class="valor"><strong>${textoHoras(minutosDia)}</strong></span></div>` : ''}
       </div>
       <button class="boton ancho" id="fichaje-dia">${icono('mas')}Añadir fichaje este día</button>
+      <p class="centrado"><button type="button" class="enlace secundario" id="permiso-dia">Marcar permiso o ausencia</button></p>
       </div>
       </div>
     </div>`;
@@ -224,6 +248,8 @@ async function pintarCalendario(contenedor) {
     fila.onclick = () => editar(fichajes.find((f) => f.id === fila.dataset.id), contenedor);
   }
   $('#fichaje-dia', contenedor).onclick = () => editar(null, contenedor, d);
+  $('#permiso-dia', contenedor).onclick = () => hojaAusencia({ dia: d, fichajes: delDia, jornada: turno, alGuardar: () => pintarCalendario(contenedor) });
+  enlazarAusencias(contenedor, ausencias);
 }
 
 function editar(fichaje, contenedor, fechaNueva = null) {
@@ -253,7 +279,15 @@ function editar(fichaje, contenedor, fechaNueva = null) {
       </div>
       <button class="boton principal ancho" type="submit">Guardar</button>
       ${nuevo ? '' : '<button class="boton peligro ancho" type="button" id="borrar">Borrar fichaje</button>'}
+      <p class="centrado"><button type="button" class="enlace secundario" id="permiso">Marcar permiso o ausencia</button></p>
     </form>`);
+
+  $('#permiso', hoja).onclick = async () => {
+    const dia = String($('input[name=fecha]', hoja).value || f.fecha);
+    cerrar();
+    const [fichajes, jornadas] = await Promise.all([api.fichajesEntre(dia, dia), api.jornadasEntre(dia, dia)]);
+    hojaAusencia({ dia, fichajes, jornada: jornadas[0], alGuardar: () => pintar(contenedor) });
+  };
 
   $('select[name=tipo]', hoja).onchange = (e) => {
     if (e.target.value === 'Festivo') $('input[name=festivo]', hoja).checked = true;

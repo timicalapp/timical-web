@@ -136,6 +136,20 @@ create table if not exists public.tokens_calendario (
 alter table public.tokens_atajo add column if not exists clave text;
 alter table public.tokens_calendario add column if not exists clave text;
 
+-- Permisos y ausencias justificadas: días enteros (sin horas) o un rato.
+create table if not exists public.ausencias (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  desde date not null,
+  hasta date not null,
+  inicio timestamptz,
+  fin timestamptz,
+  motivo text not null,
+  cuenta boolean not null default true,
+  nota text,
+  creado timestamptz not null default now()
+);
+
 -- ---------------------------------------------------------------------
 -- Seguridad: cada persona solo ve lo suyo
 -- ---------------------------------------------------------------------
@@ -146,7 +160,7 @@ begin
   foreach t in array array[
     'fichajes', 'jornadas_previstas', 'dias_libres', 'festivos_personalizados',
     'objetivos', 'registros_horas', 'ajustes', 'tokens_atajo', 'revisiones_turnos',
-    'tokens_calendario', 'fichajes_recibidos'
+    'tokens_calendario', 'fichajes_recibidos', 'ausencias'
   ] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('grant select, insert, update, delete on public.%I to authenticated', t);
