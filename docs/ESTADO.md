@@ -5,11 +5,15 @@
 ## Ahora mismo
 
 - **Publicada:** 0.16.0, en `main`.
-- **A medias:** nada.
+- **A medias:** permisos y ausencias, en la rama `ausencias`; versión de prueba publicada en `/prueba/` (datos
+  inventados, se genera con `pruebas/montar-prueba.sh`). Siguiente paso: recoger sus cambios. Antes de fusionar:
+  copia de seguridad (`js/copia.js` y la función SQL de copia), PDF del Resumen, pruebas propias, rama
+  `version-0.16.0`, versión 0.17.0 y borrar `prueba/`.
 - **Para volver atrás:** rama `version-0.9.0` (antes del rediseño); las demás versiones, por su commit.
 
 ## Espera algo de ella
 
+- Probar los permisos en `/prueba/` y decir qué cambiar o si se incorporan.
 - Ver en su iPhone el nuevo Ajustes y las tarjetas de calendario (0.16).
 - Probar en su iPhone «Horas → Traer del portal» (0.15): el script de Userscripts y el atajo, y decir cuál le
   va bien. Probado solo con una ventana de Totales inventada.
@@ -20,9 +24,7 @@
 
 ## Pendiente
 
-- **Ausencias justificadas** (pedido el 26/12; propuesta explicada en el chat, sin empezar): días completos o
-  ratos entre una salida y una entrada, con motivo (lista editable), nota y si cuentan como horas trabajadas.
-  Cambio grande: antes, versión de prueba en una rama. La copia de seguridad debe seguir valiendo para la app iOS.
+Nada más pedido sin hacer.
 
 Ideas para proponerle, no empezar sin su visto bueno:
 
