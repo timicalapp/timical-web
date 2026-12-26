@@ -20,7 +20,11 @@
 
 ## Pendiente
 
-Nada pedido sin hacer. Ideas para proponerle, no empezar sin su visto bueno:
+- **Ausencias justificadas** (pedido el 26/12; propuesta explicada en el chat, sin empezar): días completos o
+  ratos entre una salida y una entrada, con motivo (lista editable), nota y si cuentan como horas trabajadas.
+  Cambio grande: antes, versión de prueba en una rama. La copia de seguridad debe seguir valiendo para la app iOS.
+
+Ideas para proponerle, no empezar sin su visto bueno:
 
 1. Detectar los cambios de turnos también con la app cerrada (tarea programada en la base de datos). Ahora se
    miran al abrir o volver a la app (salvo que se acabe de hacer: 2 minutos de margen).
