@@ -204,6 +204,21 @@ export async function diasLibresEntre(desde, hasta) {
     .gte('fecha', desde).lte('fecha', hasta).order('fecha'));
 }
 
+/** Permisos y ausencias que tocan el periodo. */
+export async function ausenciasEntre(desde, hasta) {
+  return todas(() => supabase.from('ausencias').select('*')
+    .lte('desde', hasta).gte('hasta', desde).order('desde'));
+}
+
+export async function guardarAusencia(fila) {
+  const tabla = supabase.from('ausencias');
+  comprobar(await (fila.id ? tabla.update(fila).eq('id', fila.id) : tabla.insert(fila)));
+}
+
+export async function borrarAusencia(id) {
+  comprobar(await supabase.from('ausencias').delete().eq('id', id));
+}
+
 export async function anadirDiasLibres(filas) {
   comprobar(await supabase.from('dias_libres').upsert(filas));
 }

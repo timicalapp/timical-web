@@ -4,7 +4,7 @@ const mas = (f, n) => { const r = new Date(f); r.setDate(r.getDate() + n); retur
 const id = () => crypto.randomUUID();
 const USUARIO = { id: '00000000-0000-4000-8000-000000000001', email: 'prueba@ejemplo.com' };
 let azar = 7; const al = (n) => { azar = (azar * 16807) % 2147483647; return azar % n; };
-const T = { fichajes: [], jornadas_previstas: [], dias_libres: [], festivos_personalizados: [], objetivos: [], registros_horas: [], ajustes: [], revisiones_turnos: [], tokens_atajo: [], tokens_calendario: [] };
+const T = { fichajes: [], jornadas_previstas: [], dias_libres: [], festivos_personalizados: [], objetivos: [], registros_horas: [], ajustes: [], revisiones_turnos: [], tokens_atajo: [], tokens_calendario: [], ausencias: [] };
 const CLAVES = { jornadas_previstas: ['fecha'], dias_libres: ['fecha', 'tipo'], objetivos: ['anio'], ajustes: ['user_id'], tokens_atajo: ['user_id'], tokens_calendario: ['user_id'] };
 
 function sembrar() {

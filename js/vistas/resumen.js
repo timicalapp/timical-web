@@ -95,15 +95,16 @@ export async function mostrar(contenedor) {
   // Un trimestre fiscal puede empezar en un año y acabar en otro.
   const cargaDesde = desde < desdeAnio ? desde : desdeAnio;
   const cargaHasta = hasta > hastaAnio ? hasta : hastaAnio;
-  const [fichajes, jornadas, diasLibres, objetivos] = await Promise.all([
+  const [fichajes, jornadas, diasLibres, objetivos, ausencias] = await Promise.all([
     api.fichajesEntre(cargaDesde, cargaHasta),
     api.jornadasEntre(cargaDesde, cargaHasta),
     api.diasLibresEntre(cargaDesde, cargaHasta),
-    api.objetivosDe(anio)
+    api.objetivosDe(anio),
+    api.ausenciasEntre(cargaDesde, cargaHasta)
   ]);
 
-  const e = estadisticas({ desde, hasta, fichajes, jornadas, subdivisiones });
-  const anual = esAnio ? resumenAnual({ anio, fichajes, jornadas, diasLibres, objetivos }) : null;
+  const e = estadisticas({ desde, hasta, fichajes, jornadas, subdivisiones, ausencias });
+  const anual = esAnio ? resumenAnual({ anio, fichajes, jornadas, diasLibres, objetivos, ausencias }) : null;
   const racha = rachaMasLarga(fichajes, desde, hasta);
   const turnos = turnosPeriodo({ desde, hasta, jornadas, fichajes });
   const limitesDescanso = descanso.limites(ajustes);
@@ -242,7 +243,8 @@ const TARJETA = {
       cifra('Overtime', textoHoras(e.minutosDiferencia, { conSigno: true }), 'Fichado menos previsto: + de más, − de menos', claseSigno(e.minutosDiferencia)))}
     ${lista(
       fila('Fichado en esos días', textoHoras(e.minutosFichadosComparados), `Solo los ${mas(e.diasComparados, 'día', 'días')} que se pueden comparar`)
-      + fila('Previsto', textoHoras(e.minutosPrevistos), 'Lo que marcaba tu calendario esos días'))}`,
+      + fila('Previsto', textoHoras(e.minutosPrevistos), 'Lo que marcaba tu calendario esos días')
+      + (e.minutosPermisos ? fila('Permisos', textoHoras(e.minutosPermisos), 'Cuentan como trabajadas y van en el Overtime') : ''))}`,
     { pie: 'Solo se comparan los días con jornada prevista y todos sus fichajes cerrados.', clase: 'ancha-2' }),
 
   comparativa: ({ e, esAnio }) => {
