@@ -208,3 +208,6 @@ export function mensajeError(error) {
   }
   return texto;
 }
+
+/** ¿El día 'AAAA-MM-DD' es domingo? Un domingo trabajado cuenta como festivo. */
+export const esDomingo = (iso) => deIsoDia(iso).getDay() === 0;

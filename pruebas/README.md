@@ -10,6 +10,7 @@ python3 portal.py          # script y atajo que leen las horas del portal
 python3 globo.py          # globo de cambios de turnos en «Resumen»
 python3 descansos.py      # descanso de cada turno según su duración y la fecha
 python3 ausencias.py       # permisos y ausencias: cuentas, Listado y copia
+python3 domingos.py       # los domingos trabajados cuentan como festivos
 python3 contraste.py      # contraste en los cuatro temas
 bash sql.sh               # funciones de supabase/schema.sql (PostgreSQL 16 local)
 python3 copia_eq.py       # copias de seguridad automáticas (PostgreSQL 16 local)

@@ -1,10 +1,13 @@
 // Las cuentas del Resumen (Services/EstadisticasPeriodo.swift y
 // Services/CalculosAnuales.swift). Todo en minutos enteros.
 import { minutosPermiso, enDia } from './ausencias.js';
-import { minutosDeHoras, deIsoDia, isoDia, hoyIso, sumarDias } from './util.js';
+import { minutosDeHoras, deIsoDia, isoDia, hoyIso, sumarDias, esDomingo } from './util.js';
 
 const abierto = (f) => f.hora_inicio && !f.hora_fin;
 const minutos = (f) => minutosDeHoras(f.horas_trabajadas);
+// Cuenta como festivo trabajado: el marcado como festivo y cualquier domingo,
+// también los fichajes guardados antes sin la marca.
+const cuentaFestivo = (f) => f.es_festivo || esDomingo(f.fecha);
 
 /**
  * Estadísticas de un periodo (desde/hasta 'AAAA-MM-DD', incluidos).
@@ -43,7 +46,7 @@ export function estadisticas({ desde, hasta, fichajes, jornadas, subdivisiones =
       minutosComplementarias: complementarias.filter((f) => !abierto(f)).reduce((s, f) => s + minutos(f), 0),
       previstos: previstos.has(dia) ? previstos.get(dia) : null,
       abierto: delDia.some(abierto),
-      festivo: delDia.some((f) => f.es_festivo),
+      festivo: delDia.some(cuentaFestivo),
       primeraEntrada: entradas.length ? new Date(Math.min(...entradas)) : null,
       ultimaSalida: salidas.length ? new Date(Math.max(...salidas)) : null
     };
@@ -187,7 +190,7 @@ export function resumenAnual({ anio, fichajes, jornadas, diasLibres, objetivos, 
     minutosComplementarias: complementarias.reduce((s, f) => s + minutos(f), 0),
     diasComplementarias: new Set(complementarias.map((f) => f.fecha)).size,
     objetivoFestivos: objetivos.objetivo_festivos,
-    festivosTrabajados: new Set(delAnio.filter((f) => f.es_festivo).map((f) => f.fecha)).size,
+    festivosTrabajados: new Set(delAnio.filter(cuentaFestivo).map((f) => f.fecha)).size,
     diasTrabajados: new Set(normales.map((f) => f.fecha)).size,
     vacaciones: resumenDiasLibres(diasLibres, 'vacaciones', objetivos.objetivo_dias_vacaciones, anio),
     finesDeSemana: resumenDiasLibres(diasLibres, 'finDeSemana', objetivos.objetivo_fines_de_semana, anio),

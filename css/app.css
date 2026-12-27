@@ -657,4 +657,4 @@ a.enlace-grupo { display: block; color: inherit; text-decoration: none; }
 
 /* Permisos y ausencias */
 .marca-ausencia { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #a2845e; margin-right: 7px; }
-[data-solo][hidden], #fila-nuevo[hidden] { display: none; }
+[data-solo][hidden], #fila-nuevo[hidden], #nota-domingo[hidden] { display: none; }

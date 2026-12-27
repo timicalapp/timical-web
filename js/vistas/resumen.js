@@ -267,7 +267,7 @@ const TARJETA = {
       cifra('Trabajados', e.diasTrabajados, 'Días con fichajes'),
       racha ? cifra('Racha más larga', mas(racha.dias, 'día', 'días'), `Seguidos: ${esc(textoRacha(racha))}`) : '')}
     ${lista(
-      fila('Festivos trabajados', e.festivosTrabajados, 'Días fichados que eran festivo')
+      fila('Festivos trabajados', e.festivosTrabajados, 'Días fichados en festivo o en domingo')
       + fila('Media por día', e.mediaPorDia != null ? textoHoras(e.mediaPorDia) : '–', 'Horas fichadas entre días trabajados'))}`),
 
   horario: ({ e }) => tarjeta('horario', `

@@ -236,14 +236,15 @@ as $$
   end from h;
 $$;
 
--- ¿Es festivo ese día para esa persona? Primero lo puesto a mano; luego
--- la lista de festivos de su localidad guardada en ajustes.
+-- ¿Es festivo ese día para esa persona? Los domingos siempre; después lo
+-- puesto a mano y luego la lista de festivos de su localidad guardada en ajustes.
 create or replace function public.timical_es_festivo(p_user uuid, p_dia date)
 returns boolean
 language sql
 stable
 as $$
   select case
+    when extract(dow from p_dia) = 0 then true
     when exists (
       select 1 from public.festivos_personalizados
       where user_id = p_user and fecha = p_dia and eliminado

@@ -46,3 +46,12 @@ set t.uid='00000000-0000-0000-0000-000000000002'; select count(*) ve_ajenos from
 reset role; select * from resultados;
 set role anon;
 do $$ begin perform fichar_web(gen_random_uuid()); raise exception 'mal'; exception when others then raise notice 'bien: %', sqlerrm; end $$;
+
+reset role;
+-- Los domingos cuentan como festivo; un lunes sin nada, no.
+do $$ begin
+  if not timical_es_festivo('00000000-0000-0000-0000-000000000001', date '2026-12-27')
+     or timical_es_festivo('00000000-0000-0000-0000-000000000001', date '2026-12-28')
+  then raise exception 'mal: domingo festivo'; end if;
+  raise notice 'bien: el domingo cuenta como festivo';
+end $$;

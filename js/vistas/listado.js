@@ -8,8 +8,7 @@ import { TIPOS_DIA_LIBRE } from '../calculos.js';
 import { empiezaDiaSiguiente, horasDeTramo } from '../turnoNoche.js';
 import {
   $, $$, esc, aviso, abrirHoja, confirmar, isoDia, hoyIso, diaCorto, horaTexto, horaInput,
-  textoHoras, minutosDeHoras, minutosEntre, NOMBRES_MES, mensajeError
-} from '../util.js';
+  textoHoras, minutosDeHoras, minutosEntre, NOMBRES_MES, mensajeError, esDomingo } from '../util.js';
 
 let mesVisto = null; // Date del día 1 del mes que se está viendo
 let modo = 'lista'; // 'lista' o 'calendario'
@@ -274,7 +273,7 @@ function editar(fichaje, contenedor, fechaNueva = null) {
         <label class="fila"><span>Tramo</span>
           <select name="periodo">${periodos.map((p) =>
             `<option ${p === f.periodo ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>
-        <label class="fila"><span>Festivo</span><input type="checkbox" name="festivo" class="interruptor" ${f.es_festivo ? 'checked' : ''}></label>
+        <label class="fila"><span>Festivo<small class="secundario" id="nota-domingo">Los domingos cuentan siempre</small></span><input type="checkbox" name="festivo" class="interruptor"></label>
         <label class="fila columna"><span>Notas</span><textarea name="notas" rows="2">${esc(f.notas || '')}</textarea></label>
       </div>
       <button class="boton principal ancho" type="submit">Guardar</button>
@@ -288,6 +287,20 @@ function editar(fichaje, contenedor, fechaNueva = null) {
     const [fichajes, jornadas] = await Promise.all([api.fichajesEntre(dia, dia), api.jornadasEntre(dia, dia)]);
     hojaAusencia({ dia, fichajes, jornada: jornadas[0], alGuardar: () => pintar(contenedor) });
   };
+
+  // En domingo el interruptor queda puesto y fijo: cuenta siempre como festivo.
+  const marcarDomingo = () => {
+    const dia = $('input[name=fecha]', hoja).value;
+    const domingo = !!dia && esDomingo(dia);
+    const caja = $('input[name=festivo]', hoja);
+    if (domingo) caja.checked = true;
+    else if (caja.disabled) caja.checked = false;
+    caja.disabled = domingo;
+    $('#nota-domingo', hoja).hidden = !domingo;
+  };
+  $('input[name=festivo]', hoja).checked = !!f.es_festivo;
+  marcarDomingo();
+  $('input[name=fecha]', hoja).onchange = marcarDomingo;
 
   $('select[name=tipo]', hoja).onchange = (e) => {
     if (e.target.value === 'Festivo') $('input[name=festivo]', hoja).checked = true;
@@ -308,7 +321,7 @@ function editar(fichaje, contenedor, fechaNueva = null) {
         hora_inicio: inicio.toISOString(),
         hora_fin: fin ? fin.toISOString() : null,
         horas_trabajadas: minutos / 60,
-        es_festivo: datos.get('festivo') === 'on',
+        es_festivo: esDomingo(fecha) || datos.get('festivo') === 'on',
         notas: String(datos.get('notas') || '').trim() || null
       });
       cerrar();

@@ -4,15 +4,13 @@
 
 ## Ahora mismo
 
-- **Publicada:** 0.17.0, en `main`.
+- **Publicada:** 0.17.1, en `main`.
 - **A medias:** nada.
 - **Para volver atrás:** rama `version-0.9.0` (antes del rediseño); las demás versiones, por su commit.
 
 ## Espera algo de ella
 
-- Decidir sobre los domingos (revisado el 27-12-2026, sin cambiar nada): los festivos se marcan al fichar, pero
-  los domingos no, y el Resumen y el PDF no los cuentan; solo «Revisar turnos». La app de iPhone hacía igual.
-  Falta saber si el domingo cuenta como festivo (también en el objetivo anual) y si se corrigen los ya fichados.
+- Ver en su iPhone que los domingos fichados ya cuentan en «Festivos trabajados» (0.17.1).
 - Ver en su iPhone los permisos (0.17) y que la base de datos quedó actualizada.
 - Ver en su iPhone el nuevo Ajustes y las tarjetas de calendario (0.16).
 - Probar en su iPhone «Horas → Traer del portal» (0.15): el script de Userscripts y el atajo, y decir cuál le
@@ -36,6 +34,8 @@ Ideas para proponerle, no empezar sin su visto bueno:
 
 ## Decisiones tomadas
 
+- Los domingos trabajados cuentan como festivos trabajados, también en el objetivo anual. Se calcula por la
+  fecha, así que vale para los fichajes anteriores sin tocar lo guardado.
 - La app de iPhone en Swift se deja de usar; manda la web.
 - La apariencia (estilo, tema y barra) se guarda en la cuenta: es de una sola persona.
 - Globo de «Resumen»: cuenta los cambios de horario sin ver. Se quita al abrir la lista de cambios, no al
@@ -49,6 +49,7 @@ Ideas para proponerle, no empezar sin su visto bueno:
 
 ## Historial
 
+- 0.17.1 (27-12-2026): los domingos cuentan como festivo al fichar, en Listado, Resumen y PDF. Antes: `version-0.17.0`.
 - 0.17.0: permisos y ausencias (Listado, Resumen, PDF y copia de seguridad), sin avisos y con botón visible. Antes: `version-0.16.0`.
 - 0.16.0: Ajustes por apartados, calendarios en tarjetas y objetivos anuales con selector de año. Antes: `version-0.15.1`.
 - **0.15.1** (25-12-2026): Ajustes → Días libres enseña también los del calendario; «Pasar a mis días libres»
