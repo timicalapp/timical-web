@@ -1,6 +1,6 @@
 # TimiCal Web · estado y tareas
 
-Última actualización: 25 de diciembre de 2026. Quien cambie algo, lo deja al día (ver `CLAUDE.md`).
+Última actualización: 27 de diciembre de 2026. Quien cambie algo, lo deja al día (ver `CLAUDE.md`).
 
 ## Ahora mismo
 
@@ -10,6 +10,9 @@
 
 ## Espera algo de ella
 
+- Decidir sobre los domingos (revisado el 27-12-2026, sin cambiar nada): los festivos se marcan al fichar, pero
+  los domingos no, y el Resumen y el PDF no los cuentan; solo «Revisar turnos». La app de iPhone hacía igual.
+  Falta saber si el domingo cuenta como festivo (también en el objetivo anual) y si se corrigen los ya fichados.
 - Ver en su iPhone los permisos (0.17) y que la base de datos quedó actualizada.
 - Ver en su iPhone el nuevo Ajustes y las tarjetas de calendario (0.16).
 - Probar en su iPhone «Horas → Traer del portal» (0.15): el script de Userscripts y el atajo, y decir cuál le
