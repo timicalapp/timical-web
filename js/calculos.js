@@ -1,10 +1,10 @@
 // Las cuentas del Resumen (Services/EstadisticasPeriodo.swift y
 // Services/CalculosAnuales.swift). Todo en minutos enteros.
 import { minutosPermiso, enDia } from './ausencias.js';
+import { minutosComp, minutosOrdinarios, previstoOrdinario } from './complementarias.js';
 import { minutosDeHoras, deIsoDia, isoDia, hoyIso, sumarDias, esDomingo } from './util.js';
 
 const abierto = (f) => f.hora_inicio && !f.hora_fin;
-const minutos = (f) => minutosDeHoras(f.horas_trabajadas);
 // Cuenta como festivo trabajado: el marcado como festivo y cualquier domingo,
 // también los fichajes guardados antes sin la marca.
 const cuentaFestivo = (f) => f.es_festivo || esDomingo(f.fecha);
@@ -36,15 +36,14 @@ export function estadisticas({ desde, hasta, fichajes, jornadas, subdivisiones =
   const dias = [];
   for (const [dia, delDia] of porDia) {
     const normales = delDia.filter((f) => f.tipo !== 'Complementarias');
-    const complementarias = delDia.filter((f) => f.tipo === 'Complementarias');
     const cerrados = normales.filter((f) => !abierto(f));
     const entradas = normales.map((f) => f.hora_inicio).filter(Boolean).map((x) => new Date(x));
     const salidas = cerrados.map((f) => f.hora_fin).filter(Boolean).map((x) => new Date(x));
     const d = {
       dia,
-      minutosNormales: cerrados.reduce((s, f) => s + minutos(f), 0),
-      minutosComplementarias: complementarias.filter((f) => !abierto(f)).reduce((s, f) => s + minutos(f), 0),
-      previstos: previstos.has(dia) ? previstos.get(dia) : null,
+      minutosNormales: cerrados.reduce((s, f) => s + minutosOrdinarios(f), 0),
+      minutosComplementarias: delDia.reduce((s, f) => s + minutosComp(f), 0),
+      previstos: previstoOrdinario(previstos.has(dia) ? previstos.get(dia) : null, delDia),
       abierto: delDia.some(abierto),
       festivo: delDia.some(cuentaFestivo),
       primeraEntrada: entradas.length ? new Date(Math.min(...entradas)) : null,
@@ -143,7 +142,7 @@ export function resumenAnual({ anio, fichajes, jornadas, diasLibres, objetivos, 
   const delAnio = fichajes.filter((f) => f.fecha >= desde && f.fecha <= hasta);
   const normales = delAnio.filter((f) => f.tipo !== 'Complementarias');
 
-  let minutosReales = normales.reduce((s, f) => s + minutos(f), 0);
+  let minutosReales = normales.reduce((s, f) => s + minutosOrdinarios(f), 0);
   const minutosObjetivo = minutosDeHoras(objetivos.horas_anuales);
 
   // Overtime por mes, con signo, solo en días evaluables.
@@ -161,12 +160,13 @@ export function resumenAnual({ anio, fichajes, jornadas, diasLibres, objetivos, 
   let minutosPermisos = 0;
   for (const [dia, delDia] of porDia) {
     const norm = delDia.filter((f) => f.tipo !== 'Complementarias');
-    const fichado = norm.reduce((s, f) => s + (abierto(f) ? 0 : minutos(f)), 0);
-    const permiso = minutosPermiso({ ausencias, dia, previsto: previstos.get(dia) ?? null, fichado, abierto: delDia.some(abierto) });
+    const fichado = norm.reduce((s, f) => s + minutosOrdinarios(f), 0);
+    const previsto = previstoOrdinario(previstos.get(dia) ?? null, delDia);
+    const permiso = minutosPermiso({ ausencias, dia, previsto, fichado, abierto: delDia.some(abierto) });
     minutosPermisos += permiso.minutos;
     if (!previstos.has(dia) || delDia.some(abierto) || (!norm.length && !permiso.hay)) continue;
     const mes = Number(dia.slice(5, 7)) - 1;
-    extraPorMes[mes] += fichado + permiso.minutos - previstos.get(dia);
+    extraPorMes[mes] += fichado + permiso.minutos - previsto;
   }
   minutosReales += minutosPermisos;
 
@@ -176,7 +176,7 @@ export function resumenAnual({ anio, fichajes, jornadas, diasLibres, objetivos, 
     .filter(([dia]) => dia >= hoy && !conFichajes.has(dia))
     .reduce((s, [, m]) => s + m, 0);
 
-  const complementarias = delAnio.filter((f) => f.tipo === 'Complementarias');
+  const complementarias = delAnio.filter((f) => f.tipo === 'Complementarias' || minutosComp(f) > 0);
 
   return {
     anio,
@@ -187,7 +187,7 @@ export function resumenAnual({ anio, fichajes, jornadas, diasLibres, objetivos, 
     minutosExtra: extraPorMes.reduce((a, b) => a + b, 0),
     extraPorMes,
     minutosPlanificados,
-    minutosComplementarias: complementarias.reduce((s, f) => s + minutos(f), 0),
+    minutosComplementarias: complementarias.reduce((s, f) => s + minutosComp(f), 0),
     diasComplementarias: new Set(complementarias.map((f) => f.fecha)).size,
     objetivoFestivos: objetivos.objetivo_festivos,
     festivosTrabajados: new Set(delAnio.filter(cuentaFestivo).map((f) => f.fecha)).size,

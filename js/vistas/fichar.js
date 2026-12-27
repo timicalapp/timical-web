@@ -1,6 +1,7 @@
 // Pantalla principal: fichar entrada y salida.
 import * as api from '../api.js';
 import * as cola from '../cola.js';
+import { minutosOrdinarios, previstoOrdinario } from '../complementarias.js';
 import { diaTurno } from '../turnoNoche.js';
 import { exportarCopia } from '../copia.js';
 import { icono } from '../iconos.js';
@@ -98,9 +99,10 @@ export async function mostrar(contenedor) {
 
   const deSemana = (x) => x.fecha >= lunes && x.fecha <= domingo;
   const semanaFichado = fichajes
-    .filter((f) => deSemana(f) && f.tipo !== 'Complementarias' && f.hora_fin)
-    .reduce((s, f) => s + minutosDeHoras(f.horas_trabajadas), 0);
-  const semanaPrevisto = jornadas.filter(deSemana).reduce((s, j) => s + j.minutos_trabajo, 0);
+    .filter(deSemana)
+    .reduce((s, f) => s + minutosOrdinarios(f), 0);
+  const semanaPrevisto = jornadas.filter(deSemana)
+    .reduce((s, j) => s + previstoOrdinario(j.minutos_trabajo, fichajes.filter((f) => f.fecha === j.fecha)), 0);
 
   const turno = jornadaHoy
     ? (jornadaHoy.inicio

@@ -98,6 +98,7 @@ export function filasDeCopia(copia) {
     horas_trabajadas: Number(f.horasTrabajadas) || 0,
     periodo: f.periodo ?? null,
     es_festivo: !!f.esFestivo,
+    minutos_complementarios: Number(f.minutosComplementarios) || 0,
     notas: f.notas ?? null,
     importado_en: f.importadoEn ?? null
   }));
@@ -241,6 +242,7 @@ export async function crearCopia() {
       horasTrabajadas: f.horas_trabajadas,
       periodo: f.periodo,
       esFestivo: f.es_festivo,
+      minutosComplementarios: f.minutos_complementarios || undefined,
       notas: f.notas,
       importadoEn: f.importado_en ? isoApp(f.importado_en) : undefined
     })),

@@ -4,12 +4,16 @@
 
 ## Ahora mismo
 
-- **Publicada:** 0.17.1, en `main`.
+- **Publicada:** 0.18.0, en `main`.
 - **A medias:** nada.
 - **Para volver atrás:** rama `version-0.9.0` (antes del rediseño); las demás versiones, por su commit.
 
 ## Espera algo de ella
 
+- Probar en su iPhone «Horas complementarias» (0.18.0) con el turno del 7 de enero.
+- Decidir sobre los cierres especiales como horas trabajadas (explicado en el chat, sin hacer). Propuesta:
+  interruptor en Ajustes; cada día de cierre suma la jornada semanal / 5. Antes tiene que confirmar si las
+  horas anuales que le marca la empresa ya los tienen descontados (para no contarlos dos veces).
 - Ver en su iPhone que los domingos fichados ya cuentan en «Festivos trabajados» (0.17.1).
 - Ver en su iPhone los permisos (0.17) y que la base de datos quedó actualizada.
 - Ver en su iPhone el nuevo Ajustes y las tarjetas de calendario (0.16).
@@ -34,6 +38,8 @@ Ideas para proponerle, no empezar sin su visto bueno:
 
 ## Decisiones tomadas
 
+- Horas complementarias: se apunta cuántas tiene un día, no cuáles. No suman a las horas reales. Si iban
+  dentro del turno previsto, se restan también de lo previsto; si se hicieron además, no.
 - Los domingos trabajados cuentan como festivos trabajados, también en el objetivo anual. Se calcula por la
   fecha, así que vale para los fichajes anteriores sin tocar lo guardado.
 - La app de iPhone en Swift se deja de usar; manda la web.
@@ -49,6 +55,7 @@ Ideas para proponerle, no empezar sin su visto bueno:
 
 ## Historial
 
+- 0.18.0 (27-12-2026): horas complementarias dentro de un turno (Listado). Antes: `version-0.17.1`.
 - 0.17.1 (27-12-2026): los domingos cuentan como festivo al fichar, en Listado, Resumen y PDF. Antes: `version-0.17.0`.
 - 0.17.0: permisos y ausencias (Listado, Resumen, PDF y copia de seguridad), sin avisos y con botón visible. Antes: `version-0.16.0`.
 - 0.16.0: Ajustes por apartados, calendarios en tarjetas y objetivos anuales con selector de año. Antes: `version-0.15.1`.

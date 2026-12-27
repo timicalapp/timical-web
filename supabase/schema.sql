@@ -32,6 +32,8 @@ create table if not exists public.fichajes (
   creado timestamptz not null default now()
 );
 create index if not exists fichajes_usuario_fecha on public.fichajes (user_id, fecha);
+-- Cuántos minutos del fichaje son horas complementarias (js/complementarias.js).
+alter table public.fichajes add column if not exists minutos_complementarios integer not null default 0;
 
 -- Lo que tocaba trabajar cada día (Models/JornadaPrevista.swift)
 create table if not exists public.jornadas_previstas (
@@ -945,6 +947,7 @@ begin
         'fecha', timical_iso(f.fecha::timestamp at time zone zona), 'tipo', f.tipo,
         'horaInicio', timical_iso(f.hora_inicio), 'horaFin', timical_iso(f.hora_fin),
         'horasTrabajadas', f.horas_trabajadas, 'periodo', f.periodo, 'esFestivo', f.es_festivo,
+        'minutosComplementarios', nullif(f.minutos_complementarios, 0),
         'notas', f.notas, 'importadoEn', timical_iso(f.importado_en))) order by f.fecha, f.hora_inicio)
       from public.fichajes f where f.user_id = p_user), '[]'::jsonb),
     'festivosPersonalizados', coalesce((select jsonb_agg(jsonb_build_object(

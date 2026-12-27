@@ -1,5 +1,6 @@
 // Listado de fichajes por mes, con edición.
 import * as api from '../api.js';
+import { hojaComplementarias, conParte, minutosComp, minutosOrdinarios, previstoOrdinario } from '../complementarias.js';
 import { paletaListado } from '../colores.js';
 import { hojaAusencia, filaAusencia, enDia, diaEntero, COLOR_AUSENCIA } from '../ausencias.js';
 import { icono } from '../iconos.js';
@@ -93,8 +94,7 @@ async function pintar(contenedor) {
   const dias = [...porDia.keys()].sort().reverse();
 
   const total = fichajes
-    .filter((f) => f.tipo !== 'Complementarias' && f.hora_fin)
-    .reduce((s, f) => s + minutosDeHoras(f.horas_trabajadas), 0);
+    .reduce((s, f) => s + minutosOrdinarios(f), 0);
 
   contenedor.innerHTML = `
     <div class="pantalla ancha vista-listado">
@@ -107,10 +107,9 @@ async function pintar(contenedor) {
       <div class="grupo">${ausencias.map((a) => filaAusencia(a, { conDia: true })).join('')}</div>` : ''}
       ${dias.length ? `<div class="dias-listado">${dias.map((d) => {
         const delDia = porDia.get(d);
-        const minutosDia = delDia.filter((f) => f.hora_fin && f.tipo !== 'Complementarias')
-          .reduce((s, f) => s + minutosDeHoras(f.horas_trabajadas), 0);
+        const minutosDia = delDia.reduce((s, f) => s + minutosOrdinarios(f), 0);
         const prevista = previstas.get(d);
-        const diferencia = prevista && delDia.every((f) => f.hora_fin) ? minutosDia - prevista.minutos_trabajo : null;
+        const diferencia = prevista && delDia.every((f) => f.hora_fin) ? minutosDia - previstoOrdinario(prevista.minutos_trabajo, delDia) : null;
         return `<section>
           <h2 class="titulo-grupo fila-titulo"><span>${esc(diaCorto(d))}</span>
             <span>${textoHoras(minutosDia)}${diferencia != null && diferencia !== 0
@@ -119,7 +118,7 @@ async function pintar(contenedor) {
             ${delDia.map((f) => `
               <button class="fila enlace-fila" data-id="${f.id}">
                 <span>${horaTexto(f.hora_inicio)} – ${f.hora_fin ? horaTexto(f.hora_fin) : '…'}
-                  <small class="secundario">${esc(f.periodo || '')}${empiezaDiaSiguiente(f) ? ' · de madrugada' : ''}${f.tipo !== 'Turno' ? ` · ${esc(f.tipo)}` : ''}${f.notas ? ' · con nota' : ''}</small></span>
+                  <small class="secundario">${esc(f.periodo || '')}${empiezaDiaSiguiente(f) ? ' · de madrugada' : ''}${f.tipo !== 'Turno' ? ` · ${esc(f.tipo)}` : ''}${parteTexto(f)}${f.notas ? ' · con nota' : ''}</small></span>
                 <span class="valor">${f.hora_fin ? textoHoras(minutosDeHoras(f.horas_trabajadas)) : 'abierto'}</span>
               </button>`).join('')}
           </div></section>`;
@@ -197,8 +196,7 @@ async function pintarCalendario(contenedor) {
   const d = diaElegido;
   const turno = turnos.get(d);
   const delDia = fichados.get(d) ?? [];
-  const minutosDia = delDia.filter((f) => f.hora_fin && f.tipo !== 'Complementarias')
-    .reduce((s, f) => s + minutosDeHoras(f.horas_trabajadas), 0);
+  const minutosDia = delDia.reduce((s, f) => s + minutosOrdinarios(f), 0);
   const leyenda = [
     [COLORES.vacaciones, 'Vacaciones', true], [COLORES.finDeSemana, 'Fin de semana libre', true],
     [COLORES.festivo, 'Compensación de festivos', true], [COLORES.cierreEspecial, 'Cierre especial', true],
@@ -227,13 +225,14 @@ async function pintarCalendario(contenedor) {
         ${delDia.map((f) => `
           <button class="fila enlace-fila" data-id="${f.id}">
             <span>${horaTexto(f.hora_inicio)} – ${f.hora_fin ? horaTexto(f.hora_fin) : '…'}
-              <small class="secundario">${esc(f.periodo || '')}${empiezaDiaSiguiente(f) ? ' · de madrugada' : ''}${f.tipo !== 'Turno' ? ` · ${esc(f.tipo)}` : ''}</small></span>
+              <small class="secundario">${esc(f.periodo || '')}${empiezaDiaSiguiente(f) ? ' · de madrugada' : ''}${f.tipo !== 'Turno' ? ` · ${esc(f.tipo)}` : ''}${parteTexto(f)}</small></span>
             <span class="valor">${f.hora_fin ? textoHoras(minutosDeHoras(f.horas_trabajadas)) : 'abierto'}${icono('derecha', { tam: 15, grosor: 2.4, clase: 'chevron' })}</span>
           </button>`).join('')}
         ${enDia(ausencias, d).map((a) => filaAusencia(a)).join('')}
         ${delDia.length > 1 ? `<div class="fila"><span>Total del día</span><span class="valor"><strong>${textoHoras(minutosDia)}</strong></span></div>` : ''}
       </div>
       <button class="boton ancho" id="fichaje-dia">${icono('mas')}Añadir fichaje este día</button>
+      ${conParte(delDia).length ? `<button type="button" class="boton ancho" id="comp-dia">${icono('mas')}Horas complementarias</button>` : ''}
       <button type="button" class="boton ancho" id="permiso-dia">${icono('calendarioX')}Marcar permiso o ausencia</button>
       </div>
       </div>
@@ -247,9 +246,13 @@ async function pintarCalendario(contenedor) {
     fila.onclick = () => editar(fichajes.find((f) => f.id === fila.dataset.id), contenedor);
   }
   $('#fichaje-dia', contenedor).onclick = () => editar(null, contenedor, d);
+  $('#comp-dia', contenedor)?.addEventListener('click', () => hojaComplementarias({ dia: d, fichajes: delDia, alGuardar: () => pintarCalendario(contenedor) }));
   $('#permiso-dia', contenedor).onclick = () => hojaAusencia({ dia: d, fichajes: delDia, jornada: turno, alGuardar: () => pintarCalendario(contenedor) });
   enlazarAusencias(contenedor, ausencias);
 }
+
+/** « · 2h complementarias», si parte del fichaje lo es. */
+const parteTexto = (f) => (f.tipo !== 'Complementarias' && minutosComp(f) ? ` · ${textoHoras(minutosComp(f))} complementarias` : '');
 
 function editar(fichaje, contenedor, fechaNueva = null) {
   const nuevo = !fichaje;
@@ -278,8 +281,15 @@ function editar(fichaje, contenedor, fechaNueva = null) {
       </div>
       <button class="boton principal ancho" type="submit">Guardar</button>
       ${nuevo ? '' : '<button class="boton peligro ancho" type="button" id="borrar">Borrar fichaje</button>'}
+      ${!nuevo && conParte([f]).length ? `<button type="button" class="boton ancho" id="comp">${icono('mas')}Horas complementarias</button>` : ''}
       <button type="button" class="boton ancho" id="permiso">${icono('calendarioX')}Marcar permiso o ausencia</button>
     </form>`);
+
+  $('#comp', hoja)?.addEventListener('click', async () => {
+    cerrar();
+    const fichajes = await api.fichajesEntre(f.fecha, f.fecha);
+    hojaComplementarias({ dia: f.fecha, fichajes, alGuardar: () => pintar(contenedor) });
+  });
 
   $('#permiso', hoja).onclick = async () => {
     const dia = String($('input[name=fecha]', hoja).value || f.fecha);

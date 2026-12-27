@@ -3,6 +3,7 @@
 import { textoHoras, textoReloj, deIsoDia, diaCorto, minutosDeHoras } from './util.js';
 import { TIPOS_DIA_LIBRE } from './calculos.js';
 import { diaEntero, textoCuando } from './ausencias.js';
+import { minutosComp } from './complementarias.js';
 
 const JSPDF = 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/+esm';
 const limpio = (t) => String(t ?? '').replace(/[−–—]/g, '-').replace(/…/g, '...').replace(/[^\x20-\xff]/g, '');
@@ -138,7 +139,8 @@ export async function pdfResumen({ titulo, subtitulo, modo, desde, hasta, fichaj
       anterior = f.fecha;
       return {
         empieza,
-        celdas: [empieza ? fecha(f.fecha) : '', empieza ? diaSemana(f.fecha) : '', f.tipo, f.periodo ?? '', hora(f.hora_inicio), hora(f.hora_fin),
+        celdas: [empieza ? fecha(f.fecha) : '', empieza ? diaSemana(f.fecha) : '',
+          f.tipo !== 'Complementarias' && minutosComp(f) ? `${f.tipo} (${textoHoras(minutosComp(f))} compl.)` : f.tipo, f.periodo ?? '', hora(f.hora_inicio), hora(f.hora_fin),
           f.hora_fin ? textoHoras(minutosDeHoras(f.horas_trabajadas)) : 'abierto',
           empieza && previstas.has(f.fecha) ? textoHoras(previstas.get(f.fecha)) : '']
       };

@@ -2,6 +2,7 @@
 // Los ajustes van en ajustesApp con las mismas claves que la app, así viajan
 // en la copia de seguridad en los dos sentidos.
 import { minutosDeHoras } from './util.js';
+import { minutosOrdinarios } from './complementarias.js';
 
 export const CLAVE_PREFIJO = 'horas.codigos.prefijo';
 export const CLAVE_REALES = 'horas.codigos.reales';
@@ -112,8 +113,6 @@ const MESES_TEXTO = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'jul
 /** Líneas que no son códigos aunque lleven un número. */
 const ETIQUETAS = /^(cantidad|total|totales|suma|horas)\b/i;
 
-const minutosFichaje = (f) => minutosDeHoras(f.horas_trabajadas);
-
 /** Un grupo por cada mes con horas oficiales o fichajes (el más reciente primero). */
 export function grupos(registros, fichajes, ajustes) {
   const el = elegidos(ajustes);
@@ -125,9 +124,9 @@ export function grupos(registros, fichajes, ajustes) {
     porMes.get(k).registros.push(r);
   }
   for (const f of fichajes) {
-    if (f.tipo === 'Complementarias' || !f.hora_fin) continue;
+    if (!f.hora_fin) continue;
     const k = clave(Number(f.fecha.slice(0, 4)), Number(f.fecha.slice(5, 7)));
-    const min = minutosFichaje(f);
+    const min = minutosOrdinarios(f);
     if (!min) continue;
     if (!porMes.has(k)) porMes.set(k, { registros: [], fichados: 0 });
     porMes.get(k).fichados += min;
