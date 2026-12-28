@@ -1,19 +1,19 @@
 # TimiCal Web · estado y tareas
 
-Última actualización: 27 de diciembre de 2026. Quien cambie algo, lo deja al día (ver `CLAUDE.md`).
+Última actualización: 28 de diciembre de 2026. Quien cambie algo, lo deja al día (ver `CLAUDE.md`).
 
 ## Ahora mismo
 
-- **Publicada:** 0.18.0, en `main`.
+- **Publicada:** 0.19.0, en `main`.
 - **A medias:** nada.
 - **Para volver atrás:** rama `version-0.9.0` (antes del rediseño); las demás versiones, por su commit.
 
 ## Espera algo de ella
 
 - Probar en su iPhone «Horas complementarias» (0.18.0) con el turno del 7 de enero.
-- Decidir sobre los cierres especiales como horas trabajadas (explicado en el chat, sin hacer). Propuesta:
-  interruptor en Ajustes; cada día de cierre suma la jornada semanal / 5. Antes tiene que confirmar si las
-  horas anuales que le marca la empresa ya los tienen descontados (para no contarlos dos veces).
+- Preguntar en la empresa de dónde salen las horas anuales y si ya tienen descontados los cierres
+  especiales. Si no, encender Ajustes → Objetivos anuales → «Cuentan como horas trabajadas» (0.19.0,
+  apagado de inicio).
 - Ver en su iPhone que los domingos fichados ya cuentan en «Festivos trabajados» (0.17.1).
 - Ver en su iPhone los permisos (0.17) y que la base de datos quedó actualizada.
 - Ver en su iPhone el nuevo Ajustes y las tarjetas de calendario (0.16).
@@ -28,6 +28,9 @@
 
 Nada más pedido sin hacer.
 
+A revisar: `pruebas/ausencias.py` se atasca en su último paso («se quita») según la fecha del día (también
+con la 0.18.0).
+
 Ideas para proponerle, no empezar sin su visto bueno:
 
 1. Detectar los cambios de turnos también con la app cerrada (tarea programada en la base de datos). Ahora se
@@ -40,6 +43,8 @@ Ideas para proponerle, no empezar sin su visto bueno:
 
 - Horas complementarias: se apunta cuántas tiene un día, no cuáles. No suman a las horas reales. Si iban
   dentro del turno previsto, se restan también de lo previsto; si se hicieron además, no.
+- Cierres especiales: interruptor apagado de inicio. Cada día suma la jornada semanal de esa fecha / 5, salvo
+  si ese día ya tiene fichajes o un permiso que cuenta. Los que aún no han llegado van a las horas previstas.
 - Los domingos trabajados cuentan como festivos trabajados, también en el objetivo anual. Se calcula por la
   fecha, así que vale para los fichajes anteriores sin tocar lo guardado.
 - La app de iPhone en Swift se deja de usar; manda la web.
@@ -55,6 +60,7 @@ Ideas para proponerle, no empezar sin su visto bueno:
 
 ## Historial
 
+- 0.19.0 (28-12-2026): interruptor para que los cierres especiales cuenten como horas trabajadas. Antes: `version-0.18.0`.
 - 0.18.0 (27-12-2026): horas complementarias dentro de un turno (Listado). Antes: `version-0.17.1`.
 - 0.17.1 (27-12-2026): los domingos cuentan como festivo al fichar, en Listado, Resumen y PDF. Antes: `version-0.17.0`.
 - 0.17.0: permisos y ausencias (Listado, Resumen, PDF y copia de seguridad), sin avisos y con botón visible. Antes: `version-0.16.0`.

@@ -978,6 +978,7 @@ begin
       from public.ausencias x where x.user_id = p_user), '[]'::jsonb)
   ) || jsonb_strip_nulls(jsonb_build_object(
     'motivosAusencia', a -> 'motivosAusencia',
+    'cierresCuentan', a -> 'cierresCuentan',
     'planificadorCalendarios', a -> 'copiaExtra' -> 'planificadorCalendarios',
     'jornadaTramos', timical_b64(a -> 'jornadaTramos'),
     'descansoMinimoHoras', a -> 'descansoMinimoHoras',

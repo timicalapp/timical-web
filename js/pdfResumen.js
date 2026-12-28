@@ -123,6 +123,7 @@ export async function pdfResumen({ titulo, subtitulo, modo, desde, hasta, fichaj
       if (r.objetivo || r.disfrutados) filas.push([TIPOS_DIA_LIBRE[tipo], `${r.disfrutados}${r.planificados ? ` (+${r.planificados})` : ''}`, String(r.objetivo), String(r.restantes)]);
     }
     if (filas.length > 1) y = tabla(y, filas, [150, 110, 110, 110], { alinear: ['l', 'r', 'r', 'r'] });
+    if (anual.minutosObjetivo && anual.minutosCierres) y = parrafo(y - 2, `Las horas incluyen ${textoHoras(anual.minutosCierres)} de cierres especiales.`, { tam: 7.5 });
   }
 
   // --- Fichajes ---

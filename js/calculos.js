@@ -2,6 +2,7 @@
 // Services/CalculosAnuales.swift). Todo en minutos enteros.
 import { minutosPermiso, enDia } from './ausencias.js';
 import { minutosComp, minutosOrdinarios, previstoOrdinario } from './complementarias.js';
+import { tramoPara } from './revision.js';
 import { minutosDeHoras, deIsoDia, isoDia, hoyIso, sumarDias, esDomingo } from './util.js';
 
 const abierto = (f) => f.hora_inicio && !f.hora_fin;
@@ -135,8 +136,32 @@ export function resumenDiasLibres(diasLibres, tipo, objetivo, anio) {
   };
 }
 
-/** Las cuentas del año (CalculosAnuales.calcular). */
-export function resumenAnual({ anio, fichajes, jornadas, diasLibres, objetivos, ausencias = [] }) {
+/**
+ * Cierres especiales que cuentan como horas trabajadas: cada día vale la
+ * jornada semanal de esa fecha entre 5. No se suma en un día que ya tiene
+ * fichajes o un permiso que cuenta.
+ */
+function horasDeCierres(desde, hasta, tramos, fichajes, ausencias, diasLibres) {
+  const ocupados = new Set([
+    ...fichajes.filter((f) => f.tipo !== 'Complementarias').map((f) => f.fecha),
+    ...diasConAusencia(ausencias.filter((a) => a.cuenta), desde, hasta)
+  ]);
+  const porDia = new Map();
+  const sinJornada = new Set();
+  for (const d of diasLibres) {
+    if (d.tipo !== 'cierreEspecial' || d.fecha < desde || d.fecha > hasta || ocupados.has(d.fecha) || porDia.has(d.fecha)) continue;
+    const horas = tramoPara(d.fecha, tramos)?.horasSemanales;
+    if (horas > 0) porDia.set(d.fecha, Math.round(horas * 60 / 5));
+    else sinJornada.add(d.fecha);
+  }
+  return { porDia, sinJornada: sinJornada.size };
+}
+
+/**
+ * Las cuentas del año (CalculosAnuales.calcular). `tramosCierres` son los
+ * tramos de jornada, y solo se pasan si los cierres especiales cuentan.
+ */
+export function resumenAnual({ anio, fichajes, jornadas, diasLibres, objetivos, ausencias = [], tramosCierres = null }) {
   const desde = `${anio}-01-01`;
   const hasta = `${anio}-12-31`;
   const delAnio = fichajes.filter((f) => f.fecha >= desde && f.fecha <= hasta);
@@ -171,10 +196,19 @@ export function resumenAnual({ anio, fichajes, jornadas, diasLibres, objetivos, 
   minutosReales += minutosPermisos;
 
   const hoy = hoyIso();
+  const cierres = tramosCierres
+    ? horasDeCierres(desde, hasta, tramosCierres, delAnio, ausencias, diasLibres)
+    : { porDia: new Map(), sinJornada: 0 };
+  let minutosCierres = 0, minutosCierresPrevistos = 0;
+  for (const [dia, m] of cierres.porDia) {
+    if (dia <= hoy) minutosCierres += m;
+    else minutosCierresPrevistos += m;
+  }
+  minutosReales += minutosCierres;
   const conFichajes = new Set(delAnio.map((f) => f.fecha));
   const minutosPlanificados = [...previstos]
-    .filter(([dia]) => dia >= hoy && !conFichajes.has(dia))
-    .reduce((s, [, m]) => s + m, 0);
+    .filter(([dia]) => dia >= hoy && !conFichajes.has(dia) && !cierres.porDia.has(dia))
+    .reduce((s, [, m]) => s + m, minutosCierresPrevistos);
 
   const complementarias = delAnio.filter((f) => f.tipo === 'Complementarias' || minutosComp(f) > 0);
 
@@ -183,6 +217,9 @@ export function resumenAnual({ anio, fichajes, jornadas, diasLibres, objetivos, 
     minutosObjetivo,
     minutosReales,
     minutosPermisos,
+    minutosCierres,
+    minutosCierresPrevistos,
+    cierresSinJornada: cierres.sinJornada,
     minutosRestantes: Math.max(minutosObjetivo - minutosReales, 0),
     minutosExtra: extraPorMes.reduce((a, b) => a + b, 0),
     extraPorMes,

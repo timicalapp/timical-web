@@ -143,7 +143,14 @@ export async function mostrar(contenedor) {
         </div>
         <button class="boton ancho" type="submit">Guardar objetivos</button>
       </form>
-      <p class="pie">Se usan en el Resumen y en el Planificador. Un año nuevo empieza con los del anterior hasta que los cambies.</p>`,
+      <p class="pie">Se usan en el Resumen y en el Planificador. Un año nuevo empieza con los del anterior hasta que los cambies.</p>
+
+      <h2 class="titulo-grupo">Cierres especiales</h2>
+      <div class="grupo formulario">
+        <label class="fila"><span>Cuentan como horas trabajadas</span>
+          <input type="checkbox" class="interruptor" id="cierres-cuentan" ${ajustes.cierresCuentan === true ? 'checked' : ''}></label>
+      </div>
+      <p class="pie">Cada día suma tu jornada semanal entre 5 (con 30 h, 6 h) a las horas del año. Actívalo cuando tu empresa lo confirme.</p>`,
     libres: () => `
       <h2 class="titulo-grupo fila-titulo"><span>Días libres</span><span class="acciones-titulo"><a class="enlace" href="#/vacaciones">Importar PDF</a><button class="enlace" id="anadir-libres">Añadir</button></span></h2>
       <div class="grupo">
@@ -240,6 +247,18 @@ export async function mostrar(contenedor) {
       aviso(mensajeError(error), 'error');
     } finally {
       libre();
+    }
+  };
+
+  el('#cierres-cuentan').onchange = async (e) => {
+    const casilla = e.target;
+    try {
+      await api.guardarAjustes({ cierresCuentan: casilla.checked });
+      ajustes.cierresCuentan = casilla.checked;
+      aviso(casilla.checked ? 'Los cierres especiales ya cuentan' : 'Los cierres especiales no cuentan');
+    } catch (error) {
+      casilla.checked = !casilla.checked;
+      aviso(mensajeError(error), 'error');
     }
   };
 

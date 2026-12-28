@@ -171,6 +171,7 @@ function ajustesDeCopia(copia) {
   const plan = deBase64Json(copia.planificador);
   if (plan && Array.isArray(plan.bolsas)) cambios.planificador = plan;
   if (Array.isArray(copia.motivosAusencia)) cambios.motivosAusencia = copia.motivosAusencia;
+  if (typeof copia.cierresCuentan === 'boolean') cambios.cierresCuentan = copia.cierresCuentan;
   const cambiosHorario = deBase64Json(copia.cambiosHorario);
   if (Array.isArray(cambiosHorario)) cambios.cambiosHorario = cambiosHorario;
   const extras = {};
@@ -278,6 +279,7 @@ export async function crearCopia() {
     ...Object.fromEntries(Object.entries(ajustes.copiaExtra ?? {}).filter(([k]) => EXTRAS.includes(k))),
     ...limpio({
       motivosAusencia: ajustes.motivosAusencia?.length ? ajustes.motivosAusencia : undefined,
+      cierresCuentan: ajustes.cierresCuentan,
       jornadaTramos: ajustes.jornadaTramos?.length ? aBase64Json(ajustes.jornadaTramos) : undefined,
       descansoMinimoHoras: ajustes.descansoMinimoHoras,
       turnoMinimoHoras: ajustes.turnoMinimoHoras,

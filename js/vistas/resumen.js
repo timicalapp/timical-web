@@ -9,6 +9,7 @@ import { $, $$, esc, isoDia, textoHoras, textoReloj, diaCorto, NOMBRES_MES, abri
 import { TARJETAS, CATEGORIAS, CLAVE_ORDEN, CLAVE_OCULTAS, deAjustes } from '../tarjetasResumen.js';
 import * as descanso from '../descanso.js';
 import * as cambiosH from '../cambiosHorario.js';
+import { tramosDe } from '../revision.js';
 
 let modo = 'mes';
 let fechaVista = new Date();
@@ -104,7 +105,8 @@ export async function mostrar(contenedor) {
   ]);
 
   const e = estadisticas({ desde, hasta, fichajes, jornadas, subdivisiones, ausencias });
-  const anual = esAnio ? resumenAnual({ anio, fichajes, jornadas, diasLibres, objetivos, ausencias }) : null;
+  const anual = esAnio ? resumenAnual({ anio, fichajes, jornadas, diasLibres, objetivos, ausencias,
+    tramosCierres: ajustes.cierresCuentan ? tramosDe(ajustes) : null }) : null;
   const racha = rachaMasLarga(fichajes, desde, hasta);
   const turnos = turnosPeriodo({ desde, hasta, jornadas, fichajes });
   const limitesDescanso = descanso.limites(ajustes);
@@ -306,9 +308,11 @@ const TARJETA = {
     ${cifras(cifra('Llevas', porcentaje(anual.minutosReales, anual.minutosObjetivo), `${textoHoras(anual.minutosReales)} de ${textoHoras(anual.minutosObjetivo)}`))}
     ${barra(anual.minutosReales, anual.minutosObjetivo)}
     ${lista(
-      fila('Te faltan', textoHoras(anual.minutosRestantes), 'Horas para llegar al objetivo')
+      (anual.minutosCierres ? fila('De cierres especiales', textoHoras(anual.minutosCierres), 'Ya sumadas en lo que llevas') : '')
+      + (anual.minutosCierresPrevistos ? fila('Cierres por llegar', textoHoras(anual.minutosCierresPrevistos), 'Incluidas en las previstas') : '')
+      + fila('Te faltan', textoHoras(anual.minutosRestantes), 'Horas para llegar al objetivo')
       + fila('Ya previstas en el calendario', textoHoras(anual.minutosPlanificados), 'Turnos pendientes, aún sin fichar'))}`,
-    { pie: 'No cuentan las complementarias.' }) : '',
+    { pie: `No cuentan las complementarias.${anual.cierresSinJornada ? ' Hay cierres especiales sin sumar: falta la jornada para esas fechas (Ajustes → Jornada).' : ''}` }) : '',
 
   prevision: ({ anual, prevision: p }) => p && (p.porSemana != null || p.alRitmo != null || p.conPlanificado != null) ? tarjeta('prevision', `
     ${p.porSemana != null ? cifras(cifra('Necesitas por semana', textoHoras(p.porSemana), Math.floor(p.semanasRestantes) === 1 ? 'Lo que te falta en la semana que queda' : `Lo que te falta en las ${Math.floor(p.semanasRestantes)} semanas que quedan`)) : ''}
