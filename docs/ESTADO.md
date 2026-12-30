@@ -1,6 +1,6 @@
 # TimiCal Web · estado y tareas
 
-Última actualización: 28 de diciembre de 2026. Quien cambie algo, lo deja al día (ver `CLAUDE.md`).
+Última actualización: 30 de diciembre de 2026. Quien cambie algo, lo deja al día (ver `CLAUDE.md`).
 
 ## Ahora mismo
 
@@ -11,9 +11,11 @@
 ## Espera algo de ella
 
 - Probar en su iPhone «Horas complementarias» (0.18.0) con el turno del 7 de enero.
-- Preguntar en la empresa de dónde salen las horas anuales y si ya tienen descontados los cierres
-  especiales. Si no, encender Ajustes → Objetivos anuales → «Cuentan como horas trabajadas» (0.19.0,
-  apagado de inicio).
+- Cierres especiales: confirmado (30-12-2026) que cuentan como trabajados. Encender el interruptor y ver que
+  el Resumen del año los suma (hace falta la jornada puesta para esas fechas). Propuesto, sin respuesta:
+  decir bajo el interruptor cuánto suma o por qué no.
+- Horas oficiales: mirar en el portal si las horas del plus de noche ya van dentro de las normales; si es así,
+  quitar ese código de «Cuentan como horas reales» (y valorar que no cuente de serie).
 - Ver en su iPhone que los domingos fichados ya cuentan en «Festivos trabajados» (0.17.1).
 - Ver en su iPhone los permisos (0.17) y que la base de datos quedó actualizada.
 - Ver en su iPhone el nuevo Ajustes y las tarjetas de calendario (0.16).
