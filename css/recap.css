@@ -6,7 +6,7 @@
 .recap-dia { position: relative; flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; display: flex; }
 .recap-dentro { position: relative; z-index: 1; width: 100%; max-width: 460px; margin: 0 auto; box-sizing: border-box; overflow-y: auto;
   padding: calc(env(safe-area-inset-top) + 64px) 28px calc(env(safe-area-inset-bottom) + 32px); display: flex; flex-direction: column; justify-content: center; gap: 18px; }
-.recap-dia::before, .recap-dia::after { content: ''; position: absolute; border-radius: 50%; opacity: 0.55; filter: blur(2px); background: var(--forma); }
+.recap-dia::before, .recap-dia::after { content: ''; position: absolute; border-radius: 50%; opacity: 0.4; filter: blur(2px); background: var(--forma); }
 .recap-dia::before { width: 70vmax; height: 70vmax; right: -40vmax; top: -30vmax; }
 .recap-dia::after { width: 46vmax; height: 46vmax; left: -28vmax; bottom: -20vmax; }
 .recap-intro { font-size: 20px; font-weight: 600; margin: 0; }
@@ -36,5 +36,7 @@
 .recap-marcas i.hecha { background: #fff; }
 .recap-cerrar { float: right; margin-top: 8px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(0,0,0,.35); color: #fff; font-size: 22px; cursor: pointer; }
 .recap-imagen { position: absolute; inset: 0; z-index: 4; background: #07080c; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; }
+.recap-entrada { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; box-sizing: border-box; margin: 0 0 16px; padding: 18px 20px; border: 0; border-radius: var(--radio); background: linear-gradient(120deg, var(--recap-fondo-9), var(--recap-fondo-6)); color: #fff; font: inherit; text-align: left; cursor: pointer; }
+.recap-entrada strong { display: block; font-size: 22px; letter-spacing: -0.02em; }
 .recap-imagen img { max-width: 100%; max-height: 72%; border-radius: 16px; }
 @media (prefers-reduced-motion: reduce) { .recap * { transition: none !important; } .recap-pista { scroll-behavior: auto; } }

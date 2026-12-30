@@ -10,6 +10,7 @@ import { TARJETAS, CATEGORIAS, CLAVE_ORDEN, CLAVE_OCULTAS, deAjustes } from '../
 import * as descanso from '../descanso.js';
 import * as cambiosH from '../cambiosHorario.js';
 import { tramosDe } from '../revision.js';
+import { anioDestacado, verRecap } from '../recapDatos.js';
 
 let modo = 'mes';
 let fechaVista = new Date();
@@ -125,6 +126,8 @@ export async function mostrar(contenedor) {
     .map((t) => TARJETA[t.id]?.(datos)).filter(Boolean).join('');
   const sinDatos = !e.diasTrabajados && !e.minutosComplementarias;
 
+  const anioRecap = anioDestacado(esAnio ? anio : null, e.diasTrabajados > 0);
+
   contenedor.innerHTML = `
     <div class="pantalla ancha vista-resumen">
       <header class="cabecera fila-cabecera"><h1>Resumen</h1>
@@ -144,10 +147,22 @@ export async function mostrar(contenedor) {
         <button class="boton-redondo" id="siguiente" aria-label="Siguiente">${icono('derecha', { grosor: 2.4 })}</button>
       </div>
       </div>
+      ${anioRecap ? `<button class="recap-entrada" type="button" id="ver-recap" data-anio="${anioRecap}"><span><strong>Tu ${anioRecap}</strong>El resumen del año, en pantallas</span>${icono('derecha', { grosor: 2.4 })}</button>` : ''}
       ${sinDatos ? '<p class="pie">No hay fichajes en este periodo.</p>' : ''}
       ${tarjetas ? `<div class="bento">${tarjetas}</div>` : '<p class="pie">Todas las tarjetas están ocultas. Toca el botón de ajustes de arriba para elegirlas.</p>'}
     </div>`;
 
+  $('#ver-recap', contenedor)?.addEventListener('click', async (ev) => {
+    const boton = ev.currentTarget;
+    boton.disabled = true;
+    try {
+      await verRecap(Number(boton.dataset.anio));
+    } catch (error) {
+      aviso(mensajeError(error), 'error');
+    } finally {
+      boton.disabled = false;
+    }
+  });
   $('#personalizar', contenedor).onclick = () => personalizar(contenedor, ajustes);
   $('[data-abrir=avisos]', contenedor)?.addEventListener('click', () => hojaAvisos(contenedor, ajustes, avisos, limitesDescanso, titulo));
   $('[data-abrir=cambios]', contenedor)?.addEventListener('click', () => hojaCambios(contenedor, ajustes, cambios));

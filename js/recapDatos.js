@@ -1,0 +1,95 @@
+// Cifras del «Resumen del año», a partir de lo mismo que usa el Resumen.
+import * as api from './api.js';
+import { estadisticas, resumenAnual, rachaMasLarga } from './calculos.js';
+import { tramosDe } from './revision.js';
+import { abrirRecap } from './recap.js';
+import { aviso, deIsoDia, isoDia, hoyIso, esDomingo } from './util.js';
+
+/**
+ * Año cuyo resumen se ofrece arriba del Resumen: en diciembre y enero, el que
+ * se cierra; el resto del tiempo, los años pasados al mirarlos en «Año».
+ */
+export function anioDestacado(anioVisto, hayDatos, hoy = hoyIso()) {
+  const anio = Number(hoy.slice(0, 4)), mes = Number(hoy.slice(5, 7));
+  const cerrando = mes === 12 ? anio : mes === 1 ? anio - 1 : null;
+  if (anioVisto != null && anioVisto < anio && hayDatos) return anioVisto;
+  return cerrando;
+}
+
+const fechaDeMes = (dia) => deIsoDia(dia).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
+
+/** Turnos seguidos del mismo tipo (librar en medio no corta la tanda). */
+function tandas(turnos) {
+  const mejor = { manana: null, tarde: null };
+  let actual = null;
+  for (const [dia, tipo] of turnos) {
+    if (actual?.tipo !== tipo) actual = { tipo, dias: 0, desde: dia };
+    actual.dias++;
+    actual.hasta = dia;
+    if (!mejor[tipo] || actual.dias > mejor[tipo].dias) mejor[tipo] = { ...actual };
+  }
+  const texto = (t) => t && { dias: t.dias, desde: fechaDeMes(t.desde), hasta: fechaDeMes(t.hasta) };
+  return { manana: texto(mejor.manana), tarde: texto(mejor.tarde) };
+}
+
+export function datosRecap({ anio, fichajes, jornadas, diasLibres, objetivos, ausencias = [], tramosCierres = null }) {
+  const desde = `${anio}-01-01`;
+  const fin = `${anio}-12-31`;
+  const hasta = hoyIso() < fin ? hoyIso() : fin;
+  const hechos = fichajes.filter((f) => f.fecha >= desde && f.fecha <= hasta);
+  const trabajo = hechos.filter((f) => f.tipo !== 'Complementarias' && f.hora_inicio);
+  const meses = Array.from({ length: 12 }, (_, i) => ({ titulo: String(i), desde: isoDia(new Date(anio, i, 1)), hasta: isoDia(new Date(anio, i + 1, 0)) }));
+  const e = estadisticas({ desde, hasta, fichajes: hechos, jornadas, subdivisiones: meses, ausencias });
+  const anual = resumenAnual({ anio, fichajes, jornadas, diasLibres, objetivos, ausencias, tramosCierres });
+
+  // Mañana o tarde: la hora del turno del calendario y, si no hay, la del primer fichaje.
+  const primera = new Map();
+  for (const f of trabajo) {
+    const h = new Date(f.hora_inicio);
+    if (!primera.has(f.fecha) || h < primera.get(f.fecha)) primera.set(f.fecha, h);
+  }
+  for (const j of jornadas) {
+    if (primera.has(j.fecha) && j.inicio && j.minutos_trabajo > 0) primera.set(j.fecha, new Date(j.inicio));
+  }
+  const turnos = [...primera].sort(([a], [b]) => a.localeCompare(b)).map(([dia, h]) => [dia, h.getHours() < 12 ? 'manana' : 'tarde']);
+  const seguidas = tandas(turnos);
+  const racha = rachaMasLarga(hechos, desde, hasta);
+  const dias = new Set(trabajo.map((f) => f.fecha));
+
+  return {
+    anio,
+    minutos: anual.minutosReales,
+    objetivo: anual.minutosObjetivo,
+    dias: dias.size,
+    meses: e.comparativa.map((c) => c.minutosFichados),
+    largo: e.diaMasLargo && {
+      minutos: e.diaMasLargo.minutos,
+      fecha: deIsoDia(e.diaMasLargo.dia).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
+    },
+    racha: racha && { dias: racha.dias, desde: fechaDeMes(racha.inicio), hasta: fechaDeMes(racha.fin) },
+    domingos: [...dias].filter(esDomingo).length,
+    festivos: new Set(trabajo.filter((f) => f.es_festivo && !esDomingo(f.fecha)).map((f) => f.fecha)).size,
+    complementarias: anual.minutosComplementarias,
+    tardes: turnos.filter(([, t]) => t === 'tarde').length,
+    mananas: turnos.filter(([, t]) => t === 'manana').length,
+    tandaTarde: seguidas.tarde,
+    tandaManana: seguidas.manana,
+    vacaciones: anual.vacaciones.disfrutados,
+    findes: anual.finesDeSemana.disfrutados,
+    cierres: anual.cierreEspecial.disfrutados,
+    compensacion: anual.compensacionFestivos.disfrutados
+  };
+}
+
+/** Lee el año y abre las pantallas. */
+export async function verRecap(anio) {
+  const desde = `${anio}-01-01`, hasta = `${anio}-12-31`;
+  const [ajustes, fichajes, jornadas, diasLibres, objetivos, ausencias] = await Promise.all([
+    api.leerAjustes(), api.fichajesEntre(desde, hasta), api.jornadasEntre(desde, hasta),
+    api.diasLibresEntre(desde, hasta), api.objetivosDe(anio), api.ausenciasEntre(desde, hasta)
+  ]);
+  const datos = datosRecap({ anio, fichajes, jornadas, diasLibres, objetivos, ausencias,
+    tramosCierres: ajustes.cierresCuentan ? tramosDe(ajustes) : null });
+  if (!datos.dias) return aviso(`No hay fichajes de ${anio}.`, 'error');
+  abrirRecap(datos);
+}

@@ -4,33 +4,42 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', '
 const horas = (m) => `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}min`;
 const enteras = (m) => Math.round(m / 60).toLocaleString('es-ES', { useGrouping: 'always' });
 const caja = (valor, texto) => `<div class="recap-caja"><b>${valor}</b><span>${texto}</span></div>`;
+const n = (cuantos, uno, varios) => (cuantos === 1 ? uno : varios);
+const color = (i) => [`var(--recap-fondo-${i})`, `var(--recap-forma-${i})`];
+const tanda = (t, que) => `${t.dias} ${n(t.dias, que, `${que}s`)} ${n(t.dias, 'seguida', 'seguidas')}, ${t.dias === 1 ? `el ${t.desde}` : `del ${t.desde} al ${t.hasta}`}`;
 
 function pantallas(d) {
   const max = Math.max(...d.meses);
   const mejor = d.meses.indexOf(max);
-  const pct = Math.round(d.minutos / d.objetivo * 100);
+  const pct = d.objetivo ? Math.round(d.minutos / d.objetivo * 100) : null;
+  const hayTurnos = d.tardes + d.mananas > 0;
   const tarde = d.tardes >= d.mananas;
-  const pctTurno = Math.round((tarde ? d.tardes : d.mananas) / (d.tardes + d.mananas) * 100);
+  const pctTurno = hayTurnos ? Math.round((tarde ? d.tardes : d.mananas) / (d.tardes + d.mananas) * 100) : 0;
+  const [mia, otra] = tarde ? [['tarde', d.tandaTarde], ['mañana', d.tandaManana]] : [['mañana', d.tandaManana], ['tarde', d.tandaTarde]];
+  const descanso = [[d.vacaciones, 'día de vacaciones', 'días de vacaciones'], [d.findes, 'fin de semana libre', 'fines de semana libres'],
+    [d.cierres, 'día de cierre especial', 'días de cierre especial'], [d.compensacion, 'compensación de festivo', 'compensaciones de festivo']].filter(([v]) => v);
   return [
-    ['#2a1a6b', '#ff4f8b', `<p class="recap-intro">TimiCal presenta</p><h2 class="recap-enorme">Tu ${d.anio}</h2><p class="recap-texto">Un año de fichajes, en un par de minutos. Toca para empezar.</p>`],
-    ['#063f3a', '#2ee6a6', `<p class="recap-intro">Este año has trabajado</p><h2 class="recap-enorme" data-contar="${Math.round(d.minutos / 60)}">${enteras(d.minutos)}</h2><h3 class="recap-grande">horas</h3>
-      <p class="recap-texto">${pct >= 100 ? `Objetivo cumplido: el ${pct} % de tus ${enteras(d.objetivo)} horas.` : `Llevas el ${pct} % de tus ${enteras(d.objetivo)} horas.`} Repartidas en ${d.dias} días.</p>`],
-    ['#5a1030', '#ff9f43', `<p class="recap-intro">Tu mes más intenso</p><h2 class="recap-grande">${MESES[mejor]}</h2>
+    [...color(1), `<p class="recap-intro">TimiCal presenta</p><h2 class="recap-enorme">Tu ${d.anio}</h2><p class="recap-texto">Un año de fichajes, en un par de minutos. Toca para empezar.</p>`],
+    [...color(2), `<p class="recap-intro">Este año llevas</p><h2 class="recap-enorme">${enteras(d.minutos)}</h2><h3 class="recap-grande">horas</h3>
+      <p class="recap-texto">${pct == null ? '' : pct >= 100 ? `Objetivo cumplido: el ${pct} % de tus ${enteras(d.objetivo)} horas.` : `Es el ${pct} % de tus ${enteras(d.objetivo)} horas.`} Con ${d.dias} ${n(d.dias, 'día trabajado', 'días trabajados')}.</p>`],
+    max > 0 && [...color(3), `<p class="recap-intro">Tu mes más intenso</p><h2 class="recap-grande">${MESES[mejor]}</h2>
       <div class="recap-meses" role="img" aria-label="Horas de cada mes">${d.meses.map((m, i) => `<div class="${i === mejor ? 'mejor' : ''}"><i style="--alto:${Math.round(m / max * 85)}%"></i>${MESES[i][0]}</div>`).join('')}</div>
       <p class="recap-texto">${horas(max)} fichadas en un solo mes.</p>`],
-    ['#10275c', '#38bdf8', `<p class="recap-intro">Tu día más largo</p><h2 class="recap-enorme">${Math.floor(d.largo.minutos / 60)}h ${d.largo.minutos % 60}′</h2><p class="recap-texto">Fue el ${d.largo.fecha}. Ese día te ganaste el sofá.</p>`],
-    ['#6b2000', '#ffd23f', `<p class="recap-intro">Tu racha más larga</p><h2 class="recap-enorme">${d.racha.dias}</h2><h3 class="recap-grande">días seguidos</h3><p class="recap-texto">Del ${d.racha.desde} al ${d.racha.hasta}, sin librar ni uno.</p>`],
-    ['#3d0f5c', '#e879f9', `<p class="recap-intro">Mientras otros descansaban…</p><h2 class="recap-grande">tú estabas ahí</h2>
-      <div class="recap-parejas">${caja(d.domingos, 'domingos trabajados')}${caja(d.festivos, 'festivos trabajados')}</div><p class="recap-texto">Y ${horas(d.complementarias)} de horas complementarias.</p>`],
-    ['#102a43', '#f97316', `<p class="recap-intro">Lo tuyo son</p><h2 class="recap-grande">las ${tarde ? 'tardes' : 'mañanas'}</h2>
+    d.largo && [...color(4), `<p class="recap-intro">Tu día más largo</p><h2 class="recap-enorme">${Math.floor(d.largo.minutos / 60)}h ${d.largo.minutos % 60}′</h2><p class="recap-texto">Fue el ${d.largo.fecha}. Ese día te ganaste el sofá.</p>`],
+    d.racha && [...color(5), `<p class="recap-intro">Tu racha más larga</p><h2 class="recap-enorme">${d.racha.dias}</h2><h3 class="recap-grande">${n(d.racha.dias, 'día seguido', 'días seguidos')}</h3><p class="recap-texto">${d.racha.dias === 1 ? `El ${d.racha.desde}.` : `Del ${d.racha.desde} al ${d.racha.hasta}, sin librar ni uno.`}</p>`],
+    d.domingos + d.festivos > 0 && [...color(6), `<p class="recap-intro">Mientras otros descansaban…</p><h2 class="recap-grande">tú estabas ahí</h2>
+      <div class="recap-parejas">${caja(d.domingos, n(d.domingos, 'domingo trabajado', 'domingos trabajados'))}${caja(d.festivos, n(d.festivos, 'festivo trabajado', 'festivos trabajados'))}</div>${d.complementarias ? `<p class="recap-texto">Y ${horas(d.complementarias)} de horas complementarias.</p>` : ''}`],
+    hayTurnos && [...color(7), `<p class="recap-intro">Lo tuyo son</p><h2 class="recap-grande">las ${tarde ? 'tardes' : 'mañanas'}</h2>
       <div class="recap-reparto" role="img" aria-label="${pctTurno} %"><i style="width:${pctTurno}%"></i></div>
-      <div class="recap-parejas">${caja(d.tardes, 'días de tarde')}${caja(d.mananas, 'días de mañana')}</div><p class="recap-texto">Y el día que más has fichado: el ${d.diaSemana.nombre}, ${d.diaSemana.veces} veces.</p>`],
-    ['#0a3d1f', '#a3e635', `<p class="recap-intro">También has descansado</p><h2 class="recap-grande">y bien merecido</h2>
-      <div class="recap-parejas">${caja(d.vacaciones, 'días de vacaciones')}${caja(d.findes, 'fines de semana libres')}${caja(d.cierres, 'días de cierre especial')}${caja(d.compensacion, 'compensaciones de festivo')}</div>`],
-    ['#1b1464', '#ff4f8b', `<p class="recap-intro">Tu ${d.anio} de un vistazo</p>
-      <div class="recap-parejas">${caja(enteras(d.minutos), 'horas')}${caja(d.dias, 'días trabajados')}${caja(MESES[mejor], 'mes más intenso')}${caja(d.racha.dias, 'días de racha')}${caja(d.domingos + d.festivos, 'domingos y festivos')}${caja(d.vacaciones, 'días de vacaciones')}</div>
+      <div class="recap-parejas">${caja(d.tardes, n(d.tardes, 'día de tarde', 'días de tarde'))}${caja(d.mananas, n(d.mananas, 'día de mañana', 'días de mañana'))}</div>
+      ${mia[1] ? `<p class="recap-texto">Tu tanda más larga: <strong>${tanda(mia[1], mia[0])}</strong>.</p>` : ''}
+      ${otra[1] ? `<p class="recap-texto">Y de ${otra[0]}s: ${tanda(otra[1], otra[0])}.</p>` : ''}`],
+    descanso.length > 0 && [...color(8), `<p class="recap-intro">También has descansado</p><h2 class="recap-grande">y bien merecido</h2>
+      <div class="recap-parejas">${descanso.map(([v, uno, varios]) => caja(v, n(v, uno, varios))).join('')}</div>`],
+    [...color(9), `<p class="recap-intro">Tu ${d.anio} de un vistazo</p>
+      <div class="recap-parejas">${caja(enteras(d.minutos), 'horas')}${caja(d.dias, 'días trabajados')}${caja(MESES[mejor], 'mes más intenso')}${caja(d.racha?.dias ?? 0, 'días de racha')}${caja(d.domingos + d.festivos, 'domingos y festivos')}${caja(d.vacaciones, 'días de vacaciones')}</div>
       <button class="recap-boton" type="button" data-imagen>Guardar como imagen</button>`]
-  ];
+  ].filter(Boolean);
 }
 
 /** La tarjeta final, dibujada para guardarla o compartirla. */
@@ -38,9 +47,12 @@ function dibujar(d) {
   const c = document.createElement('canvas');
   c.width = 1080; c.height = 1350;
   const g = c.getContext('2d');
-  g.fillStyle = '#1b1464'; g.fillRect(0, 0, 1080, 1350);
-  g.fillStyle = 'rgba(255,79,139,.55)';
+  const tema = getComputedStyle(document.documentElement);
+  g.fillStyle = tema.getPropertyValue('--recap-fondo-9').trim(); g.fillRect(0, 0, 1080, 1350);
+  g.fillStyle = tema.getPropertyValue('--recap-forma-9').trim();
+  g.globalAlpha = 0.4;
   for (const [x, y, r] of [[1080, 0, 420], [0, 1350, 300]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+  g.globalAlpha = 1;
   g.fillStyle = '#fff';
   const escribir = (t, x, y, tam, peso = 800) => { g.font = `${peso} ${tam}px -apple-system, system-ui, sans-serif`; g.fillText(t, x, y); };
   escribir('TimiCal', 80, 130, 40, 600);
@@ -48,7 +60,7 @@ function dibujar(d) {
   escribir(enteras(d.minutos), 80, 540, 220);
   escribir('horas trabajadas', 80, 620, 50, 600);
   const mejor = MESES[d.meses.indexOf(Math.max(...d.meses))];
-  [[d.dias, 'días trabajados'], [mejor, 'mes más intenso'], [d.racha.dias, 'días de racha'], [d.domingos + d.festivos, 'domingos y festivos'], [d.vacaciones, 'días de vacaciones'], [d.findes, 'fines de semana libres']]
+  [[d.dias, 'días trabajados'], [mejor, 'mes más intenso'], [d.racha?.dias ?? 0, 'días de racha'], [d.domingos + d.festivos, 'domingos y festivos'], [d.vacaciones, 'días de vacaciones'], [d.findes, 'fines de semana libres']]
     .forEach(([v, t], i) => { const x = 80 + (i % 2) * 500, y = 790 + Math.floor(i / 2) * 180; escribir(String(v), x, y, 80); escribir(t, x, y + 55, 36, 500); });
   return c;
 }
@@ -76,7 +88,8 @@ export function abrirRecap(datos, { alCerrar } = {}) {
     marcas.forEach((x, i) => x.classList.toggle('hecha', i <= n));
   };
   const ir = (n) => dias[Math.max(0, Math.min(dias.length - 1, n))].scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
-  const cerrar = () => { document.removeEventListener('keydown', teclas); raiz.remove(); alCerrar?.(); };
+  const cerrar = () => { document.removeEventListener('keydown', teclas); removeEventListener('hashchange', cerrar); raiz.remove(); alCerrar?.(); };
+  addEventListener('hashchange', cerrar);
   const teclas = (e) => { if (e.key === 'ArrowRight') ir(actual + 1); if (e.key === 'ArrowLeft') ir(actual - 1); if (e.key === 'Escape') cerrar(); };
   document.addEventListener('keydown', teclas);
   pista.addEventListener('scroll', ver, { passive: true });

@@ -4,15 +4,13 @@
 
 ## Ahora mismo
 
-- **Publicada:** 0.19.0, en `main`.
-- **A medias:** «Resumen del año», en la rama `recap` (`js/recap.js`, `css/recap.css`, `pruebas/montar-recap.py`).
-  Siguiente paso, con su visto bueno: calcular las cifras con los datos reales (`js/calculos.js`), tarjeta de
-  entrada en Resumen (diciembre y enero) y siempre accesible, colores a `css/temas.css`, `sw.js` y versión.
+- **Publicada:** 0.20.0, en `main`.
+- **A medias:** nada.
 - **Para volver atrás:** rama `version-0.9.0` (antes del rediseño); las demás versiones, por su commit.
 
 ## Espera algo de ella
 
-- Ver la versión de prueba del «Resumen del año» (enlace en el chat) y decir qué cambia.
+- Ver en su iPhone el «Resumen del año» con sus datos (0.20.0), incluido «Guardar como imagen».
 - Probar en su iPhone «Horas complementarias» (0.18.0) con el turno del 7 de enero.
 - Cierres especiales: confirmado (30-12-2026) que cuentan como trabajados. Encender el interruptor y ver que
   el Resumen del año los suma (hace falta la jornada puesta para esas fechas). Propuesto, sin respuesta:
@@ -48,6 +46,7 @@ Ideas para proponerle, no empezar sin su visto bueno:
   dentro del turno previsto, se restan también de lo previsto; si se hicieron además, no.
 - Cierres especiales: interruptor apagado de inicio. Cada día suma la jornada semanal de esa fecha / 5, salvo
   si ese día ya tiene fichajes o un permiso que cuenta. Los que aún no han llegado van a las horas previstas.
+- Resumen del año: una «tanda» de mañanas o tardes son turnos seguidos del mismo tipo; librar en medio no la corta.
 - Los domingos trabajados cuentan como festivos trabajados, también en el objetivo anual. Se calcula por la
   fecha, así que vale para los fichajes anteriores sin tocar lo guardado.
 - La app de iPhone en Swift se deja de usar; manda la web.
@@ -63,6 +62,7 @@ Ideas para proponerle, no empezar sin su visto bueno:
 
 ## Historial
 
+- 0.20.0 (30-12-2026): «Resumen del año» en pantallas; se ofrece en diciembre y enero y al ver años pasados. Antes: `version-0.19.0`.
 - 0.19.0 (28-12-2026): interruptor para que los cierres especiales cuenten como horas trabajadas. Antes: `version-0.18.0`.
 - 0.18.0 (27-12-2026): horas complementarias dentro de un turno (Listado). Antes: `version-0.17.1`.
 - 0.17.1 (27-12-2026): los domingos cuentan como festivo al fichar, en Listado, Resumen y PDF. Antes: `version-0.17.0`.

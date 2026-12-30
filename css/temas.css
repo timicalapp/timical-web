@@ -136,3 +136,25 @@
   :root[data-estilo=cristal] { --tarjeta: #fbfcff; --barra: #fbfcff; --hoja: #f0f2fb; --desenfoque: none; --desenfoque-barra: none; }
   :root[data-estilo=cristal][data-tema=oscuro] { --tarjeta: #1a1d30; --barra: #1f2338; --hoja: #121526; }
 }
+
+/* «Resumen del año»: fondo y forma de cada pantalla (texto blanco encima en los cuatro temas). */
+:root {
+  --recap-fondo-1: #2a1a6b;
+  --recap-forma-1: #ff4f8b;
+  --recap-fondo-2: #063f3a;
+  --recap-forma-2: #2ee6a6;
+  --recap-fondo-3: #5a1030;
+  --recap-forma-3: #ff9f43;
+  --recap-fondo-4: #10275c;
+  --recap-forma-4: #38bdf8;
+  --recap-fondo-5: #6b2000;
+  --recap-forma-5: #ffd23f;
+  --recap-fondo-6: #3d0f5c;
+  --recap-forma-6: #e879f9;
+  --recap-fondo-7: #102a43;
+  --recap-forma-7: #f97316;
+  --recap-fondo-8: #0a3d1f;
+  --recap-forma-8: #a3e635;
+  --recap-fondo-9: #1b1464;
+  --recap-forma-9: #ff4f8b;
+}

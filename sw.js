@@ -1,8 +1,8 @@
 // Guarda la app en el dispositivo para que abra rápido y sin conexión.
 // Los datos (Supabase) siempre se piden a internet.
-const VERSION = 'timical-web-0.19.0';
+const VERSION = 'timical-web-0.20.0';
 const ARCHIVOS = [
-  './', './index.html', './manifest.webmanifest', './css/temas.css', './css/app.css', './css/disposicion.css',
+  './', './index.html', './manifest.webmanifest', './css/temas.css', './css/app.css', './css/disposicion.css', './css/recap.css', './js/recap.js', './js/recapDatos.js',
   './js/app.js', './js/api.js', './js/config.js', './js/info.js', './js/util.js', './js/ics.js',
   './js/calendario.js', './js/ausencias.js', './js/complementarias.js', './js/calculos.js', './js/copia.js', './js/periodo.js', './js/revision.js', './js/iconos.js', './js/apariencia.js', './js/barra.js', './js/cola.js', './js/turnoNoche.js', './js/pantalla.js', './js/exportar.js', './js/pdf.js', './js/lectorVacaciones.js', './js/planificador.js', './js/pdfPlanificador.js', './js/escolar.js', './js/horas.js', './js/vistas/horas.js', './js/portal.js', './js/tarjetasResumen.js', './js/pdfResumen.js', './js/colores.js', './js/descanso.js', './js/descansos.js', './js/cambiosHorario.js', './js/csvFichajes.js', './js/vistas/datos.js', './js/vistas/colores.js', './js/vistas/bienvenida.js',
   './js/vistas/login.js', './js/vistas/fichar.js', './js/vistas/listado.js',
