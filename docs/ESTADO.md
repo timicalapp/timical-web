@@ -5,13 +5,14 @@
 ## Ahora mismo
 
 - **Publicada:** 0.19.0, en `main`.
-- **A medias:** nada.
+- **A medias:** «Resumen del año», en la rama `recap` (`js/recap.js`, `css/recap.css`, `pruebas/montar-recap.py`).
+  Siguiente paso, con su visto bueno: calcular las cifras con los datos reales (`js/calculos.js`), tarjeta de
+  entrada en Resumen (diciembre y enero) y siempre accesible, colores a `css/temas.css`, `sw.js` y versión.
 - **Para volver atrás:** rama `version-0.9.0` (antes del rediseño); las demás versiones, por su commit.
 
 ## Espera algo de ella
 
-- «Resumen del año» tipo recap de las apps de música (pantallas a toda pantalla con lo destacado). Propuesto
-  en el chat; si le gusta, hacer primero una versión de prueba con datos inventados en una rama.
+- Ver la versión de prueba del «Resumen del año» (enlace en el chat) y decir qué cambia.
 - Probar en su iPhone «Horas complementarias» (0.18.0) con el turno del 7 de enero.
 - Cierres especiales: confirmado (30-12-2026) que cuentan como trabajados. Encender el interruptor y ver que
   el Resumen del año los suma (hace falta la jornada puesta para esas fechas). Propuesto, sin respuesta:
