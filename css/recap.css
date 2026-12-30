@@ -29,6 +29,9 @@
 .recap-caja span { font-size: 14px; }
 .recap-reparto { display: flex; height: 26px; border-radius: 13px; overflow: hidden; background: rgba(0,0,0,.4); }
 .recap-reparto i { background: #fff; }
+.recap-lista { display: flex; flex-direction: column; gap: 8px; }
+.recap-lista div { display: flex; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 14px; background: rgba(0,0,0,.34); font-size: 17px; }
+.recap-lista .trabajado { background: #fff; color: #10121c; }
 .recap-boton { font: inherit; font-weight: 700; font-size: 17px; min-height: 52px; border: 0; border-radius: 26px; background: #fff; color: #10121c; cursor: pointer; }
 .recap-arriba { position: absolute; z-index: 3; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 10px); max-width: 460px; margin: 0 auto; padding: 0 14px; }
 .recap-marcas { display: flex; gap: 4px; }

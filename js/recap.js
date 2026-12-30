@@ -8,7 +8,10 @@ const n = (cuantos, uno, varios) => (cuantos === 1 ? uno : varios);
 const color = (i) => [`var(--recap-fondo-${i})`, `var(--recap-forma-${i})`];
 const tanda = (t, que) => `${t.dias} ${n(t.dias, que, `${que}s`)} ${n(t.dias, 'seguida', 'seguidas')}, ${t.dias === 1 ? `el ${t.desde}` : `del ${t.desde} al ${t.hasta}`}`;
 
+const ESTADOS = { trabajado: 'Te tocó', libre: 'Libraste', pendiente: 'Por llegar', sinDatos: 'Sin datos' };
+
 function pantallas(d) {
+  const tocados = d.senalados.filter((s) => s.estado === 'trabajado').length;
   const max = Math.max(...d.meses);
   const mejor = d.meses.indexOf(max);
   const pct = d.objetivo ? Math.round(d.minutos / d.objetivo * 100) : null;
@@ -26,6 +29,11 @@ function pantallas(d) {
       <div class="recap-meses" role="img" aria-label="Horas de cada mes">${d.meses.map((m, i) => `<div class="${i === mejor ? 'mejor' : ''}"><i style="--alto:${Math.round(m / max * 85)}%"></i>${MESES[i][0]}</div>`).join('')}</div>
       <p class="recap-texto">${horas(max)} fichadas en un solo mes.</p>`],
     d.largo && [...color(4), `<p class="recap-intro">Tu día más largo</p><h2 class="recap-enorme">${Math.floor(d.largo.minutos / 60)}h ${d.largo.minutos % 60}′</h2><p class="recap-texto">Fue el ${d.largo.fecha}. Ese día te ganaste el sofá.</p>`],
+    d.madrugon && d.trasnoche && [...color(10), `<p class="recap-intro">Tus horas más extremas</p>
+      <p class="recap-texto">El mayor madrugón</p><h2 class="recap-enorme">${d.madrugon.hora}</h2><p class="recap-texto">Entraste así el ${d.madrugon.fecha}.</p>
+      <p class="recap-texto">La salida más tardía</p><h2 class="recap-enorme">${d.trasnoche.hora}</h2><p class="recap-texto">Fue el turno del ${d.trasnoche.fecha}.</p>`],
+    [...color(11), `<p class="recap-intro">Días señalados</p><h2 class="recap-grande">${tocados ? `${tocados} ${n(tocados, 'te tocó', 'te tocaron')}` : 'ni uno te tocó'}</h2>
+      <div class="recap-lista">${d.senalados.map((s) => `<div class="${s.estado}"><span>${s.nombre}</span><strong>${ESTADOS[s.estado]}</strong></div>`).join('')}</div>`],
     d.racha && [...color(5), `<p class="recap-intro">Tu racha más larga</p><h2 class="recap-enorme">${d.racha.dias}</h2><h3 class="recap-grande">${n(d.racha.dias, 'día seguido', 'días seguidos')}</h3><p class="recap-texto">${d.racha.dias === 1 ? `El ${d.racha.desde}.` : `Del ${d.racha.desde} al ${d.racha.hasta}, sin librar ni uno.`}</p>`],
     d.domingos + d.festivos > 0 && [...color(6), `<p class="recap-intro">Mientras otros descansaban…</p><h2 class="recap-grande">tú estabas ahí</h2>
       <div class="recap-parejas">${caja(d.domingos, n(d.domingos, 'domingo trabajado', 'domingos trabajados'))}${caja(d.festivos, n(d.festivos, 'festivo trabajado', 'festivos trabajados'))}</div>${d.complementarias ? `<p class="recap-texto">Y ${horas(d.complementarias)} de horas complementarias.</p>` : ''}`],

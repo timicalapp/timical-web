@@ -4,12 +4,15 @@
 
 ## Ahora mismo
 
-- **Publicada:** 0.20.1, en `main`.
+- **Publicada:** 0.21.0 (comprobar que GitHub Pages la ha desplegado: el 30-12 había cola), en `main`.
 - **A medias:** nada.
 - **Para volver atrás:** rama `version-0.9.0` (antes del rediseño); las demás versiones, por su commit.
 
 ## Espera algo de ella
 
+- Widget de Scriptable (propuesto, sin hacer): probar antes un atajo con «Abrir URL»
+  `webapp://timicalapp.github.io/timical-web/` (no oficial) para ver si abre la app instalada. Necesitará una
+  función de solo lectura con la clave personal en `supabase/schema.sql`.
 - Ver en su iPhone el «Resumen del año» con sus datos (0.20.0), incluido «Guardar como imagen».
 - Probar en su iPhone «Horas complementarias» (0.18.0) con el turno del 7 de enero.
 - Cierres especiales: confirmado (30-12-2026) que cuentan como trabajados. Encender el interruptor y ver que
@@ -62,6 +65,7 @@ Ideas para proponerle, no empezar sin su visto bueno:
 
 ## Historial
 
+- 0.21.0 (30-12-2026): resumen del año con «horas más extremas» y «días señalados».
 - 0.20.1 (30-12-2026): la tarjeta del «Resumen del año» sigue al mes o año que se mira (antes salía en todos).
 - 0.20.0 (30-12-2026): «Resumen del año» en pantallas; se ofrece en diciembre y enero y al ver años pasados. Antes: `version-0.19.0`.
 - 0.19.0 (28-12-2026): interruptor para que los cierres especiales cuenten como horas trabajadas. Antes: `version-0.18.0`.

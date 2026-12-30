@@ -36,6 +36,36 @@ function tandas(turnos) {
   return { manana: texto(mejor.manana), tarde: texto(mejor.tarde) };
 }
 
+const reloj = (min) => `${Math.floor(min / 60) % 24}:${String(min % 60).padStart(2, '0')}`;
+const SENALADOS = [['01-01', 'Año Nuevo'], ['01-06', 'Reyes'], ['12-24', 'Nochebuena'], ['12-25', 'Navidad'], ['12-31', 'Nochevieja']];
+
+/** La entrada más temprana y la salida más tardía (una salida de madrugada cuenta como más tarde). */
+function extremos(trabajo) {
+  let entrada = null, salida = null;
+  for (const f of trabajo) {
+    const cero = deIsoDia(f.fecha);
+    const minutos = (x) => Math.round((new Date(x) - cero) / 60000);
+    const e = minutos(f.hora_inicio);
+    if (!entrada || e < entrada.min) entrada = { min: e, dia: f.fecha };
+    if (f.hora_fin) {
+      const s = minutos(f.hora_fin);
+      if (!salida || s > salida.min) salida = { min: s, dia: f.fecha };
+    }
+  }
+  const texto = (x) => x && { hora: reloj(x.min), fecha: fechaDeMes(x.dia) };
+  return { madrugon: texto(entrada), trasnoche: texto(salida) };
+}
+
+/** Días señalados: trabajado, libre, por llegar o de antes de empezar a fichar. */
+function senalados(anio, dias, hoy = hoyIso()) {
+  const primero = [...dias].sort()[0];
+  return SENALADOS.map(([md, nombre]) => {
+    const dia = `${anio}-${md}`;
+    const estado = dias.has(dia) ? 'trabajado' : dia >= hoy ? 'pendiente' : !primero || dia < primero ? 'sinDatos' : 'libre';
+    return { nombre, estado };
+  });
+}
+
 export function datosRecap({ anio, fichajes, jornadas, diasLibres, objetivos, ausencias = [], tramosCierres = null }) {
   const desde = `${anio}-01-01`;
   const fin = `${anio}-12-31`;
@@ -74,6 +104,8 @@ export function datosRecap({ anio, fichajes, jornadas, diasLibres, objetivos, au
     domingos: [...dias].filter(esDomingo).length,
     festivos: new Set(trabajo.filter((f) => f.es_festivo && !esDomingo(f.fecha)).map((f) => f.fecha)).size,
     complementarias: anual.minutosComplementarias,
+    ...extremos(trabajo),
+    senalados: senalados(anio, dias),
     tardes: turnos.filter(([, t]) => t === 'tarde').length,
     mananas: turnos.filter(([, t]) => t === 'manana').length,
     tandaTarde: seguidas.tarde,

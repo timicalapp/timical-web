@@ -16,11 +16,13 @@ JS = """async () => {
       ['anio', 2026, 1, '2027-03-05'], ['anio', 2027, 1, '2027-03-05']
     ].map(([modo, anio, mes, hoy]) => m.anioDestacado({ modo, anio, mes, hayDatos: true }, hoy)),
     tandas: [d.tandaTarde.dias, d.tandaTarde.desde, d.tandaTarde.hasta, d.tandaManana.dias],
+    extremos: [d.madrugon.hora, d.trasnoche.hora, d.senalados.map((s) => s.estado).join()],
     cifras: [d.dias, d.minutos / 60, d.domingos, d.tardes, d.mananas, d.racha.dias, d.meses[3] / 60]
   };
 }"""
 ESPERADO = {'destacado': [2026, None, None, None, 2026, 2026, None, None, None, 2026, None, None, 2026, None],
-            'tandas': [3, '1 de abril', '4 de abril', 1], 'cifras': [5, 30, 1, 4, 1, 3, 30]}
+            'tandas': [3, '1 de abril', '4 de abril', 1], 'cifras': [5, 30, 1, 4, 1, 3, 30],
+            'extremos': ['8:00', '21:00', 'sinDatos,sinDatos,libre,libre,libre']}
 
 with sync_playwright() as p:
     nav = p.chromium.launch(channel='chrome')
