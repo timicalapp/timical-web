@@ -10,12 +10,12 @@
 
 ## Espera algo de ella
 
+- «Resumen del año» tipo recap de las apps de música (pantallas a toda pantalla con lo destacado). Propuesto
+  en el chat; si le gusta, hacer primero una versión de prueba con datos inventados en una rama.
 - Probar en su iPhone «Horas complementarias» (0.18.0) con el turno del 7 de enero.
 - Cierres especiales: confirmado (30-12-2026) que cuentan como trabajados. Encender el interruptor y ver que
   el Resumen del año los suma (hace falta la jornada puesta para esas fechas). Propuesto, sin respuesta:
   decir bajo el interruptor cuánto suma o por qué no.
-- Horas oficiales: mirar en el portal si las horas del plus de noche ya van dentro de las normales; si es así,
-  quitar ese código de «Cuentan como horas reales» (y valorar que no cuente de serie).
 - Ver en su iPhone que los domingos fichados ya cuentan en «Festivos trabajados» (0.17.1).
 - Ver en su iPhone los permisos (0.17) y que la base de datos quedó actualizada.
 - Ver en su iPhone el nuevo Ajustes y las tarjetas de calendario (0.16).
