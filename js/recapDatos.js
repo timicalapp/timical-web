@@ -6,14 +6,18 @@ import { abrirRecap } from './recap.js';
 import { aviso, deIsoDia, isoDia, hoyIso, esDomingo } from './util.js';
 
 /**
- * Año cuyo resumen se ofrece arriba del Resumen: en diciembre y enero, el que
- * se cierra; el resto del tiempo, los años pasados al mirarlos en «Año».
+ * Año cuyo resumen se ofrece arriba del Resumen, según lo que se está mirando
+ * (mes: 1 a 12). En «Mes», solo en diciembre y enero y al mirar ese diciembre o
+ * ese enero. En «Año», el propio año si ya ha pasado (o en su diciembre).
  */
-export function anioDestacado(anioVisto, hayDatos, hoy = hoyIso()) {
-  const anio = Number(hoy.slice(0, 4)), mes = Number(hoy.slice(5, 7));
-  const cerrando = mes === 12 ? anio : mes === 1 ? anio - 1 : null;
-  if (anioVisto != null && anioVisto < anio && hayDatos) return anioVisto;
-  return cerrando;
+export function anioDestacado({ modo, anio, mes, hayDatos = false }, hoy = hoyIso()) {
+  const anioHoy = Number(hoy.slice(0, 4)), mesHoy = Number(hoy.slice(5, 7));
+  const temporada = mesHoy === 12 ? anioHoy : mesHoy === 1 ? anioHoy - 1 : null;
+  if (modo === 'anio') return hayDatos && (anio < anioHoy || anio === temporada) ? anio : null;
+  if (modo !== 'mes' || temporada == null) return null;
+  const suDiciembre = anio === temporada && mes === 12;
+  const suEnero = anio === temporada + 1 && mes === 1 && anio <= anioHoy;
+  return suDiciembre || suEnero ? temporada : null;
 }
 
 const fechaDeMes = (dia) => deIsoDia(dia).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });

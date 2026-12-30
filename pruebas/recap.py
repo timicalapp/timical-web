@@ -9,13 +9,18 @@ JS = """async () => {
   const d = m.datosRecap({ anio: 2025, fichajes: [f('2025-04-01', '15'), f('2025-04-02', '15'), f('2025-04-04', '15'),
     f('2025-04-05', '08'), f('2025-04-06', '15')], jornadas: [], diasLibres: [], objetivos: { horas_anuales: 100 } });
   return {
-    destacado: [m.anioDestacado(null, false, '2026-12-30'), m.anioDestacado(null, false, '2027-01-05'), m.anioDestacado(null, false, '2027-03-05'),
-      m.anioDestacado(2025, true, '2026-06-01'), m.anioDestacado(2026, true, '2026-06-01')],
+    destacado: [
+      ['mes', 2026, 12, '2026-12-30'], ['mes', 2026, 11, '2026-12-30'], ['mes', 2027, 1, '2026-12-30'], ['mes', 2027, 12, '2026-12-30'],
+      ['mes', 2027, 1, '2027-01-05'], ['mes', 2026, 12, '2027-01-05'], ['mes', 2027, 2, '2027-01-05'], ['mes', 2026, 12, '2027-03-05'],
+      ['trimestre', 2026, 12, '2026-12-30'], ['anio', 2026, 1, '2026-12-30'], ['anio', 2027, 1, '2026-12-30'], ['anio', 2028, 1, '2026-12-30'],
+      ['anio', 2026, 1, '2027-03-05'], ['anio', 2027, 1, '2027-03-05']
+    ].map(([modo, anio, mes, hoy]) => m.anioDestacado({ modo, anio, mes, hayDatos: true }, hoy)),
     tandas: [d.tandaTarde.dias, d.tandaTarde.desde, d.tandaTarde.hasta, d.tandaManana.dias],
     cifras: [d.dias, d.minutos / 60, d.domingos, d.tardes, d.mananas, d.racha.dias, d.meses[3] / 60]
   };
 }"""
-ESPERADO = {'destacado': [2026, 2026, None, 2025, None], 'tandas': [3, '1 de abril', '4 de abril', 1], 'cifras': [5, 30, 1, 4, 1, 3, 30]}
+ESPERADO = {'destacado': [2026, None, None, None, 2026, 2026, None, None, None, 2026, None, None, 2026, None],
+            'tandas': [3, '1 de abril', '4 de abril', 1], 'cifras': [5, 30, 1, 4, 1, 3, 30]}
 
 with sync_playwright() as p:
     nav = p.chromium.launch(channel='chrome')

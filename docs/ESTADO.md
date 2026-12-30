@@ -4,7 +4,7 @@
 
 ## Ahora mismo
 
-- **Publicada:** 0.20.0, en `main`.
+- **Publicada:** 0.20.1, en `main`.
 - **A medias:** nada.
 - **Para volver atrás:** rama `version-0.9.0` (antes del rediseño); las demás versiones, por su commit.
 
@@ -62,6 +62,7 @@ Ideas para proponerle, no empezar sin su visto bueno:
 
 ## Historial
 
+- 0.20.1 (30-12-2026): la tarjeta del «Resumen del año» sigue al mes o año que se mira (antes salía en todos).
 - 0.20.0 (30-12-2026): «Resumen del año» en pantallas; se ofrece en diciembre y enero y al ver años pasados. Antes: `version-0.19.0`.
 - 0.19.0 (28-12-2026): interruptor para que los cierres especiales cuenten como horas trabajadas. Antes: `version-0.18.0`.
 - 0.18.0 (27-12-2026): horas complementarias dentro de un turno (Listado). Antes: `version-0.17.1`.

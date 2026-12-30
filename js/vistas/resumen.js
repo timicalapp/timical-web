@@ -126,7 +126,7 @@ export async function mostrar(contenedor) {
     .map((t) => TARJETA[t.id]?.(datos)).filter(Boolean).join('');
   const sinDatos = !e.diasTrabajados && !e.minutosComplementarias;
 
-  const anioRecap = anioDestacado(esAnio ? anio : null, e.diasTrabajados > 0);
+  const anioRecap = anioDestacado({ modo, anio, mes: mes + 1, hayDatos: e.diasTrabajados > 0 });
 
   contenedor.innerHTML = `
     <div class="pantalla ancha vista-resumen">
