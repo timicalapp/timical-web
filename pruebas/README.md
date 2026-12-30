@@ -19,3 +19,5 @@ python3 copia_eq.py       # copias de seguridad automáticas (PostgreSQL 16 loca
 ```
 
 Todas las líneas deben salir con ✓. Si `copia_eq.py` se corta a medias, cierra su PostgreSQL (puerto 5499) antes de repetirla. Tras cambiar la web, vuelve a ejecutar `montar.sh`.
+
+- `node widget.mjs salida.html`: ejecuta el script del widget de Scriptable con un imitador y lo dibuja (pequeño y mediano).

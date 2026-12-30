@@ -4,15 +4,13 @@
 
 ## Ahora mismo
 
-- **Publicada:** 0.21.0 (comprobar que GitHub Pages la ha desplegado: el 30-12 había cola), en `main`.
+- **Publicada:** 0.22.0 (comprobar que GitHub Pages la ha desplegado: el 30-12 había cola), en `main`.
 - **A medias:** nada.
 - **Para volver atrás:** rama `version-0.9.0` (antes del rediseño); las demás versiones, por su commit.
 
 ## Espera algo de ella
 
-- Widget de Scriptable (propuesto, sin hacer): probar antes un atajo con «Abrir URL»
-  `webapp://timicalapp.github.io/timical-web/` (no oficial) para ver si abre la app instalada. Necesitará una
-  función de solo lectura con la clave personal en `supabase/schema.sql`.
+- Widget de Scriptable (0.22.0, hecho): que lo active en Ajustes → Atajos, lo pegue en Scriptable y diga cómo se ve. El enlace `webapp://` ya lo probó y abre la app. Sin probar en un iPhone real.
 - Ver en su iPhone el «Resumen del año» con sus datos (0.20.0), incluido «Guardar como imagen».
 - Probar en su iPhone «Horas complementarias» (0.18.0) con el turno del 7 de enero.
 - Cierres especiales: confirmado (30-12-2026) que cuentan como trabajados. Encender el interruptor y ver que

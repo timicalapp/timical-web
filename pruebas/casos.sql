@@ -29,6 +29,19 @@ select prueba('cambio de hora 25 oct', array['2026-10-24 22:00','2026-10-25 07:0
 -- momento futuro se recorta a ahora; por eso se usan fechas pasadas
 delete from fichajes;
 grant usage on schema public to authenticated;
+-- Widget: sin activar no lee nada; activado devuelve lo justo.
+insert into tokens_atajo(user_id, token_hash) values ('00000000-0000-0000-0000-000000000001', encode(extensions.digest('clave-de-prueba-del-widget', 'sha256'), 'hex'))
+  on conflict (user_id) do update set token_hash = excluded.token_hash;
+delete from ajustes;
+do $$ begin perform widget_con_token('clave-de-prueba-del-widget'); raise exception 'mal: lee sin activar';
+exception when others then if sqlerrm not like 'Activa antes%' then raise; end if; raise notice 'bien: %', sqlerrm; end $$;
+insert into ajustes(user_id, datos) values ('00000000-0000-0000-0000-000000000001', '{"widget": true, "cambiosHorario": [{"visto": false}, {"visto": true}]}');
+delete from fichajes; delete from jornadas_previstas;
+insert into fichajes(user_id, fecha, hora_inicio) values ('00000000-0000-0000-0000-000000000001', (now() at time zone 'Europe/Madrid')::date, now() - interval '1 hour');
+insert into jornadas_previstas(user_id, fecha, minutos_trabajo, inicio, fin) values ('00000000-0000-0000-0000-000000000001', (now() at time zone 'Europe/Madrid')::date, 360, now() - interval '1 hour', now() + interval '5 hours');
+select 'widget' as caso, (r ? 'entrada') and r->'turno'->>'fin' is not null and r->>'cambios' = '1' and r->'semana'->>'previsto' = '360' as ok
+  from (select widget_con_token('clave-de-prueba-del-widget') r) x;
+delete from fichajes; delete from jornadas_previstas; delete from ajustes; delete from tokens_atajo;
 set role authenticated; set t.uid='00000000-0000-0000-0000-000000000001';
 select fichar_web('10000000-0000-0000-0000-000000000001', now()-interval '90 min','entrada')->>'accion' a1;
 select fichar_web('10000000-0000-0000-0000-000000000001', now()-interval '90 min','entrada')->>'accion' a2_repetido;

@@ -1023,5 +1023,69 @@ $$;
 revoke all on function public.copia_con_token(text) from public;
 grant execute on function public.copia_con_token(text) to anon, authenticated;
 
+-- ---------------------------------------------------------------------
+-- Widget de Scriptable: lo justo para pintarlo, solo lectura. Solo si
+-- «Widget de Scriptable» está activado en Ajustes.
+-- ---------------------------------------------------------------------
+create or replace function public.widget_con_token(p_token text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public, extensions
+as $$
+declare
+  usuario uuid;
+  d jsonb;
+  zona text;
+  hoy date;
+  lunes date;
+  dia date;
+  abierto public.fichajes;
+  turno public.jornadas_previstas;
+  proximo public.jornadas_previstas;
+begin
+  if p_token is null or length(p_token) < 20 then
+    raise exception 'Clave no válida';
+  end if;
+  select user_id into usuario
+  from public.tokens_atajo
+  where token_hash = encode(extensions.digest(p_token, 'sha256'), 'hex');
+  if usuario is null then
+    raise exception 'Clave no válida';
+  end if;
+  select datos into d from public.ajustes where user_id = usuario;
+  if d -> 'widget' is distinct from 'true'::jsonb then
+    raise exception 'Activa antes el widget en Ajustes > Atajos';
+  end if;
+  zona := coalesce(nullif(d ->> 'zona', ''), 'Europe/Madrid');
+  hoy := (now() at time zone zona)::date;
+  lunes := date_trunc('week', hoy)::date;
+  select * into abierto from public.fichajes
+  where user_id = usuario and hora_fin is null and hora_inicio > now() - interval '20 hours'
+  order by hora_inicio desc limit 1;
+  dia := coalesce(abierto.fecha, hoy);
+  select * into turno from public.jornadas_previstas
+  where user_id = usuario and fecha = dia and minutos_trabajo > 0;
+  select * into proximo from public.jornadas_previstas
+  where user_id = usuario and inicio > now() and fecha <> dia and minutos_trabajo > 0
+  order by inicio limit 1;
+  return jsonb_build_object(
+    'entrada', abierto.hora_inicio,
+    'turno', case when turno.inicio is not null then jsonb_build_object('inicio', turno.inicio, 'fin', turno.fin) end,
+    'proximo', case when proximo.inicio is not null then jsonb_build_object('inicio', proximo.inicio, 'fin', proximo.fin) end,
+    'semana', jsonb_build_object(
+      'fichado', coalesce((select round(sum(horas_trabajadas * 60 - minutos_complementarios)) from public.fichajes
+        where user_id = usuario and tipo <> 'Complementarias' and fecha between lunes and lunes + 6), 0),
+      'previsto', coalesce((select sum(minutos_trabajo) from public.jornadas_previstas
+        where user_id = usuario and fecha between lunes and lunes + 6), 0)),
+    'cambios', (select count(*) from jsonb_array_elements(
+        case when jsonb_typeof(d -> 'cambiosHorario') = 'array' then d -> 'cambiosHorario' else '[]'::jsonb end) c
+      where c -> 'visto' is distinct from 'true'::jsonb));
+end;
+$$;
+revoke all on function public.widget_con_token(text) from public;
+grant execute on function public.widget_con_token(text) to anon, authenticated;
+
 -- Que la API vea al momento las tablas y funciones nuevas.
 notify pgrst, 'reload schema';

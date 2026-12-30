@@ -8,6 +8,7 @@ import { medidas } from '../pantalla.js';
 import { apariencia, cambiar as cambiarApariencia } from '../apariencia.js';
 import { pendientes } from '../cola.js';
 import { TIPOS_DIA_LIBRE } from '../calculos.js';
+import { scriptWidget } from '../widget.js';
 import { leerCopia, resumenCopia, restaurar, exportarCopia, estaCifrada, descifrar } from '../copia.js';
 import {
   $, $$, esc, aviso, abrirHoja, confirmar, isoDia, deIsoDia, sumarDias, hoyIso,
@@ -185,7 +186,15 @@ export async function mostrar(contenedor) {
       </div>
       <p class="pie">Una sola clave para los dos atajos: «Fichar» (también con Siri o el botón de Acción) y «Horas», que guarda las horas oficiales desde Safari.</p>
       <button class="boton ancho" id="crear-clave">${claveCreada ? 'Crear una clave nueva' : 'Crear clave para Atajos'}</button>
-      ${claveCreada ? '<button class="boton peligro ancho" id="borrar-clave">Desactivar la clave</button>' : ''}`,
+      ${claveCreada ? '<button class="boton peligro ancho" id="borrar-clave">Desactivar la clave</button>' : ''}
+
+      <h2 class="titulo-grupo">Widget de Scriptable</h2>
+      <div class="grupo formulario">
+        <label class="fila"><span>Permitir que lea tus datos<small class="secundario">Con tu clave personal, solo lectura</small></span>
+          <input type="checkbox" class="interruptor" id="widget" ${ajustes.widget === true ? 'checked' : ''} ${claveCreada ? '' : 'disabled'}></label>
+        <button class="fila enlace-fila" id="copiar-widget" type="button" ${fichaClave?.clave ? '' : 'disabled'}><span class="acento">Copiar el script</span></button>
+      </div>
+      <p class="pie">Activa el interruptor, copia el script y pégalo en un script nuevo de Scriptable llamado TimiCal. Después añade un widget de Scriptable y elige ese script.${fichaClave?.clave ? '' : ' Antes, crea una clave nueva aquí arriba.'}</p>`,
     copias: () => `
       <h2 class="titulo-grupo">Copia de seguridad</h2>
       <div class="grupo">
@@ -330,6 +339,26 @@ export async function mostrar(contenedor) {
     }
   };
 
+  el('#widget').onchange = async (e) => {
+    const casilla = e.target;
+    try {
+      await api.guardarAjustes({ widget: casilla.checked });
+      ajustes.widget = casilla.checked;
+      aviso(casilla.checked ? 'El widget ya puede leer tus datos' : 'El widget ya no puede leer nada');
+    } catch (error) {
+      casilla.checked = !casilla.checked;
+      aviso(mensajeError(error), 'error');
+    }
+  };
+  el('#copiar-widget').onclick = async () => {
+    try {
+      const app = location.origin + location.pathname.replace(/index\.html$/, '');
+      await navigator.clipboard.writeText(scriptWidget({ url: SUPABASE_URL, apikey: SUPABASE_KEY, clave: fichaClave.clave, app }));
+      aviso('Script copiado');
+    } catch (error) {
+      aviso(mensajeError(error), 'error');
+    }
+  };
   el('#copia-atajo').onchange = async (e) => {
     const activar = e.target.checked;
     try {
