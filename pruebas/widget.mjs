@@ -8,8 +8,8 @@ const CASOS = {
   fuera: { entrada: null, turno: null, proximo: { inicio: h(20), fin: h(26) }, semana: { fichado: 1080, previsto: 1800 }, cambios: 0 },
   error: { message: 'Activa antes el widget en Ajustes > Atajos' }
 };
-const script = scriptWidget({ url: 'https://ejemplo.supabase.co', apikey: 'a', clave: 'b', app: 'https://ejemplo.github.io/timical-web/' });
-if (!script.includes('webapp://ejemplo.github.io/timical-web/')) throw new Error('Falta el enlace de la app');
+const script = scriptWidget({ url: 'https://ejemplo.supabase.co', apikey: 'a', clave: 'b' });
+if (!script.includes("ATAJO_ABRIR = 'Abrir TimiCal'")) throw new Error('Falta el atajo de abrir la app');
 
 const css = (c) => c?.claro ?? '';
 class Pila {

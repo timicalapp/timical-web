@@ -1,10 +1,11 @@
 // El script del widget de Scriptable, con los datos de esta copia puestos.
-export function scriptWidget({ url, apikey, clave, app }) {
-  const conf = JSON.stringify({ url: `${url}/rest/v1/rpc/widget_con_token`, apikey, clave, app: app.replace(/^https?:\/\//, 'webapp://') }, null, 2);
+export function scriptWidget({ url, apikey, clave }) {
+  const conf = JSON.stringify({ url: `${url}/rest/v1/rpc/widget_con_token`, apikey, clave }, null, 2);
   return `// TimiCal · widget para Scriptable. No lo compartas: lleva tu clave.
 const CONF = ${conf};
-// Nombre de tu atajo de fichar.
+// Nombres de tus atajos. El de abrir solo lleva «Abrir URL» con la web app.
 const ATAJO = 'Fichar';
+const ATAJO_ABRIR = 'Abrir TimiCal';
 ` + CUERPO;
 }
 
@@ -16,6 +17,8 @@ const SUAVE = color('#565a6b', '#a5a9ba');
 const AZUL = new Color('#2b3bb2');
 const ROJO = new Color('#b8391f');
 const AVISO = color('#9a4b00', '#ffb454');
+
+const lanzar = (nombre) => 'shortcuts://run-shortcut?name=' + encodeURIComponent(nombre);
 
 const fm = FileManager.local();
 const guardado = fm.joinPath(fm.documentsDirectory(), 'timical-widget.json');
@@ -100,7 +103,7 @@ const tam = config.widgetFamily || 'medium';
 const w = new ListWidget();
 w.backgroundColor = FONDO;
 w.setPadding(12, 14, 12, 14);
-w.url = CONF.app;
+w.url = lanzar(ATAJO_ABRIR);
 w.refreshAfterDate = new Date(Date.now() + 15 * 60000);
 
 if (tam === 'small') {
@@ -117,9 +120,9 @@ if (tam === 'small') {
   const derecha = fila.addStack();
   derecha.layoutVertically();
   derecha.size = new Size(112, 0);
-  boton(derecha, d.entrada ? 'Fichar salida' : 'Fichar entrada', d.entrada ? ROJO : AZUL, 'shortcuts://run-shortcut?name=' + encodeURIComponent(ATAJO));
+  boton(derecha, d.entrada ? 'Fichar salida' : 'Fichar entrada', d.entrada ? ROJO : AZUL, lanzar(ATAJO));
   derecha.addSpacer(8);
-  boton(derecha, 'Abrir TimiCal', new Color('#565a6b'), CONF.app);
+  boton(derecha, 'Abrir TimiCal', new Color('#565a6b'), lanzar(ATAJO_ABRIR));
 }
 
 if (config.runsInWidget) Script.setWidget(w);

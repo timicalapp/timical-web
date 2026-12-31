@@ -194,7 +194,7 @@ export async function mostrar(contenedor) {
           <input type="checkbox" class="interruptor" id="widget" ${ajustes.widget === true ? 'checked' : ''} ${claveCreada ? '' : 'disabled'}></label>
         <button class="fila enlace-fila" id="copiar-widget" type="button" ${fichaClave?.clave ? '' : 'disabled'}><span class="acento">Copiar el script</span></button>
       </div>
-      <p class="pie">Activa el interruptor, copia el script y pégalo en un script nuevo de Scriptable llamado TimiCal. Después añade un widget de Scriptable y elige ese script.${fichaClave?.clave ? '' : ' Antes, crea una clave nueva aquí arriba.'}</p>`,
+      <p class="pie">Activa el interruptor, copia el script y pégalo en un script nuevo de Scriptable llamado TimiCal. Después añade un widget de Scriptable y elige ese script. Para abrir la app, crea un atajo llamado «Abrir TimiCal» con la acción «Abrir URL» y la dirección webapp://${location.host}${location.pathname.replace(/index\.html$/, '')}${fichaClave?.clave ? '' : ' Antes, crea una clave nueva aquí arriba.'}</p>`,
     copias: () => `
       <h2 class="titulo-grupo">Copia de seguridad</h2>
       <div class="grupo">
@@ -352,8 +352,7 @@ export async function mostrar(contenedor) {
   };
   el('#copiar-widget').onclick = async () => {
     try {
-      const app = location.origin + location.pathname.replace(/index\.html$/, '');
-      await navigator.clipboard.writeText(scriptWidget({ url: SUPABASE_URL, apikey: SUPABASE_KEY, clave: fichaClave.clave, app }));
+      await navigator.clipboard.writeText(scriptWidget({ url: SUPABASE_URL, apikey: SUPABASE_KEY, clave: fichaClave.clave }));
       aviso('Script copiado');
     } catch (error) {
       aviso(mensajeError(error), 'error');
