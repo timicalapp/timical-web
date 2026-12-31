@@ -8,8 +8,8 @@ const CASOS = {
   fuera: { entrada: null, turno: null, proximo: { inicio: h(20), fin: h(26) }, semana: { fichado: 1080, previsto: 1800 }, cambios: 0 },
   error: { message: 'Activa antes el widget en Ajustes > Atajos' }
 };
-const script = scriptWidget({ url: 'https://ejemplo.supabase.co', apikey: 'a', clave: 'b' });
-if (!script.includes("ATAJO_ABRIR = 'Abrir TimiCal'")) throw new Error('Falta el atajo de abrir la app');
+const script = scriptWidget({ url: 'https://ejemplo.supabase.co', apikey: 'a', clave: 'b', web: 'https://ejemplo.github.io/timical-web/' });
+if (!script.includes("ABRIR_CON = 'webview'") || !script.includes("FICHAR_CON = 'script'")) throw new Error('Opciones predeterminadas mal');
 
 const css = (c) => c?.claro ?? '';
 class Pila {
@@ -38,11 +38,23 @@ for (const [caso, datos] of Object.entries(CASOS)) {
     const ListWidget = class extends Pila { constructor() { super(true); widget = this; } };
     const FileManager = { local: () => ({ documentsDirectory: () => '', joinPath: () => 'x', writeString() {}, fileExists: () => false }) };
     const Request = class { async loadJSON() { return datos; } };
-    const Script = { setWidget() {}, complete() {} };
-    await new (async () => {}).constructor('Color', 'Font', 'Size', 'ListWidget', 'FileManager', 'Request', 'Script', 'config', script)(
-      Color, Font, Size, ListWidget, FileManager, Request, Script, { widgetFamily: tam, runsInWidget: true });
+    const Script = { setWidget() {}, complete() {}, name: () => 'TimiCal' };
+    const args = { queryParameters: {} };
+    await new (async () => {}).constructor('Color', 'Font', 'Size', 'ListWidget', 'FileManager', 'Request', 'Script', 'config', 'args', script)(
+      Color, Font, Size, ListWidget, FileManager, Request, Script, { widgetFamily: tam, runsInWidget: true }, args);
     pagina += widget.html(`width:${ancho}px;height:158px;box-sizing:border-box;border-radius:24px;overflow:hidden`);
   }
 }
+// Al tocar: fichar (con confirmación) y abrir la web.
+for (const [accion, confirma, esperado] of [['fichar', 0, ['widget_con_token', 'fichar_con_token', 'Entrada 8:00']], ['fichar', -1, ['widget_con_token']], ['abrir', 0, ['web']]]) {
+  const hecho = [];
+  const Request = class { constructor(u) { this.u = u.split('/').pop(); } async loadJSON() { hecho.push(this.u); return this.u === 'fichar_con_token' ? { accion: 'entrada', mensaje: 'Entrada 8:00' } : CASOS.fuera; } };
+  const Alert = class { addAction() {} addCancelAction() {} async presentAlert() { if (this.title === 'Fichado') hecho.push(this.message); return confirma; } };
+  const FileManager = { local: () => ({ documentsDirectory: () => '', joinPath: () => 'x', writeString() {}, fileExists: () => false }) };
+  await new (async () => {}).constructor('Color', 'FileManager', 'Request', 'Alert', 'WebView', 'Script', 'config', 'args', script)(
+    Color, FileManager, Request, Alert, { loadURL: async () => hecho.push('web') }, { complete() {}, name: () => 'TimiCal' }, { runsInWidget: false }, { queryParameters: { accion } });
+  if (hecho.join() !== esperado.join()) throw new Error(`${accion}: ${hecho}`);
+}
+console.log('✓ fichar pide confirmación y abrir carga la web');
 writeFileSync(process.argv[2] ?? 'widget.html', pagina);
 console.log('✓ el script se ejecuta en los dos tamaños');

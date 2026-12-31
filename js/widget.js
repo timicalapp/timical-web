@@ -1,10 +1,17 @@
 // El script del widget de Scriptable, con los datos de esta copia puestos.
-export function scriptWidget({ url, apikey, clave }) {
-  const conf = JSON.stringify({ url: `${url}/rest/v1/rpc/widget_con_token`, apikey, clave }, null, 2);
+export function scriptWidget({ url, apikey, clave, web }) {
+  const conf = JSON.stringify({ url: `${url}/rest/v1/rpc/`, apikey, clave, web }, null, 2);
   return `// TimiCal · widget para Scriptable. No lo compartas: lleva tu clave.
 const CONF = ${conf};
-// Nombres de tus atajos. El de abrir solo lleva «Abrir URL» con la web app.
-const ATAJO = 'Fichar';
+
+// Cómo abrir TimiCal:
+//   'webview' dentro de Scriptable (no necesita nada más)
+//   'atajo'   tu web app instalada, con el atajo ATAJO_ABRIR («Abrir URL»)
+//   'webapp'  enlace webapp:// directo (en iOS 26 puede quedarse en Scriptable)
+const ABRIR_CON = 'webview';
+// Botón Fichar del widget mediano: 'script' (directo) o 'atajo'.
+const FICHAR_CON = 'script';
+const ATAJO_FICHAR = 'Fichar TimiCal Web';
 const ATAJO_ABRIR = 'Abrir TimiCal';
 ` + CUERPO;
 }
@@ -18,19 +25,21 @@ const AZUL = new Color('#2b3bb2');
 const ROJO = new Color('#b8391f');
 const AVISO = color('#9a4b00', '#ffb454');
 
-const lanzar = (nombre) => 'shortcuts://run-shortcut?name=' + encodeURIComponent(nombre);
-
 const fm = FileManager.local();
 const guardado = fm.joinPath(fm.documentsDirectory(), 'timical-widget.json');
 
+async function llamar(funcion) {
+  const r = new Request(CONF.url + funcion);
+  r.method = 'POST';
+  r.headers = { apikey: CONF.apikey, 'Content-Type': 'application/json' };
+  r.body = JSON.stringify({ p_token: CONF.clave });
+  r.timeoutInterval = 15;
+  return r.loadJSON();
+}
+
 async function leer() {
   try {
-    const r = new Request(CONF.url);
-    r.method = 'POST';
-    r.headers = { apikey: CONF.apikey, 'Content-Type': 'application/json' };
-    r.body = JSON.stringify({ p_token: CONF.clave });
-    r.timeoutInterval = 15;
-    const d = await r.loadJSON();
+    const d = await llamar('widget_con_token');
     if (!d.semana) return { error: d.message || 'Respuesta inesperada' };
     fm.writeString(guardado, JSON.stringify(d));
     return d;
@@ -98,12 +107,47 @@ function informacion(donde, d, pequeno) {
   if (d.cambios) texto(donde, '⚠︎ ' + d.cambios + (d.cambios === 1 ? ' cambio de turno' : ' cambios de turno'), 11, AVISO, true);
 }
 
+async function avisar(titulo, mensaje) {
+  const a = new Alert();
+  a.title = titulo;
+  a.message = mensaje;
+  a.addAction('Vale');
+  await a.presentAlert();
+}
+
+// Pide confirmación, ficha con tu clave y enseña lo que ha pasado.
+async function fichar() {
+  const d = await leer();
+  const que = d.error || d.viejo ? '' : d.entrada ? ' salida' : ' entrada';
+  const a = new Alert();
+  a.title = '¿Fichar' + que + '?';
+  a.addAction('Fichar');
+  a.addCancelAction('Cancelar');
+  if (await a.presentAlert() !== 0) return;
+  let r;
+  try {
+    r = await llamar('fichar_con_token');
+  } catch (e) {
+    return avisar('Sin respuesta', 'No sé si se ha fichado. Compruébalo en TimiCal antes de repetir.');
+  }
+  if (r.accion) await avisar('Fichado', r.mensaje);
+  else await avisar('No se ha fichado', r.message || 'Respuesta inesperada');
+}
+
+const lanzar = (atajo) => 'shortcuts://run-shortcut?name=' + encodeURIComponent(atajo);
+const esteScript = (accion) => 'scriptable:///run?scriptName=' + encodeURIComponent(Script.name()) + '&accion=' + accion;
+const ABRIR = ABRIR_CON === 'atajo' ? lanzar(ATAJO_ABRIR)
+  : ABRIR_CON === 'webapp' ? CONF.web.replace(/^https?:/, 'webapp:')
+  : esteScript('abrir');
+const accion = args.queryParameters.accion;
+
+async function pintar() {
 const d = await leer();
 const tam = config.widgetFamily || 'medium';
 const w = new ListWidget();
 w.backgroundColor = FONDO;
 w.setPadding(12, 14, 12, 14);
-w.url = lanzar(ATAJO_ABRIR);
+w.url = ABRIR;
 w.refreshAfterDate = new Date(Date.now() + 15 * 60000);
 
 if (tam === 'small') {
@@ -120,12 +164,18 @@ if (tam === 'small') {
   const derecha = fila.addStack();
   derecha.layoutVertically();
   derecha.size = new Size(112, 0);
-  boton(derecha, d.entrada ? 'Fichar salida' : 'Fichar entrada', d.entrada ? ROJO : AZUL, lanzar(ATAJO));
+  boton(derecha, d.entrada ? 'Fichar salida' : 'Fichar entrada', d.entrada ? ROJO : AZUL, FICHAR_CON === 'atajo' ? lanzar(ATAJO_FICHAR) : esteScript('fichar'));
   derecha.addSpacer(8);
-  boton(derecha, 'Abrir TimiCal', new Color('#565a6b'), lanzar(ATAJO_ABRIR));
+  boton(derecha, 'Abrir TimiCal', new Color('#565a6b'), ABRIR);
 }
 
 if (config.runsInWidget) Script.setWidget(w);
 else await w.presentMedium();
+}
+
+if (config.runsInWidget) await pintar();
+else if (accion === 'fichar') await fichar();
+else if (accion === 'abrir' || ABRIR_CON === 'webview') await WebView.loadURL(CONF.web, null, true);
+else await pintar();
 Script.complete();
 `;
